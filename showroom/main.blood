@@ -1,0 +1,187 @@
+namespace showroom
+
+priv fn link(slug: str, name: str, glyph: str) -> str {
+    "<a class='nav-item h-row' href='#$slug'>${hudger.icon(glyph, 19)}$name</a>"
+}
+
+priv fn brand() -> str {
+    """
+    <a href="#overview" class="brand" aria-label="Hudger home">
+        <img class="day-brand" src="assets/hudger-horizontal-primary.svg" alt="Hudger">
+        <img class="night-brand" src="assets/hudger-horizontal-reverse.svg" alt="Hudger">
+    </a>
+    """
+}
+
+priv fn rail() -> str {
+    """
+    <aside id="rail">
+        <div class="h-row rail-head">${brand()}${hudger.icon_button("Close menu", "x", "close-menu")}</div>
+        <nav aria-label="Kit">
+            ${link("overview", "Overview", "layout-grid")}
+            ${link("start", "Getting started", "book-open")}
+            <h3>Foundations</h3>
+            ${link("colors", "Colors & brand", "palette")}
+            ${link("typography", "Typography", "type")}
+            ${link("icons", "Icons", "shapes")}
+            ${link("motion", "Motion", "orbit")}
+            <h3>Components</h3>
+            ${link("buttons", "Buttons", "mouse-pointer")}
+            ${link("forms", "Form controls", "toggle-on")}
+            ${link("navigation", "Navigation", "sidebar")}
+            ${link("data", "Data display", "table")}
+            ${link("charts", "Charts", "chart-column-big")}
+            ${link("feedback", "Feedback", "bell")}
+            ${link("overlays", "Overlays", "layers")}
+            <h3>Templates</h3>
+            ${link("dispatch", "Dispatch", "calendar-clock")}
+            ${link("customers", "Customers", "users")}
+            ${link("estimates", "Estimates", "receipt-text")}
+            ${link("landing", "Landing page", "panel-top")}
+        </nav>
+    </aside>
+    """
+}
+
+priv fn toolbar() -> str {
+    """
+    <header class="toolbar h-row">
+        ${hudger.icon_button("Open menu", "menu", "menu")}
+        <a class="mobile-mark" href="#overview"><img src="assets/hudger-symbol-violet.svg" alt="Hudger"></a>
+        <div class="crumb h-row"><a href="#overview">UI Kit</a>${hudger.icon("chevron-right", 14)}<strong>Overview</strong></div>
+        <button data-action="search" aria-label="Search the kit">${hudger.icon("search", 17)}<span>Search the kit…</span><kbd>⌘ K</kbd></button>
+        <span class="divider"></span>
+        <a href="https://github.com/hffmnnj/hudger-ui-kit" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${hudger.icon("github-logo", 20)}</a>
+        <button class="h-btn h-square h-ghost" data-action="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
+            <span class="day-brand">${hudger.icon("moon", 20)}</span><span class="night-brand">${hudger.icon("sun", 20)}</span>
+        </button>
+    </header>
+    """
+}
+
+priv fn hero() -> str {
+    """
+    <div class="hero">
+        <img src="assets/foothills.webp" alt="" fetchpriority="high">
+        <div>
+            <div class="h-row"><h1>Hudger UI Kit</h1><span>v0.1.0</span></div>
+            <p>Components, motion, and templates<br>for field service software.</p>
+            <div class="h-row">
+                <a href="#buttons" class="h-btn h-primary">Explore components ${hudger.icon("arrow-right", 17)}</a>
+                <a href="#start" class="h-btn h-outline">Get started</a>
+            </div>
+        </div>
+    </div>
+    """
+}
+
+priv fn tab(slug: str, title: str, glyph: str) -> str {
+    "<button class='h-row' data-demo='$slug'>${hudger.icon(glyph, 18)}$title</button>"
+}
+
+priv fn example(name: str, body: str) -> str {
+    "<div data-template='$name' hidden>$body</div>"
+}
+
+priv fn examples() -> str {
+    """
+    <div id="templates">
+        <div class="spread demos-head">
+            <select id="choose-demo" class="h-input" aria-label="Preview template">
+              <option value="dispatch">Dispatch</option>
+              <option value="customers">Customers</option>
+              <option value="estimates">Estimates</option>
+              <option value="landing">Landing page</option>
+            </select>
+            <div class="demo-list h-row" role="group" aria-label="Templates">
+                ${tab("dispatch", "Dispatch", "calendar-clock")}
+                ${tab("customers", "Customers", "users")}
+                ${tab("estimates", "Estimates", "receipt-text")}
+                ${tab("landing", "Landing page", "panel-top")}
+            </div>
+            <div class="tools h-row">
+                ${hudger.button("Code", "code", hudger.Button { glyph: "code", kind: .Outline, small: true })}
+                ${hudger.icon_button("Expand template", "expand-arrows", "expand", .Outline)}
+            </div>
+        </div>
+        ${example("dispatch", dispatch())}
+        ${example("customers", customers())}
+        ${example("estimates", estimates())}
+        ${example("landing", landing())}
+    </div>
+    """
+}
+
+priv fn page(slug: str, title: str, desc: str, body: str) -> str {
+    """
+    <article class="docs" data-page="$slug" hidden>
+        <h1>$title</h1>
+        <p class="intro">$desc</p>
+        $body
+    </article>
+    """
+}
+
+priv fn catalog() -> str {
+    """
+    ${page("start", "Getting started", "Build your first Hudger interface with Blood.", start())}
+    ${page("colors", "Colors & brand", "Select a brand color to copy its hex value.", colors())}
+    ${page("typography", "Typography", "Three families for headlines, everyday work, and code.", typography())}
+    ${page("icons", "Icons", "2,850 animated Kineticons. Hover or focus to preview their motion.", icons())}
+    ${page("motion", "Motion", "Select an effect to replay it and copy its CSS.", motion())}
+    ${page("buttons", "Buttons", "Actions for forms, toolbars, and busy days in the field.", buttons())}
+    ${page("forms", "Form controls", "Inputs and selections for collecting job details.", forms())}
+    ${page("navigation", "Navigation", "Help people switch views and find their way back.", navigation())}
+    ${page("data", "Data display", "Turn records into readable customer histories.", data_page())}
+    ${page("charts", "Charts", "Make trends and capacity easy to compare.", chart_page())}
+    ${page("feedback", "Feedback", "Show what happened and what comes next.", feedback())}
+    ${page("overlays", "Overlays", "Keep context while showing details or asking for a decision.", overlays())}
+    """
+}
+
+priv fn document() -> str {
+    """
+    <!doctype html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Hudger UI Kit</title>
+        <link rel="icon" href="assets/hudger-symbol-violet.svg">
+        <link rel="preload" as="font" href="assets/manrope.woff2" crossorigin>
+        <link rel="preload" as="font" href="assets/gabarito.woff2" crossorigin>
+        <link rel="stylesheet" href="assets/kit.css">
+        <link rel="stylesheet" href="assets/site.css">
+        <script src="assets/theme.js"></script>
+        <script type="module" src="assets/site.js"></script>
+    </head>
+    <body id="app">
+        ${hudger.toast_stack()}
+        <div class="shade" data-action="close-menu"></div>
+        ${rail()}
+        <div id="canvas">
+            ${toolbar()}
+            <main tabindex="-1">
+                ${hero()}
+                ${examples()}
+                ${catalog()}
+            </main>
+        </div>
+        <dialog class="h-dialog" id="finder" aria-label="Find a component">
+            <div class="h-row">${hudger.icon("search")}<input type="search" aria-label="Search" placeholder="Find components, templates, and more…">${hudger.icon_button("Close search", "x", "close-search")}</div>
+            <div class="results"></div>
+        </dialog>
+        <dialog class="h-dialog" id="source" aria-label="Template source">
+            <div class="spread"><h3>Blood source</h3>${hudger.icon_button("Close source", "x", "close-source")}</div>
+            <div class="code-block"><pre><code></code></pre>${hudger.icon_button("Copy code", "copy", "copy-code", .Outline)}</div>
+        </dialog>
+    </body>
+    </html>
+    """
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        std.sys.write_text("out/showroom.html", document())?
+    }
+}

@@ -1,0 +1,77 @@
+namespace hudger
+
+/// Escape data for use in a text node, not a script or style.
+pub fn text(value: str) -> str { html.escape_text(value) }
+
+/// Escape data for a quoted attribute. Validate URLs separately.
+pub fn attr(value: str) -> str { html.escape_attr(value) }
+
+/// The asset pass resolves this marker to an animated inline Kineticon.
+pub fn icon(name: str, size: u64 = 18, style: str = "outline") -> str {
+    "<i data-ki='${attr(name)}' data-size='$size' data-style='${attr(style)}'></i>"
+}
+
+@derive(Copy, Eq)
+pub enum Tone { Neutral, Violet, Green, Amber, Red, Blue, Rose }
+
+pub fn tone(t: Tone) -> str {
+    match t {
+        .Neutral => "neutral",
+        .Violet => "violet",
+        .Green => "green",
+        .Amber => "amber",
+        .Red => "red",
+        .Blue => "blue",
+        .Rose => "rose",
+    }
+}
+
+pub fn badge(label: str, color: Tone = .Neutral, dot: bool = true) -> str {
+    let mark = if dot { "<i></i>" } else { "" }
+    "<span class='h-badge h-${tone(color)}'>$mark${text(label)}</span>"
+}
+
+@derive(Copy, Eq)
+pub enum Variant { Primary, Outline, Ghost, Soft, Danger }
+
+pub fn variant(kind: Variant) -> str {
+    match kind {
+        .Primary => "primary",
+        .Outline => "outline",
+        .Ghost => "ghost",
+        .Soft => "soft",
+        .Danger => "danger",
+    }
+}
+
+pub struct Button {
+    pub kind: Variant = .Primary
+    pub glyph: str = ""
+    pub trailing: str = ""
+    pub small: bool = false
+    pub disabled: bool = false
+    pub submit: bool = false
+}
+
+priv fn adorn(name: str) -> str {
+    if name.is_empty() { "" } else { icon(name, 17) }
+}
+
+pub fn button(label: str, action: str, opts: Button = Button {}) -> str {
+    let kind = if opts.submit { "submit" } else { "button" }
+    let size = if opts.small { " h-sm" } else { "" }
+    let flag = if opts.disabled { " disabled" } else { "" }
+    """
+    <button type='$kind' class='h-btn h-${variant(opts.kind)}$size' data-action='${attr(action)}'$flag>${adorn(opts.glyph)}${text(label)}${adorn(opts.trailing)}</button>
+    """
+}
+
+pub fn icon_button(label: str, glyph: str, action: str, kind: Variant = .Ghost) -> str {
+    let name = attr(label)
+    "<button type='button' class='h-btn h-square h-${variant(kind)}' aria-label='$name' title='$name' data-action='${attr(action)}'>${icon(glyph)}</button>"
+}
+
+pub fn avatar(initials: str, photo: str = "", color: Tone = .Violet) -> str {
+    let content = if photo.is_empty() { text(initials) } else { "<img src='assets/${attr(photo)}' alt=''>" }
+    "<span class='h-avatar h-${tone(color)}' aria-hidden='true'>$content</span>"
+}

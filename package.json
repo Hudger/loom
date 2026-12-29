@@ -1,0 +1,15 @@
+{
+  "name": "hudger-showroom",
+  "private": true,
+  "scripts": {
+    "build": "bash build.sh",
+    "check": "blood check && blood lint && blood test && bun test hudger/assets.test.mjs",
+    "preview": "caddy file-server --listen 0.0.0.0:4418 --root dist"
+  },
+  "devDependencies": {
+    "@fontsource-variable/gabarito": "6.0.0",
+    "@fontsource-variable/jetbrains-mono": "6.0.1",
+    "@fontsource-variable/manrope": "6.0.0",
+    "@kineticons/core": "0.4.1"
+  }
+}

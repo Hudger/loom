@@ -1,0 +1,5 @@
+Package {
+    name: "showroom"
+    entry: "showroom.main"
+    deps: [Dep { name: "hudger" }]
+}

@@ -1,0 +1,24 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "hudger-showroom",
+      "devDependencies": {
+        "@fontsource-variable/gabarito": "6.0.0",
+        "@fontsource-variable/jetbrains-mono": "6.0.1",
+        "@fontsource-variable/manrope": "6.0.0",
+        "@kineticons/core": "0.4.1",
+      },
+    },
+  },
+  "packages": {
+    "@fontsource-variable/gabarito": ["@fontsource-variable/gabarito@6.0.0", "", {}, "sha512-IN/BAAkPkBMyVUvlE+abc/rVHFctQQgOViJtjvDubX369nPmrybDFkXvW9r64W+aVgm+E8Xwr6l3HLo9U6+auA=="],
+
+    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.1", "", {}, "sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg=="],
+
+    "@fontsource-variable/manrope": ["@fontsource-variable/manrope@6.0.0", "", {}, "sha512-O4giCPekPifcPoOHtKctNVySRelMBhV90JWQr5hWvU/nwRndJ2vl18owMAxeGh4mn2FY2L4+nEyBKLt2wxm9nQ=="],
+
+    "@kineticons/core": ["@kineticons/core@0.4.1", "", {}, "sha512-N3rd+A9b145tm51AeON1B1XpWOmmwmsfr6ysgT3zR0ZgmAYSeiYKmmLzmkw4g1szw0UeU9K1JSK/dQ9SHczkhQ=="],
+  }
+}
