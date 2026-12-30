@@ -77,11 +77,21 @@ Use the Loop artwork on Mist, never reset it in a font. Reserve solid Violet for
 
 | Token | Dark |
 |---|---|
-| bg | #15121F |
-| surface | #211D2D |
-| ink | #F7F4FF |
-| muted | #B9B3C9 |
+| bg | #000000 |
+| surface | #0E0E0E |
+| soft | #171717 |
+| hover | #202020 |
+| ink | #F8F8F8 |
+| muted | #ABABAB |
+| line | #2B2B2B |
+| edge | #464646 |
+| field-edge | #707070 |
 | accent | #7342F4 |
+
+Dark mode is black, not purple. Keep canvas, rail, toolbar, dialog, inputs,
+hover and selection fills achromatic. Use the moonlit illustration and the
+reverse logo. Color belongs to actions, status, data, and the mark itself.
+Use `--selected` for highlighted text and `--focus` for focus rings.
 
 ## Typography
 

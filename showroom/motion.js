@@ -28,7 +28,20 @@ export function initMotion() {
     }
   })
   const semantic = document.querySelector('.semantic')
-  for (const key of ['ink', 'muted', 'surface', 'soft', 'line', 'green', 'blue', 'amber', 'red', 'rose']) {
+  for (const key of [
+    'ink',
+    'muted',
+    'bg',
+    'surface',
+    'soft',
+    'line',
+    'edge',
+    'green',
+    'blue',
+    'amber',
+    'red',
+    'rose',
+  ]) {
     const btn = document.createElement('button')
     btn.className = 'swatch'
     btn.dataset.copy = `var(--${key})`

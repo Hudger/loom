@@ -1,5 +1,5 @@
 Package {
     name: "bridge"
-    deps: [Dep { name: "hudger" }]
-    ffi: Ffi { symbols: ["total", "can_place", "slot_mask", "next_slot"] }
+    deps: [Dep { name: "hudger" }, Dep { name: "color", source: .Blood }]
+    ffi: Ffi { symbols: ["total", "can_place", "slot_mask", "next_slot", "contrast"] }
 }

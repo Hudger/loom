@@ -65,7 +65,7 @@
   background: var(--soft);
 }
 .nav-item[aria-current] {
-  color: var(--accent-text);
+  color: var(--selected);
   font-weight: 800;
   background: var(--tint);
 }
@@ -197,6 +197,48 @@ main:focus {
 .hero .h-btn.h-outline:hover {
   background: #fff;
 }
+[data-theme='dark'] .toolbar,
+[data-theme='dark'] #rail {
+  background: var(--bg);
+}
+[data-theme='dark'] .hero {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+[data-theme='dark'] .hero span {
+  color: var(--ink);
+  border-color: var(--edge);
+  background: var(--soft);
+}
+[data-theme='dark'] .hero p {
+  color: #c2c2c2;
+}
+[data-theme='dark'] .hero .h-btn.h-outline {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--edge);
+}
+[data-theme='dark'] .hero .h-btn.h-outline:hover {
+  background: var(--hover);
+}
+[data-theme='dark'] .hero .h-btn.h-primary {
+  color: var(--bg);
+  background: var(--ink);
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-theme='dark'] .hero .h-btn.h-primary:hover {
+  background: #dedede;
+}
+[data-theme='dark'] .hero .night-brand {
+  animation: headlights 340ms var(--ease);
+}
+@keyframes headlights {
+  from {
+    filter: brightness(0.5);
+  }
+}
 .demos-head {
   margin: 25px 0 20px;
   border-bottom: 1px solid var(--line);
@@ -226,7 +268,7 @@ main:focus {
   color: var(--ink);
 }
 .demo-list [aria-pressed='true'] {
-  color: var(--accent-text);
+  color: var(--selected);
   font-weight: 800;
 }
 .demo-list [aria-pressed='true']::after {
@@ -554,7 +596,7 @@ main:focus {
   .open .shade {
     position: fixed;
     inset: 0;
-    background: #14102566;
+    background: var(--scrim);
     z-index: 19;
   }
   body.open {
@@ -587,7 +629,6 @@ main:focus {
     height: auto;
     mask-image: linear-gradient(to bottom, transparent, black 23%);
     margin: 0 -20px;
-    display: block;
     order: 2;
   }
   .hero {

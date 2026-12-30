@@ -83,6 +83,9 @@ priv fn colors() -> str {
     ${swatch("Mist", "--mist", "#F0E9FF")}
     ${swatch("White", "--on-accent", "#FFFFFF")}
     </div>
+    <h2>Check contrast</h2>
+    <p class="h-muted">Compare any two tokens. Switch between light and dark to check the same pair on both surfaces.</p>
+    ${hudger.contrast_checker("ink", "bg")}
     <h2>Semantic colors</h2><p class="h-muted">Select a role to copy its CSS variable. Switch theme to see the dark palette.</p>
     <div class="swatches semantic"></div>
     <h2>Loop artwork</h2><p class="h-muted">Select a logo to download its transparent SVG.</p>

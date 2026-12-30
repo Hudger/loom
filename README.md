@@ -4,6 +4,10 @@ A web component library for landscape and field service software. **Blood 0.0.26
 
 The showroom pairs 31 interactive examples with Blood snippets. The **Code** button above a template opens its actual `.blood` source. Press `⌘ K` / `Ctrl K` to search. See [DESIGN.md](DESIGN.md) for the visual language.
 
+Follow the device theme on first visit, then keep your explicit choice. Use
+`?theme=dark` or `?theme=light` to share a specific look without overwriting the
+recipient's preference. Black uses a true #000 canvas and its own night artwork.
+
 ## Run
 
 Use [Blood v0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang 16+, `wasm-ld`, Bash, Bun and Caddy. Blood is pre-alpha; the compiler and the official `html` dependency are pinned together.
@@ -31,7 +35,7 @@ Open [localhost:4418](http://localhost:4418/). The preview binds to `0.0.0.0:441
 ## Reuse the library
 
 - `hudger/`: the pure Blood component package, CSS, bundled browser behaviors, logo art and asset adapter. No host grants in `hudger/package.blood`.
-- `bridge/`: the four WebAssembly exports, used by the CRM templates.
+- `bridge/`: WebAssembly for the CRM templates and live [contrast checker](http://localhost:4418/#colors), which uses Blood's official `color` package.
 - `showroom/`: page compositions, examples, fixtures, photographs, navigation, lazy icon browser and workflow controllers.
 
 For a sibling app in this workspace, add the app folder to `workspace.blood` and put `Dep { name: "hudger" }` in its `package.blood` dependencies. For a separate workspace, copy the `hudger/` folder into its members, pin the same compiler, install the Bun dependencies in this repo's `package.json` and run `blood pkg lock`. The Blood functions return HTML strings:
