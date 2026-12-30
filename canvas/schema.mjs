@@ -28,7 +28,7 @@ const formats = {
   percent: integer(0, 100),
   tone: choice('neutral', 'violet', 'green', 'amber', 'blue', 'red', 'rose'),
   gap: choice('tight', 'normal', 'loose'),
-  art: choice('plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weather', 'tools', 'garden'),
+  art: choice('plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weather', 'tools', 'garden', 'watering-can'),
   numbers: array(integer(0), 2),
   strings: array(text(160)),
   headers: cells,

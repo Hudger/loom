@@ -1,0 +1,304 @@
+namespace clay_raster
+
+@inline
+priv fn bicubic_kernel(x: f64) -> f64 {
+    let ax = if x < 0.0f64 { -x } else { x }
+    if ax < 1.0f64 {
+        (ax - 2.0f64) * ax * ax + 1.0f64
+    } else if ax < 2.0f64 {
+        ((-ax + 5.0f64) * ax - 8.0f64) * ax + 4.0f64
+    } else {
+        0.0f64
+    }
+}
+
+priv fn one_dim_plan(a: f64, c: f64, n: u64) -> (Vec<i32>, Vec<f32>) {
+    let starts: Vec<i32> = Vec.with_capacity(n)
+    let weights: Vec<f32> = Vec.filled(n * 4u64, 0.0f32)
+    let i: u64 = 0u64
+    while i < n {
+        let sx = a * i.to_f64() + c
+        let fl = std.f64.floor(sx)
+        let x0 = fl.to_i64()
+        let f = sx - fl
+        starts.push((x0 - 1i64).to_i32())
+        let w0 = bicubic_kernel(f + 1.0f64)
+        let w1 = bicubic_kernel(f)
+        let w2 = bicubic_kernel(1.0f64 - f)
+        let w3 = bicubic_kernel(2.0f64 - f)
+        let base = i * 4u64
+        weights[base] = w0.to_f32()
+        weights[base + 1u64] = w1.to_f32()
+        weights[base + 2u64] = w2.to_f32()
+        weights[base + 3u64] = w3.to_f32()
+        i += 1u64
+    }
+    (starts, weights)
+}
+
+priv fn horizontal_pass(
+    ba: [f32], br: [f32], bg: [f32], bb: [f32],
+    w: u64, h: u64, starts: [i32], weights: [f32],
+) -> (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>) {
+    let n = w * h
+    let oa: Vec<f32> = Vec.filled(n, 0.0f32)
+    let orr: Vec<f32> = Vec.filled(n, 0.0f32)
+    let og: Vec<f32> = Vec.filled(n, 0.0f32)
+    let ob: Vec<f32> = Vec.filled(n, 0.0f32)
+    for y in 0..h {
+        let row = y * w
+        for x in 0..w {
+            let st = starts[x].to_i64()
+            let wb = x * 4u64
+            let w0 = weights[wb]
+            let w1 = weights[wb + 1u64]
+            let w2 = weights[wb + 2u64]
+            let w3 = weights[wb + 3u64]
+            let ar: f32 = 0.0f32
+            let ag: f32 = 0.0f32
+            let ab: f32 = 0.0f32
+            let aa: f32 = 0.0f32
+            let taps: [f32; 4] = [w0, w1, w2, w3]
+            for t in 0..4u64 {
+                let sx = st + t.to_i64()
+                if sx >= 0i64 && sx < w.to_i64() {
+                    let wt = taps[t]
+                    let si = row + sx.to_u64()
+                    aa += wt * ba[si]
+                    ar += wt * br[si]
+                    ag += wt * bg[si]
+                    ab += wt * bb[si]
+                }
+            }
+            let di = row + x
+            oa[di] = aa
+            orr[di] = ar
+            og[di] = ag
+            ob[di] = ab
+        }
+    }
+    (oa, orr, og, ob)
+}
+
+priv fn emit_motion_pixel(
+    mut out: [u8], at: u64,
+    aa_in: f32, ar_in: f32, ag_in: f32, ab_in: f32,
+) {
+    let na = clamp_f32(aa_in, 0.0f32, 1.0f32)
+    let a_eff = if na < 0.5f32 / 255.0f32 { 0.0f32 } else { na }
+    let ar = clamp_f32(ar_in, 0.0f32, 1.0f32)
+    let ag = clamp_f32(ag_in, 0.0f32, 1.0f32)
+    let ab = clamp_f32(ab_in, 0.0f32, 1.0f32)
+    let pr = if ar < a_eff { ar } else { a_eff }
+    let pg = if ag < a_eff { ag } else { a_eff }
+    let pb = if ab < a_eff { ab } else { a_eff }
+    let au = round_u8_f32(a_eff * 255.0f32)
+    if au == 0u8 {
+        out[at] = 0u8
+        out[at + 1u64] = 0u8
+        out[at + 2u64] = 0u8
+        out[at + 3u64] = 0u8
+    } else {
+        let inv = 1.0f32 / a_eff
+        out[at] = round_u8_f32(pr * inv * 255.0f32)
+        out[at + 1u64] = round_u8_f32(pg * inv * 255.0f32)
+        out[at + 2u64] = round_u8_f32(pb * inv * 255.0f32)
+        out[at + 3u64] = au
+    }
+}
+
+priv fn vertical_pass(
+    sa: [f32], sr: [f32], sg: [f32], sb: [f32],
+    w: u64, h: u64, starts: [i32], weights: [f32],
+    mut out: [u8],
+) {
+    let taps: [f32; 4] = [0.0f32, 0.0f32, 0.0f32, 0.0f32]
+    for y in 0..h {
+        let st = starts[y].to_i64()
+        let wb = y * 4u64
+        taps[0] = weights[wb]
+        taps[1] = weights[wb + 1u64]
+        taps[2] = weights[wb + 2u64]
+        taps[3] = weights[wb + 3u64]
+        let drow = y * w
+        for x in 0..w {
+            let aa: f32 = 0.0f32
+            let ar: f32 = 0.0f32
+            let ag: f32 = 0.0f32
+            let ab: f32 = 0.0f32
+            for t in 0..4u64 {
+                let sy = st + t.to_i64()
+                if sy >= 0i64 && sy < h.to_i64() {
+                    let wt = taps[t]
+                    let si = sy.to_u64() * w + x
+                    aa += wt * sa[si]
+                    ar += wt * sr[si]
+                    ag += wt * sg[si]
+                    ab += wt * sb[si]
+                }
+            }
+            emit_motion_pixel(mut out, (drow + x) * 4u64, aa, ar, ag, ab)
+        }
+    }
+}
+
+priv fn render_axis_frame(
+    ba: [f32], br: [f32], bg: [f32], bb: [f32],
+    w: u64, h: u64, a: f64, cx: f64, e: f64, fy: f64, horizontal: bool,
+) -> Vec<u8> {
+    let out: Vec<u8> = Vec.filled(w * h * 4u64, 0u8)
+    let ystarts = one_dim_plan(e, fy, h)
+    let ys = ystarts.0
+    let yw = ystarts.1
+    if horizontal {
+        let xstarts = one_dim_plan(a, cx, w)
+        let xs = xstarts.0
+        let xw = xstarts.1
+        let hp = horizontal_pass(ba, br, bg, bb, w, h, xs.view_of(), xw.view_of())
+        vertical_pass(hp.0.view_of(), hp.1.view_of(), hp.2.view_of(), hp.3.view_of(), w, h, ys.view_of(), yw.view_of(), mut out)
+    } else {
+        vertical_pass(ba, br, bg, bb, w, h, ys.view_of(), yw.view_of(), mut out)
+    }
+    out
+}
+
+priv fn render_sway_frame(
+    ba: [f32], br: [f32], bg: [f32], bb: [f32],
+    w: u64, h: u64,
+    a: f64, b: f64, c: f64, d: f64, e: f64, f: f64,
+) -> Vec<u8> {
+    let out: Vec<u8> = Vec.filled(w * h * 4u64, 0u8)
+    let wi = w.to_i64()
+    let hi = h.to_i64()
+    for y in 0..h {
+        let yf = y.to_f64()
+        let row_base = y * w
+        for x in 0..w {
+            let xf = x.to_f64()
+            let sx = a * xf + b * yf + c
+            let sy = d * xf + e * yf + f
+            let fx0 = std.f64.floor(sx)
+            let fy0 = std.f64.floor(sy)
+            let x0 = fx0.to_i64()
+            let y0 = fy0.to_i64()
+            let fx = sx - fx0
+            let fy = sy - fy0
+            let wx0 = bicubic_kernel(fx + 1.0f64).to_f32()
+            let wx1 = bicubic_kernel(fx).to_f32()
+            let wx2 = bicubic_kernel(1.0f64 - fx).to_f32()
+            let wx3 = bicubic_kernel(2.0f64 - fx).to_f32()
+            let wy0 = bicubic_kernel(fy + 1.0f64).to_f32()
+            let wy1 = bicubic_kernel(fy).to_f32()
+            let wy2 = bicubic_kernel(1.0f64 - fy).to_f32()
+            let wy3 = bicubic_kernel(2.0f64 - fy).to_f32()
+            let xws: [f32; 4] = [wx0, wx1, wx2, wx3]
+            let yws: [f32; 4] = [wy0, wy1, wy2, wy3]
+            let aa: f32 = 0.0f32
+            let ar: f32 = 0.0f32
+            let ag: f32 = 0.0f32
+            let ab: f32 = 0.0f32
+            for ty in 0..4u64 {
+                let syi = y0 - 1i64 + ty.to_i64()
+                if syi < 0i64 || syi >= hi { continue }
+                let wyt = yws[ty]
+                if wyt == 0.0f32 { continue }
+                let srow = syi.to_u64() * w
+                for tx in 0..4u64 {
+                    let sxi = x0 - 1i64 + tx.to_i64()
+                    if sxi < 0i64 || sxi >= wi { continue }
+                    let wt = xws[tx] * wyt
+                    if wt == 0.0f32 { continue }
+                    let si = srow + sxi.to_u64()
+                    let av = ba[si]
+                    if av != 0.0f32 {
+                        aa += wt * av
+                        ar += wt * br[si]
+                        ag += wt * bg[si]
+                        ab += wt * bb[si]
+                    }
+                }
+            }
+            emit_motion_pixel(mut out, (row_base + x) * 4u64, aa, ar, ag, ab)
+        }
+    }
+    out
+}
+
+priv fn render_motion_frames(base: Rgba, motion: str) -> Vec<Vec<u8>> fails { Invalid } {
+    if motion != "float" && motion != "pop" && motion != "sway" {
+        fail bad("unsupported animation motion: ${motion}")
+    }
+    let s = base.w.to_u64()
+    let h = base.h.to_u64()
+    if s != h {
+        fail bad("animation canvas must be square")
+    }
+    let n = s * h
+    let ba: Vec<f32> = Vec.filled(n, 0.0f32)
+    let br: Vec<f32> = Vec.filled(n, 0.0f32)
+    let bg: Vec<f32> = Vec.filled(n, 0.0f32)
+    let bb: Vec<f32> = Vec.filled(n, 0.0f32)
+    let bp = base.px.view_of()
+    for i in 0..n {
+        let at = i * 4u64
+        let af = bp[at + 3u64].to_f32() / 255.0f32
+        ba[i] = af
+        br[i] = bp[at].to_f32() / 255.0f32 * af
+        bg[i] = bp[at + 1u64].to_f32() / 255.0f32 * af
+        bb[i] = bp[at + 2u64].to_f32() / 255.0f32 * af
+    }
+    let frames: Vec<Vec<u8>> = Vec.with_capacity(GIF_FRAMES)
+    frames.push(base.px.clone())
+    let size_f = s.to_f64()
+    let center = (s - 1u64).to_f64() * 0.5f64
+    let k: u64 = 1u64
+    while k < GIF_FRAMES {
+        let theta = 2.0f64 * std.f64.PI * k.to_f64() / GIF_FRAMES.to_f64()
+        let frame = if motion == "float" {
+            let amp = 0.018f64 * size_f
+            let dy = -amp * std.f64.sin(theta)
+            render_axis_frame(ba.view_of(), br.view_of(), bg.view_of(), bb.view_of(), s, h, 1.0f64, 0.0f64, 1.0f64, -dy, false)
+        } else if motion == "pop" {
+            let pulse = 0.5f64 - 0.5f64 * std.f64.cos(theta)
+            let scale = 1.0f64 + 0.03f64 * pulse
+            let lift = 0.006f64 * size_f * pulse
+            let inv = 1.0f64 / scale
+            let c0 = center * (1.0f64 - inv)
+            render_axis_frame(ba.view_of(), br.view_of(), bg.view_of(), bb.view_of(), s, h, inv, c0, inv, c0 + lift * inv, true)
+        } else {
+            let ang = (3.2f64 * std.f64.PI / 180.0f64) * std.f64.sin(theta)
+            let ca = std.f64.cos(ang)
+            let sa = std.f64.sin(ang)
+            let cc = center * (1.0f64 - ca - sa)
+            let ff = center * (1.0f64 + sa - ca)
+            render_sway_frame(ba.view_of(), br.view_of(), bg.view_of(), bb.view_of(), s, h, ca, sa, cc, -sa, ca, ff)
+        }
+        frames.push(frame)
+        k += 1u64
+    }
+    let first = frames[0].view_of()
+    let max_diff: i32 = 0i32
+    let changed: u64 = 0u64
+    for fi in 1..frames.len() {
+        let cur = frames[fi].view_of()
+        let pix_changed: u64 = 0u64
+        let p: u64 = 0u64
+        while p < n {
+            let at = p * 4u64
+            let any = false
+            for ch in 0..4u64 {
+                let d = cur[at + ch].to_i32() - first[at + ch].to_i32()
+                let ad = if d < 0i32 { -d } else { d }
+                if ad > max_diff { max_diff = ad }
+                if ad > 0i32 { any = true }
+            }
+            if any { pix_changed += 1u64 }
+            p += 1u64
+        }
+        if pix_changed > changed { changed = pix_changed }
+    }
+    if max_diff < 4i32 || changed < 4u64 {
+        fail bad("motion '${motion}' did not produce a visible animation at ${s}px")
+    }
+    frames
+}

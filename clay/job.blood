@@ -1,0 +1,138 @@
+namespace clay
+
+priv const MAX_REF: u64 = 20 * 1024 * 1024
+
+priv struct Job {
+    request: clay_wire.Request
+    references: Vec<str>
+    path: str
+    recipe: Option<clay_recipe.Recipe> = .None
+}
+
+priv fn run_path(name: str) -> str fails { clay_recipe.Invalid } {
+    let bad = clay_recipe.Invalid { message: "Give the run a fresh lowercase name of 1 to 48 letters, digits or hyphens starting with a letter." }
+    if name.len() == 0 || name.len() > 48 { fail bad }
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        if c >= 'a' && c <= 'z' { continue }
+        if i == 0 || (c != '-' && (c < '0' || c > '9')) { fail bad }
+    }
+    "out/clay/$name"
+}
+
+priv fn recipe_job(name: str, move r: clay_recipe.Recipe, model: str, quality: str) -> Job fails { clay_recipe.Invalid } {
+    let size = if clay_recipe.grid(r) == 3 { "2048x2048" } else { "1536x1536" }
+    Job {
+        request: clay_wire.Request {
+            prompt: clay_recipe.prompt(r), model: model.clone(), quality: quality.clone(), size, action: "edit",
+        },
+        references: ["clay/style.webp"],
+        path: "${run_path(name)?}/source.png",
+        recipe: .Some(move r),
+    }
+}
+
+priv fn parse_job(input: [u8], is_clay: bool) -> Job fails { std.json.Bad, clay_recipe.Invalid } {
+    let root = std.json.Cursor.new(input)
+    let model = root.str_or("model", "gpt-image-2.5-sunburst")?
+    if is_clay {
+        let r = clay_recipe.read(root.field("recipe")?.raw()?)?
+        return recipe_job(root.field("name")?.as_str()?, move r, model, root.str_or("quality", "high")?)?
+    }
+    let refs: Vec<str> = if root.get_field("referenceImages")? is .Some(paths) { paths.decode()? } else { [] }
+    let path = root.field("outputPath")?.as_str()?
+    if !path.ends_with(".png") { fail clay_recipe.Invalid { message: "Use a new .png output path." } }
+    Job {
+        request: clay_wire.Request {
+            prompt: root.field("prompt")?.as_str()?, model,
+            quality: root.str_or("quality", "auto")?, size: root.str_or("size", "1024x1024")?,
+            action: root.str_or("action", "generate")?,
+        },
+        references: move refs, path,
+    }
+}
+
+// Re-encode all references. In particular, never send EXIF, an embedded
+// thumbnail or bytes after the end of the file.
+priv fn reference(raw: [u8], name: str) -> Vec<u8> fails { image.Error } {
+    let caps = image.Caps { max_pixels: 16777216 }
+    let info = image.inspect(raw, caps)?
+    let ext = std.text.ascii_lower_str(name)
+    let matches = match info.format {
+        .Png => ext.ends_with(".png"),
+        .Webp => ext.ends_with(".webp"),
+        .Jpeg => ext.ends_with(".jpg") || ext.ends_with(".jpeg"),
+        _ => false,
+    }
+    if !matches { fail .Unsupported }
+    image.png_encode(image.decode(raw, caps)?)?
+}
+
+priv fn payload(job: Job) -> str needs { std.sys.Fs, std.os.Libc } fails { std.os.Errno, std.sys.IoError, clay_recipe.Invalid, clay_wire.Invalid } {
+    clay_wire.validate(job.request, job.references.len())?
+    let urls: Vec<str> = []
+    let total: u64 = 0
+    let originals: u64 = 0
+    for path in job.references {
+        let raw = local_file(path, MAX_REF)?
+        originals += raw.len()
+        let png = reference(raw.view_of(), path) catch {
+            _ => fail clay_recipe.Invalid { message: "Use a valid PNG, JPEG or WebP reference up to 16 megapixels." },
+        }
+        total += png.len()
+        if png.len() > MAX_REF || total > 2 * MAX_REF || originals > 2 * MAX_REF {
+            fail clay_recipe.Invalid { message: "References exceed 20 MiB each or 40 MiB combined." }
+        }
+        urls.push("data:image/png;base64,${std.enc.base64_str(png.view_of(), .Standard)}")
+    }
+    clay_wire.body(job.request, urls)?
+}
+
+priv fn reserve(job: Job) -> std.os.DirFd needs { std.sys.Fs, std.os.Libc, Publish } fails { std.os.Errno, clay_recipe.Invalid } {
+    let parts = segments(job.path)?
+    let leaf = parts.pop() ?? ""
+    if job.recipe is .Some(r) {
+        let slug = parts.pop() ?? ""
+        let parent = directory(parts, true)?
+        defer parent.close_quiet()
+        parent.mkdir_at_bytes(slug, 0o700)?
+        let run = parent.open_dir_at_nofollow(slug)?
+        let saved = try publish_file(run, "recipe.json", "${std.json.encode(r)}\n")
+        if saved is .Err(e) {
+            run.close_quiet()
+            fail e
+        }
+        return move run
+    }
+    let dir = directory(parts, true)?
+    errdefer dir.close_quiet()
+    absent(dir, leaf)?
+    move dir
+}
+
+priv fn next_job(is_clay: bool) -> Job needs { std.sys.Stdio } fails { std.sys.IoError, clay_recipe.Invalid, std.json.Bad } {
+    let input = std.bytes.Bytes.new()
+    while input.len() < 262144 {
+        if std.sys.Stdio.read_in(mut input)? == 0 || input.len() > 262144 { break }
+        if input.view_of()[input.len() - 1] == '\n' {
+            return parse_job(input.view_of(), is_clay)?
+        }
+    }
+    fail clay_recipe.Invalid { message: "Expected one bounded image request from OpenCode." }
+}
+
+priv fn prepare(job: Job) -> str needs { std.sys.Fs, std.os.Libc, Publish } fails { std.sys.IoError, std.os.Errno, clay_recipe.Invalid, clay_wire.Invalid } {
+    let _ = payload(job)?
+    let dir = reserve(job)?
+    dir.close_quiet()
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.field_str("prompt", job.request.prompt)
+    w.field_str("action", job.request.action)
+    w.field_str("quality", job.request.quality)
+    w.field_str("size", job.request.size)
+    w.field("referenceImages", job.references)
+    w.field_str("outputPath", job.path)
+    w.end_object()
+    w.finish()
+}

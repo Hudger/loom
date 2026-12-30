@@ -1,0 +1,283 @@
+namespace clay_raster
+
+priv const MAX_INPUT_PIXELS: u64 = 16_777_216
+priv const MIN_OUTPUT_SIZE: u64 = 64
+priv const MAX_OUTPUT_SIZE: u64 = 2048
+priv const MIN_SOURCE_CELL_SIDE: u64 = 64
+priv const GIF_MAX_DIM: u64 = 320
+priv const GIF_FRAMES: u64 = 24
+priv const GIF_FRAME_MS: u64 = 80
+
+priv const MATTE_R: f32 = 255.0f32
+priv const MATTE_G: f32 = 0.0f32
+priv const MATTE_B: f32 = 136.0f32
+
+priv const VIS_ALPHA: f32 = 16.0f32 / 255.0f32
+priv const ALPHA_FLOOR: f32 = 0.012f32
+
+@derive(Copy)
+priv struct Rgb8 {
+    r: u8
+    g: u8
+    b: u8
+}
+
+priv struct LoadedPng {
+    w: u32
+    h: u32
+    rgba: bool
+    px: Vec<u8>
+}
+
+priv struct Rgba {
+    w: u32
+    h: u32
+    px: Vec<u8>
+}
+
+priv fn bad(message: str) -> Invalid {
+    Invalid { message: message.clone() }
+}
+
+priv fn caps_inspect() -> image.Caps {
+    image.Caps { max_pixels: image.MAX_RASTER_PIXELS }
+}
+
+priv fn caps_decode() -> image.Caps {
+    image.Caps { max_pixels: MAX_INPUT_PIXELS }
+}
+
+priv fn format_name(f: image.Format) -> str {
+    match f {
+        .Png => "PNG",
+        .Jpeg => "JPEG",
+        .Gif => "GIF",
+        .Webp => "WEBP",
+        .Bmp => "BMP",
+        .Qoi => "QOI",
+        .Ppm => "PPM",
+        .Tga => "TGA",
+        .Tiff => "TIFF",
+    }
+}
+
+priv fn load_png(source: [u8]) -> LoadedPng fails { Invalid } {
+    let header = image.inspect(source, caps_inspect()) catch {
+        image.Error.PixelLimit { .. } => fail bad("input image is too large: exceeds 16777216 pixels"),
+        _ => fail bad("cannot read PNG: malformed or unsupported image"),
+    }
+    if header.format != .Png {
+        fail bad("input must be a PNG (found ${format_name(header.format)})")
+    }
+    let count = header.w.to_u64() * header.h.to_u64()
+    if count > MAX_INPUT_PIXELS {
+        fail bad("input image is too large: ${header.w}x${header.h} exceeds 16777216 pixels")
+    }
+    if header.channels != 3 && header.channels != 4 {
+        fail bad("unsupported PNG mode (channels=${header.channels}): expected RGB (hot-pink matte) or RGBA (native alpha)")
+    }
+    let img = image.decode(source, caps_decode()) catch {
+        image.Error.PixelLimit { .. } => fail bad("input image is too large: exceeds 16777216 pixels"),
+        _ => fail bad("cannot read PNG: malformed or unsupported image"),
+    }
+    // A provider can return a fully opaque four-channel image. Only real
+    // transparency should bypass matte removal or be reported as transparent.
+    let transparent = false
+    for i in 0..count {
+        if img.pixels[i * 4 + 3] < 255 {
+            transparent = true
+            break
+        }
+    }
+    LoadedPng { w: header.w, h: header.h, rgba: transparent, px: img.pixels }
+}
+
+priv fn encode_png_image(img: image.Image) -> Vec<u8> fails { Invalid } {
+    image.png_encode(img) catch { _ => fail bad("could not encode PNG") }
+}
+
+priv fn round_even_u64(x: f64) -> u64 {
+    std.f64.round_ties_even(x).to_u64()
+}
+
+priv fn round_even_u32(x: f64) -> u32 {
+    std.f64.round_ties_even(x).to_u32()
+}
+
+priv fn round_even_i64(x: f64) -> i64 {
+    std.f64.round_ties_even(x).to_i64()
+}
+
+priv fn clamp_f32(x: f32, lo: f32, hi: f32) -> f32 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+priv fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+priv fn clamp_u8_i64(v: i64) -> u8 {
+    if v < 0i64 { 0u8 } else if v > 255i64 { 255u8 } else { v.to_u8() }
+}
+
+priv fn round_u8_f32(x: f32) -> u8 {
+    clamp_u8_i64(round_even_i64(std.f32.to_f64(x)))
+}
+
+priv fn round_u8_f64(x: f64) -> u8 {
+    clamp_u8_i64(std.f64.round_ties_even(x).to_i64())
+}
+
+priv fn min_u32(a: u32, b: u32) -> u32 {
+    if a < b { a } else { b }
+}
+
+priv fn max_u32(a: u32, b: u32) -> u32 {
+    if a > b { a } else { b }
+}
+
+priv fn min_u64(a: u64, b: u64) -> u64 {
+    if a < b { a } else { b }
+}
+
+priv fn max_u64(a: u64, b: u64) -> u64 {
+    if a > b { a } else { b }
+}
+
+priv fn hex_upper_digit(v: u8) -> u8 {
+    if v < 10u8 { 48u8 + v } else { 55u8 + v }
+}
+
+priv fn fmt_hex(r: u8, g: u8, b: u8) -> str {
+    let s: str = "#"
+    let ru = r.to_u32()
+    let gu = g.to_u32()
+    let bu = b.to_u32()
+    s.push_byte(hex_upper_digit(((ru >> 4u32) & 15u32).to_u8()) & 127u8)
+    s.push_byte(hex_upper_digit((ru & 15u32).to_u8()) & 127u8)
+    s.push_byte(hex_upper_digit(((gu >> 4u32) & 15u32).to_u8()) & 127u8)
+    s.push_byte(hex_upper_digit((gu & 15u32).to_u8()) & 127u8)
+    s.push_byte(hex_upper_digit(((bu >> 4u32) & 15u32).to_u8()) & 127u8)
+    s.push_byte(hex_upper_digit((bu & 15u32).to_u8()) & 127u8)
+    s
+}
+
+priv fn fmt_fixed(x: f64, digits: u64) -> str {
+    let scale: f64 = if digits == 2u64 { 100.0f64 } else if digits == 1u64 { 10.0f64 } else { 1.0f64 }
+    let unit: u64 = if digits == 2u64 { 100u64 } else if digits == 1u64 { 10u64 } else { 1u64 }
+    let neg = x < 0.0f64
+    let ax = if neg { -x } else { x }
+    let n = round_even_u64(ax * scale)
+    let whole = n / unit
+    let frac = n % unit
+    let s: str = if neg { "-" } else { "" }
+    std.text.push_u64(mut s, whole)
+    if digits > 0u64 {
+        s.push(".")
+        if digits == 2u64 && frac < 10u64 { s.push("0") }
+        std.text.push_u64(mut s, frac)
+    }
+    s
+}
+
+priv fn fmt_cell(index: u64) -> str {
+    let s: str = if index < 10u64 { "0" } else { "" }
+    std.text.push_u64(mut s, index)
+    s
+}
+
+priv fn hex_nibble(b: u8) -> i32 {
+    if b >= 48u8 && b <= 57u8 {
+        (b - 48u8).to_i32()
+    } else if b >= 65u8 && b <= 70u8 {
+        (b - 55u8).to_i32()
+    } else if b >= 97u8 && b <= 102u8 {
+        (b - 87u8).to_i32()
+    } else {
+        -1i32
+    }
+}
+
+priv fn parse_background(s: str) -> Option<Rgb8> fails { Invalid } {
+    if std.text.eq_ignore_ascii_case(s, "transparent") { return .None }
+    if s.len() != 7u64 || s.byte(0u64) != 35u8 {
+        fail bad("background must be 'transparent' or #RRGGBB")
+    }
+    let r1 = hex_nibble(s.byte(1u64))
+    let r0 = hex_nibble(s.byte(2u64))
+    let g1 = hex_nibble(s.byte(3u64))
+    let g0 = hex_nibble(s.byte(4u64))
+    let b1 = hex_nibble(s.byte(5u64))
+    let b0 = hex_nibble(s.byte(6u64))
+    if r1 < 0i32 || r0 < 0i32 || g1 < 0i32 || g0 < 0i32 || b1 < 0i32 || b0 < 0i32 {
+        fail bad("background must be 'transparent' or #RRGGBB")
+    }
+    .Some(Rgb8 {
+        r: (r1 * 16i32 + r0).to_u8(),
+        g: (g1 * 16i32 + g0).to_u8(),
+        b: (b1 * 16i32 + b0).to_u8(),
+    })
+}
+
+priv fn rgb_hsv(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
+    let rn = r / 255.0f32
+    let gn = g / 255.0f32
+    let bn = b / 255.0f32
+    let mx = if rn > gn { if rn > bn { rn } else { bn } } else if gn > bn { gn } else { bn }
+    let mn = if rn < gn { if rn < bn { rn } else { bn } } else if gn < bn { gn } else { bn }
+    let delta = mx - mn
+    let hue = if delta <= 0.000000001f32 {
+        0.0f32
+    } else if mx == rn {
+        let v = (gn - bn) / delta
+        let m = v % 6.0f32
+        let mp = if m < 0.0f32 { m + 6.0f32 } else { m }
+        60.0f32 * mp
+    } else if mx == gn {
+        60.0f32 * (((bn - rn) / delta) + 2.0f32)
+    } else {
+        60.0f32 * (((rn - gn) / delta) + 4.0f32)
+    }
+    let sat = if mx <= 0.000000001f32 { 0.0f32 } else { delta / mx }
+    (hue, sat, mx)
+}
+
+priv fn hue_delta(a: f32, b: f32) -> f32 {
+    let d = std.f32.abs(a - b) % 360.0f32
+    let dpos = if d < 0.0f32 { d + 360.0f32 } else { d }
+    if dpos < 360.0f32 - dpos { dpos } else { 360.0f32 - dpos }
+}
+
+priv fn dist_rgb(r: f32, g: f32, b: f32, cr: f32, cg: f32, cb: f32) -> f32 {
+    let dr = r - cr
+    let dg = g - cg
+    let db = b - cb
+    std.f32.sqrt(dr * dr + dg * dg + db * db)
+}
+
+priv fn encode_png_canvas(canvas: Rgba, bg: Option<Rgb8>) -> Vec<u8> fails { Invalid } {
+    let n = canvas.w.to_u64() * canvas.h.to_u64()
+    if bg is .Some(c) {
+        let out: Vec<u8> = Vec.filled(n * 4u64, 255u8)
+        let dst = out.view_of_mut()
+        let src = canvas.px.view_of()
+        let i: u64 = 0u64
+        while i < n {
+            let s = i * 4u64
+            let a = src[s + 3u64].to_f64() / 255.0f64
+            let r = src[s].to_f64() * a + c.r.to_f64() * (1.0f64 - a)
+            let g = src[s + 1u64].to_f64() * a + c.g.to_f64() * (1.0f64 - a)
+            let b = src[s + 2u64].to_f64() * a + c.b.to_f64() * (1.0f64 - a)
+            dst[s] = round_u8_f64(r)
+            dst[s + 1u64] = round_u8_f64(g)
+            dst[s + 2u64] = round_u8_f64(b)
+            dst[s + 3u64] = 255u8
+            i += 1u64
+        }
+        let img = image.Image { w: canvas.w, h: canvas.h, pixels: move out }
+        return encode_png_image(img)?
+    }
+    let pixels = canvas.px.clone()
+    let img = image.Image { w: canvas.w, h: canvas.h, pixels: move pixels }
+    encode_png_image(img)?
+}

@@ -1,8 +1,9 @@
 // Clay workshop interactions. Everything here is local: swapping files,
 // backgrounds and copyable text. Preparing a recipe never generates an image.
-import { recipe, artPrompt, motions } from './recipe.js'
+import { bindRecipe } from './recipe.js'
 import { copy, toast } from './ui.js'
 
+const motions = ['float', 'sway', 'pop', 'none']
 const KIND_BY_VALUE = {
   'icon-1': { kind: 'icon', count: 1 },
   'icon-4': { kind: 'icon', count: 4 },
@@ -144,6 +145,9 @@ export function initClayLab(root) {
   const jsonEl = $('[data-clay-json]')
   const promptEl = $('[data-clay-prompt]')
   let valid = null
+  let preview = null
+  const exports = form.querySelectorAll('[data-clay-copy-json],[data-clay-copy-prompt],[data-clay-save-json]')
+  for (const button of exports) button.disabled = true
   const isHiddenRow = (input) => Boolean(input.closest('[data-clay-row]')?.hidden)
 
   function kindState() {
@@ -198,10 +202,11 @@ export function initClayLab(root) {
   function render() {
     syncSubjects()
     syncBackground()
+    if (!preview) return
     const data = recipeData()
     try {
-      const made = recipe(data)
-      valid = { made, json: JSON.stringify(made, null, 2), prompt: artPrompt(made) }
+      const { recipe, prompt } = preview(data)
+      valid = { json: JSON.stringify(recipe, null, 2), prompt }
       jsonEl.textContent = valid.json
       promptEl.textContent = valid.prompt
       errorEl.hidden = true
@@ -277,4 +282,19 @@ export function initClayLab(root) {
   }
   select(current)
   render()
+  fetch(new URL('./recipe.wasm', import.meta.url))
+    .then((response) => {
+      if (!response.ok) throw Error()
+      return response.arrayBuffer()
+    })
+    .then((bytes) => WebAssembly.compile(bytes))
+    .then((module) => {
+      preview = bindRecipe(module)
+      for (const button of exports) button.disabled = false
+      render()
+    })
+    .catch(() => {
+      errorEl.textContent = 'Could not load the Blood recipe editor. Reload to try again.'
+      errorEl.hidden = false
+    })
 }

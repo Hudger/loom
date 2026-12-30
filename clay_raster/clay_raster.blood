@@ -1,0 +1,158 @@
+namespace clay_raster
+
+pub struct Asset {
+    pub png: Vec<u8>
+    pub gif: Vec<u8>
+}
+
+pub struct Invalid {
+    pub message: str
+}
+
+priv struct CellCut {
+    index: u64
+    row: u64
+    col: u64
+    cut: Cutout
+}
+
+priv fn split_edges(dim: u32, grid: u64) -> Vec<u32> fails { Invalid } {
+    let edges: Vec<u32> = Vec.with_capacity(grid + 1u64)
+    let i: u64 = 0u64
+    while i <= grid {
+        let v = round_even_i64((i * dim.to_u64()).to_f64() / grid.to_f64())
+        edges.push(v.to_u32())
+        i += 1u64
+    }
+    for j in 0..grid {
+        if edges[j + 1u64] <= edges[j] {
+            fail bad("cannot split ${dim}x${dim} image into ${grid}x${grid} non-empty cells")
+        }
+    }
+    edges
+}
+
+pub fn dimensions(source: [u8]) -> Vec<u64> fails { Invalid } {
+    let loaded = load_png(source)?
+    let out: Vec<u64> = []
+    out.push(loaded.w.to_u64())
+    out.push(loaded.h.to_u64())
+    out.push(if loaded.rgba { 1u64 } else { 0u64 })
+    out
+}
+
+pub fn finish(source: [u8], grid: u64, size: u64, motion: str, background: str) -> Vec<Asset> fails { Invalid } {
+    if grid != 1u64 && grid != 2u64 && grid != 3u64 {
+        fail bad("--grid must be 1, 2 or 3")
+    }
+    if size < MIN_OUTPUT_SIZE || size > MAX_OUTPUT_SIZE {
+        fail bad("--size must be between 64 and 2048")
+    }
+    if motion != "none" && motion != "float" && motion != "pop" && motion != "sway" {
+        fail bad("motion must be float, pop, sway or none")
+    }
+    let bg = parse_background(background)?
+    let loaded = load_png(source)?
+    let xs = split_edges(loaded.w, grid)?
+    let ys = split_edges(loaded.h, grid)?
+    let smallest: u32 = loaded.w
+    for r in 0..grid {
+        let ch = ys[r + 1u64] - ys[r]
+        if ch < smallest { smallest = ch }
+    }
+    for c in 0..grid {
+        let cw = xs[c + 1u64] - xs[c]
+        if cw < smallest { smallest = cw }
+    }
+    if smallest.to_u64() < MIN_SOURCE_CELL_SIDE {
+        fail bad("source image ${loaded.w}x${loaded.h} is too small for --grid ${grid}: smallest cell is ${smallest}px, need at least 64px per side")
+    }
+    let cutouts: Vec<CellCut> = []
+    let errors: Vec<str> = []
+    for r in 0..grid {
+        for c in 0..grid {
+            let index = r * grid + c + 1u64
+            let bx0 = xs[c]
+            let bx1 = xs[c + 1u64]
+            let by0 = ys[r]
+            let by1 = ys[r + 1u64]
+            let cut = try {
+                if loaded.rgba {
+                    extract_native_cell(loaded, bx0, by0, bx1, by1)?
+                } else {
+                    extract_matte_cell(loaded, bx0, by0, bx1, by1)?
+                }
+            } catch {
+                Invalid { message } => {
+                    let msg: str = "cell ${fmt_cell(index)} (row ${r + 1u64}, col ${c + 1u64}): "
+                    msg.push(message)
+                    errors.push(msg)
+                    continue
+                }
+            }
+            cutouts.push(CellCut { index, row: r + 1u64, col: c + 1u64, cut })
+        }
+    }
+    if errors.len() > 0u64 {
+        let msg: str = "input rejected; no output written:"
+        for e in errors {
+            msg.push("\n  ")
+            msg.push(e)
+        }
+        fail bad(msg)
+    }
+    let gif_size = min_u64(size, GIF_MAX_DIM)
+    let assets: Vec<Asset> = []
+    let build_errors: Vec<str> = []
+    for cell in cutouts {
+        let canvas = try {
+            normalize_cutout(cell.cut, size)?
+        } catch {
+            Invalid { message } => {
+                let msg: str = "cell ${fmt_cell(cell.index)} (row ${cell.row}, col ${cell.col}): "
+                msg.push(message)
+                build_errors.push(msg)
+                continue
+            }
+        }
+        let png = try {
+            encode_png_canvas(canvas, bg)?
+        } catch {
+            Invalid { message } => {
+                let msg: str = "cell ${fmt_cell(cell.index)} (row ${cell.row}, col ${cell.col}): "
+                msg.push(message)
+                build_errors.push(msg)
+                continue
+            }
+        }
+        let gif_bytes: Vec<u8> = []
+        if motion != "none" {
+            let gif_res = try {
+                if gif_size == size {
+                    encode_gif_canvas(canvas, motion, bg)?
+                } else {
+                    let gbase = normalize_cutout(cell.cut, gif_size)?
+                    encode_gif_canvas(gbase, motion, bg)?
+                }
+            } catch {
+                Invalid { message } => {
+                    let msg: str = "cell ${fmt_cell(cell.index)} (row ${cell.row}, col ${cell.col}): "
+                    msg.push(message)
+                    build_errors.push(msg)
+                    continue
+                }
+            }
+            gif_bytes = gif_res
+        }
+        assets.push(Asset { png, gif: gif_bytes })
+    }
+    if build_errors.len() > 0u64 {
+        let msg: str = "could not build outputs; no output written:"
+        for e in build_errors {
+            msg.push("\n  ")
+            msg.push(e)
+        }
+        fail bad(msg)
+    }
+    assets
+}

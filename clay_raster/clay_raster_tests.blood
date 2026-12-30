@@ -1,0 +1,499 @@
+namespace clay_raster
+
+priv fn matte() -> Rgb8 {
+    Rgb8 { r: 255, g: 0, b: 136 }
+}
+
+priv fn encode_pixels(w: u32, h: u32, move raw: Vec<u8>) -> Vec<u8> fails { image.Error } {
+    let img = image.Image { w, h, pixels: move raw }
+    image.png_encode(img)?
+}
+
+priv fn make_ellipse_png(
+    w: u32, h: u32, bg: Rgb8, color: Rgb8,
+    cx: f32, cy: f32, rx: f32, ry: f32, soft: bool,
+) -> Vec<u8> fails { image.Error } {
+    let n = w.to_u64() * h.to_u64()
+    let raw: Vec<u8> = Vec.filled(n * 4u64, 255u8)
+    for y in 0..h {
+        let yf = y.to_f32()
+        for x in 0..w {
+            let xf = x.to_f32()
+            let dx = (xf - cx) / rx
+            let dy = (yf - cy) / ry
+            let d = dx * dx + dy * dy
+            let i = (y.to_u64() * w.to_u64() + x.to_u64()) * 4u64
+            let r = bg.r
+            let g = bg.g
+            let b = bg.b
+            if d <= 1.0f32 {
+                let edge = if soft { clamp_f32((1.0f32 - d) * 3.0f32, 0.0f32, 1.0f32) } else { 1.0f32 }
+                r = round_u8_f32(color.r.to_f32() * edge + bg.r.to_f32() * (1.0f32 - edge))
+                g = round_u8_f32(color.g.to_f32() * edge + bg.g.to_f32() * (1.0f32 - edge))
+                b = round_u8_f32(color.b.to_f32() * edge + bg.b.to_f32() * (1.0f32 - edge))
+            }
+            raw[i] = r
+            raw[i + 1u64] = g
+            raw[i + 2u64] = b
+            raw[i + 3u64] = 255u8
+        }
+    }
+    encode_pixels(w, h, raw)?
+}
+
+priv fn make_ring_png(side: u32) -> Vec<u8> fails { image.Error } {
+    let n = side.to_u64() * side.to_u64()
+    let raw: Vec<u8> = Vec.filled(n * 4u64, 255u8)
+    let c = side.to_f32() * 0.5f32
+    let ro = side.to_f32() * 0.31f32
+    let ri = side.to_f32() * 0.11f32
+    for y in 0..side {
+        for x in 0..side {
+            let dx = x.to_f32() - c
+            let dy = y.to_f32() - c
+            let d = dx * dx + dy * dy
+            let i = (y.to_u64() * side.to_u64() + x.to_u64()) * 4u64
+            if d <= ro * ro && d >= ri * ri {
+                raw[i] = 20u8
+                raw[i + 1u64] = 160u8
+                raw[i + 2u64] = 155u8
+            } else {
+                raw[i] = 255u8
+                raw[i + 1u64] = 0u8
+                raw[i + 2u64] = 136u8
+            }
+            raw[i + 3u64] = 255u8
+        }
+    }
+    encode_pixels(side, side, raw)?
+}
+
+priv fn make_noisy_matte_png(side: u32) -> Vec<u8> fails { image.Error } {
+    let n = side.to_u64() * side.to_u64()
+    let raw: Vec<u8> = Vec.filled(n * 4u64, 255u8)
+    let c = side.to_f32() * 0.5f32
+    let r2 = side.to_f32() * 0.25f32
+    for y in 0..side {
+        for x in 0..side {
+            let i = (y.to_u64() * side.to_u64() + x.to_u64()) * 4u64
+            let dx = x.to_f32() - c
+            let dy = y.to_f32() - c
+            let inside = dx * dx + dy * dy <= r2 * r2
+            if inside {
+                raw[i] = 46u8
+                raw[i + 1u64] = 175u8
+                raw[i + 2u64] = 88u8
+            } else {
+                let h1 = ((x.to_u64() * 73856093u64 + y.to_u64() * 19349663u64 + 7u64) % 61u64).to_f32() - 30.0f32
+                let h2 = ((x.to_u64() * 83492791u64 + y.to_u64() * 2971215073u64 + 13u64) % 61u64).to_f32() - 30.0f32
+                let h3 = ((x.to_u64() * 2654435761u64 + y.to_u64() * 40503u64 + 29u64) % 61u64).to_f32() - 30.0f32
+                raw[i] = round_u8_f32(250.0f32 + h1)
+                raw[i + 1u64] = round_u8_f32(10.0f32 + h2)
+                raw[i + 2u64] = round_u8_f32(132.0f32 + h3)
+            }
+            raw[i + 3u64] = 255u8
+        }
+    }
+    encode_pixels(side, side, raw)?
+}
+
+priv fn make_native_png() -> Vec<u8> fails { image.Error } {
+    let w = 160u32
+    let h = 160u32
+    let n = w.to_u64() * h.to_u64()
+    let raw: Vec<u8> = Vec.filled(n * 4u64, 0u8)
+    for i in 0..n {
+        let at = i * 4u64
+        raw[at] = 255u8
+        raw[at + 1u64] = 0u8
+        raw[at + 2u64] = 136u8
+        raw[at + 3u64] = 0u8
+    }
+    for y in 50u32..110u32 {
+        for x in 40u32..120u32 {
+            let at = (y.to_u64() * w.to_u64() + x.to_u64()) * 4u64
+            raw[at + 3u64] = 255u8
+            if x >= 80u32 {
+                raw[at] = 90u8
+                raw[at + 1u64] = 40u8
+                raw[at + 2u64] = 180u8
+            }
+        }
+        for x in 120u32..132u32 {
+            let at = (y.to_u64() * w.to_u64() + x.to_u64()) * 4u64
+            let a = 255i64 - (x - 119u32).to_i64() * 20i64
+            raw[at] = 90u8
+            raw[at + 1u64] = 40u8
+            raw[at + 2u64] = 180u8
+            raw[at + 3u64] = clamp_u8_i64(a)
+        }
+    }
+    encode_pixels(w, h, raw)?
+}
+
+priv fn make_native_empty_png() -> Vec<u8> fails { image.Error } {
+    let raw: Vec<u8> = Vec.filled(128u64 * 128u64 * 4u64, 0u8)
+    encode_pixels(128u32, 128u32, raw)?
+}
+
+priv fn make_native_rect_png(x0: u32, y0: u32, x1: u32, y1: u32) -> Vec<u8> fails { image.Error } {
+    let raw: Vec<u8> = Vec.filled(128u64 * 128u64 * 4u64, 0u8)
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let at = (y.to_u64() * 128u64 + x.to_u64()) * 4u64
+            raw[at] = 122u8
+            raw[at + 1u64] = 31u8
+            raw[at + 2u64] = 214u8
+            raw[at + 3u64] = 255u8
+        }
+    }
+    encode_pixels(128u32, 128u32, raw)?
+}
+
+priv fn make_grid_png(w: u32, h: u32, grid: u64, colors: Vec<Rgb8>) -> Vec<u8> fails { image.Error } {
+    let xs: Vec<u32> = []
+    let ys: Vec<u32> = []
+    for i in 0..grid + 1u64 {
+        xs.push(round_even_u32((i * w.to_u64()).to_f64() / grid.to_f64()))
+        ys.push(round_even_u32((i * h.to_u64()).to_f64() / grid.to_f64()))
+    }
+    let n = w.to_u64() * h.to_u64()
+    let raw: Vec<u8> = Vec.filled(n * 4u64, 255u8)
+    for y in 0..h {
+        for x in 0..w {
+            let i = (y.to_u64() * w.to_u64() + x.to_u64()) * 4u64
+            raw[i] = 255u8
+            raw[i + 1u64] = 0u8
+            raw[i + 2u64] = 136u8
+            raw[i + 3u64] = 255u8
+        }
+    }
+    for r in 0..grid {
+        for c in 0..grid {
+            let bx0 = xs[c]
+            let bx1 = xs[c + 1u64]
+            let by0 = ys[r]
+            let by1 = ys[r + 1u64]
+            let cw = (bx1 - bx0).to_f32()
+            let ch = (by1 - by0).to_f32()
+            let cx = bx0.to_f32() + cw * 0.5f32
+            let cy = by0.to_f32() + ch * 0.5f32
+            let rx = cw * 0.29f32
+            let ry = ch * 0.29f32
+            let col = colors[r * grid + c]
+            for y in by0..by1 {
+                for x in bx0..bx1 {
+                    let dx = (x.to_f32() - cx) / rx
+                    let dy = (y.to_f32() - cy) / ry
+                    let d = dx * dx + dy * dy
+                    if d <= 1.0f32 {
+                        let edge = clamp_f32((1.0f32 - d) * 3.0f32, 0.0f32, 1.0f32)
+                        let i = (y.to_u64() * w.to_u64() + x.to_u64()) * 4u64
+                        raw[i] = round_u8_f32(col.r.to_f32() * edge + 255.0f32 * (1.0f32 - edge))
+                        raw[i + 1u64] = round_u8_f32(col.g.to_f32() * edge)
+                        raw[i + 2u64] = round_u8_f32(col.b.to_f32() * edge + 136.0f32 * (1.0f32 - edge))
+                    }
+                }
+            }
+        }
+    }
+    encode_pixels(w, h, raw)?
+}
+
+priv fn expect_invalid(source: [u8], grid: u64, size: u64, motion: str, bg: str) -> str {
+    let res = try {
+        let _ = finish(source, grid, size, motion, bg)?
+        "no error returned"
+    } catch {
+        Invalid { message } => message
+    }
+    res
+}
+
+priv fn expect_invalid_dims(source: [u8]) -> str {
+    let res = try {
+        let _ = dimensions(source)?
+        "no error returned"
+    } catch {
+        Invalid { message } => message
+    }
+    res
+}
+
+priv fn near_color(rgba: [u8], at: u64, r: u8, g: u8, b: u8, tol: i32) -> bool {
+    let dr = rgba[at].to_i32() - r.to_i32()
+    let dg = rgba[at + 1u64].to_i32() - g.to_i32()
+    let db = rgba[at + 2u64].to_i32() - b.to_i32()
+    let adr = if dr < 0i32 { -dr } else { dr }
+    let adg = if dg < 0i32 { -dg } else { dg }
+    let adb = if db < 0i32 { -db } else { db }
+    adr <= tol && adg <= tol && adb <= tol
+}
+
+test "dimensions validates png and reports alpha flag" {
+    let rgb = make_ellipse_png(80u32, 64u32, matte(), Rgb8 { r: 122, g: 31, b: 214 }, 40.0f32, 32.0f32, 20.0f32, 18.0f32, false)?
+    let d = dimensions(rgb.view_of())?
+    assert d.len() == 3u64
+    assert d[0] == 80u64 && d[1] == 64u64 && d[2] == 0u64
+    let rgba = make_native_png()?
+    let d2 = dimensions(rgba.view_of())?
+    assert d2[0] == 160u64 && d2[1] == 160u64 && d2[2] == 1u64
+    let bad = std.bytes.of_str("not a png")
+    let msg = expect_invalid_dims(bad.view_of())
+    assert msg.contains("PNG")
+    let truncated = rgb.slice(0u64, rgb.len() - 20u64)
+    let msg2 = expect_invalid_dims(truncated.view_of())
+    assert msg2.len() > 0u64
+}
+
+test "finish validates options and source" {
+    let src = make_ellipse_png(128u32, 128u32, matte(), Rgb8 { r: 122, g: 31, b: 214 }, 64.0f32, 64.0f32, 36.0f32, 36.0f32, false)?
+    assert expect_invalid(src.view_of(), 4u64, 128u64, "none", "transparent").contains("--grid")
+    assert expect_invalid(src.view_of(), 1u64, 32u64, "none", "transparent").contains("--size")
+    assert expect_invalid(src.view_of(), 1u64, 4096u64, "none", "transparent").contains("--size")
+    assert expect_invalid(src.view_of(), 1u64, 128u64, "hop", "transparent").contains("motion")
+    assert expect_invalid(src.view_of(), 1u64, 128u64, "none", "red").contains("background")
+    assert expect_invalid(src.view_of(), 1u64, 128u64, "none", "#FF00").contains("background")
+    let junk = std.bytes.of_str("not a png")
+    assert expect_invalid(junk.view_of(), 1u64, 128u64, "none", "transparent").contains("PNG")
+    let small = make_ellipse_png(100u32, 100u32, matte(), Rgb8 { r: 122, g: 31, b: 214 }, 50.0f32, 50.0f32, 25.0f32, 25.0f32, false)?
+    assert expect_invalid(small.view_of(), 2u64, 128u64, "none", "transparent").contains("too small")
+}
+
+test "matte cutout normalizes, despills and supports solid background" {
+    let src = make_ellipse_png(160u32, 160u32, matte(), Rgb8 { r: 122, g: 31, b: 214 }, 80.0f32, 80.0f32, 46.0f32, 38.0f32, true)?
+    let assets = finish(src.view_of(), 1u64, 128u64, "none", "transparent")?
+    assert assets.len() == 1u64
+    assert assets[0].png.len() > 100u64
+    assert assets[0].gif.len() == 0u64
+    let out = image.decode(assets[0].png.view_of(), image.Caps.default())?
+    assert out.w == 128u32 && out.h == 128u32
+    let px = out.pixels.view_of()
+    assert px.len() == 128u64 * 128u64 * 4u64
+    for corner in [0u64, 127u64, 127u64 * 128u64, 128u64 * 128u64 - 1u64] {
+        assert px[corner * 4u64 + 3u64] == 0u8
+    }
+    let center = (64u64 * 128u64 + 64u64) * 4u64
+    assert px[center + 3u64] >= 250u8
+    assert near_color(px, center, 122u8, 31u8, 214u8, 8i32)
+    let minx: u64 = 128u64
+    let miny: u64 = 128u64
+    let maxx: u64 = 0u64
+    let maxy: u64 = 0u64
+    let partial: u64 = 0u64
+    let bad_fringe: u64 = 0u64
+    for y in 0..128u64 {
+        for x in 0..128u64 {
+            let at = (y * 128u64 + x) * 4u64
+            let a = px[at + 3u64]
+            if a >= 16u8 {
+                if x < minx { minx = x }
+                if y < miny { miny = y }
+                if x + 1u64 > maxx { maxx = x + 1u64 }
+                if y + 1u64 > maxy { maxy = y + 1u64 }
+            }
+            if a > 12u8 && a < 243u8 {
+                partial += 1u64
+                let d = dist_rgb(px[at].to_f32(), px[at + 1u64].to_f32(), px[at + 2u64].to_f32(), 255.0f32, 0.0f32, 136.0f32)
+                if d < 60.0f32 { bad_fringe += 1u64 }
+            }
+        }
+    }
+    assert partial > 30u64
+    assert bad_fringe == 0u64
+    let bw = max_u64(maxx - minx, maxy - miny).to_f64() / 128.0f64
+    assert bw >= 0.79f64 && bw <= 0.85f64
+    let solid = finish(src.view_of(), 1u64, 128u64, "none", "#102030")?
+    let header = image.inspect(solid[0].png.view_of(), image.Caps.default())?
+    assert header.channels == 3u8
+    let simg = image.decode(solid[0].png.view_of(), image.Caps.default())?
+    let spx = simg.pixels.view_of()
+    for corner in [0u64, 127u64, 127u64 * 128u64, 128u64 * 128u64 - 1u64] {
+        let at = corner * 4u64
+        assert spx[at] == 16u8 && spx[at + 1u64] == 32u8 && spx[at + 2u64] == 48u8 && spx[at + 3u64] == 255u8
+    }
+}
+
+test "holes stay transparent and ring remains one piece" {
+    let src = make_ring_png(160u32)?
+    let assets = finish(src.view_of(), 1u64, 128u64, "none", "transparent")?
+    let out = image.decode(assets[0].png.view_of(), image.Caps.default())?
+    let px = out.pixels.view_of()
+    let center = (64u64 * 128u64 + 64u64) * 4u64
+    assert px[center + 3u64] == 0u8
+    let teal: u64 = 0u64
+    for i in 0..128u64 * 128u64 {
+        let at = i * 4u64
+        if px[at + 3u64] >= 250u8 && near_color(px, at, 20u8, 160u8, 155u8, 10i32) {
+            teal += 1u64
+        }
+    }
+    assert teal > 800u64
+}
+
+test "native alpha is preserved without chroma keying" {
+    let src = make_native_png()?
+    let assets = finish(src.view_of(), 1u64, 128u64, "none", "transparent")?
+    let out = image.decode(assets[0].png.view_of(), image.Caps.default())?
+    let px = out.pixels.view_of()
+    let pink: u64 = 0u64
+    let purple: u64 = 0u64
+    let partial_unique: Vec<u8> = []
+    for i in 0..128u64 * 128u64 {
+        let at = i * 4u64
+        let a = px[at + 3u64]
+        if a >= 250u8 {
+            if near_color(px, at, 255u8, 0u8, 136u8, 2i32) { pink += 1u64 }
+            if near_color(px, at, 90u8, 40u8, 180u8, 2i32) { purple += 1u64 }
+        }
+        if a > 5u8 && a < 250u8 {
+            if !partial_unique.contains(a) { partial_unique.push(a) }
+        }
+    }
+    assert pink > 200u64
+    assert purple > 200u64
+    assert partial_unique.len() >= 5u64
+    let c0 = px[3u64]
+    let c1 = px[(127u64 * 128u64 * 4u64) + 3u64]
+    assert c0 == 0u8 && c1 == 0u8
+}
+
+test "matte rejections: non-matte, noisy, blank, clipped, tiny, native negatives" {
+    let white = make_ellipse_png(192u32, 192u32, Rgb8 { r: 248, g: 248, b: 248 }, Rgb8 { r: 122, g: 31, b: 214 }, 96.0f32, 96.0f32, 50.0f32, 50.0f32, false)?
+    let m1 = expect_invalid(white.view_of(), 1u64, 128u64, "none", "transparent")
+    assert m1.contains("non-matte") && m1.contains("hot-pink")
+    let noisy = make_noisy_matte_png(160u32)?
+    let m2 = expect_invalid(noisy.view_of(), 1u64, 128u64, "none", "transparent")
+    assert m2.contains("not nearly flat")
+    let blank = make_ellipse_png(128u32, 128u32, matte(), matte(), 64.0f32, 64.0f32, 10.0f32, 10.0f32, false)?
+    assert expect_invalid(blank.view_of(), 1u64, 128u64, "none", "transparent").contains("missing cell")
+    let clipped = make_ellipse_png(160u32, 160u32, matte(), Rgb8 { r: 46, g: 175, b: 88 }, 8.8f32, 80.0f32, 12.0f32, 7.2f32, true)?
+    assert expect_invalid(clipped.view_of(), 1u64, 128u64, "none", "transparent").contains("clipped")
+    let tiny = make_ellipse_png(160u32, 160u32, matte(), Rgb8 { r: 122, g: 31, b: 214 }, 80.0f32, 80.0f32, 6.0f32, 6.0f32, true)?
+    assert expect_invalid(tiny.view_of(), 1u64, 128u64, "none", "transparent").contains("too tiny")
+    let empty = make_native_empty_png()?
+    assert expect_invalid(empty.view_of(), 1u64, 128u64, "none", "transparent").contains("missing cell")
+    let nclip = make_native_rect_png(60u32, 40u32, 128u32, 90u32)?
+    assert expect_invalid(nclip.view_of(), 1u64, 128u64, "none", "transparent").contains("clipped")
+    let ntiny = make_native_rect_png(60u32, 60u32, 68u32, 68u32)?
+    assert expect_invalid(ntiny.view_of(), 1u64, 128u64, "none", "transparent").contains("too tiny")
+}
+
+test "grid splits row-major including non-divisible thirds" {
+    assert split_edges(320u32, 3u64)? == [0u32, 107u32, 213u32, 320u32]
+    let colors: Vec<Rgb8> = [
+        Rgb8 { r: 122, g: 31, b: 214 }, Rgb8 { r: 46, g: 175, b: 88 }, Rgb8 { r: 243, g: 221, b: 176 },
+        Rgb8 { r: 244, g: 196, b: 48 }, Rgb8 { r: 110, g: 62, b: 53 }, Rgb8 { r: 20, g: 160, b: 155 },
+        Rgb8 { r: 235, g: 120, b: 40 }, Rgb8 { r: 50, g: 100, b: 220 }, Rgb8 { r: 190, g: 60, b: 150 },
+    ]
+    let sheet = make_grid_png(260u32, 260u32, 3u64, colors)?
+    let assets = finish(sheet.view_of(), 3u64, 128u64, "none", "transparent")?
+    assert assets.len() == 9u64
+    for i in 0..9u64 {
+        let out = image.decode(assets[i].png.view_of(), image.Caps.default())?
+        let px = out.pixels.view_of()
+        let center = (64u64 * 128u64 + 64u64) * 4u64
+        let c = colors[i]
+        assert px[center + 3u64] >= 250u8
+        let dr = px[center].to_i32() - c.r.to_i32()
+        let dg = px[center + 1u64].to_i32() - c.g.to_i32()
+        let db = px[center + 2u64].to_i32() - c.b.to_i32()
+        assert dr * dr + dg * dg + db * db <= 400i32
+        assert px[3u64] == 0u8
+    }
+}
+
+test "motion gif loops with transparent frames and no trails" {
+    let src = make_ellipse_png(160u32, 160u32, matte(), Rgb8 { r: 122, g: 31, b: 214 }, 80.0f32, 72.0f32, 46.0f32, 36.0f32, true)?
+    let still_assets = finish(src.view_of(), 1u64, 128u64, "none", "transparent")?
+    let still = image.decode(still_assets[0].png.view_of(), image.Caps.default())?
+    let still_px = still.pixels.view_of().to_vec()
+    let assets = finish(src.view_of(), 1u64, 128u64, "pop", "transparent")?
+    assert assets.len() == 1u64
+    let gif = assets[0].gif
+    assert gif.len() > 500u64
+    let reader = image.gif_open(gif.view_of(), image.Caps.default())?
+    let first_px: Vec<u8> = []
+    let nframes: u64 = 0u64
+    let total_ms: u64 = 0u64
+    let first_count: u64 = 0u64
+    let peak_count: u64 = 0u64
+    let changed_mid: u64 = 0u64
+    let changed_last: u64 = 0u64
+    let first_mask_mismatch: u64 = 0u64
+    while image.gif_next(gif.view_of(), mut reader)? is .Some(frame) {
+        let img = image.GifReader.frame(reader)
+        let fp = img.pixels.view_of()
+        assert img.w == 128u32 && img.h == 128u32
+        assert frame.delay_ms == 80u32
+        let count: u64 = 0u64
+        for i in 0..128u64 * 128u64 {
+            let at = i * 4u64
+            let a = fp[at + 3u64]
+            assert a == 0u8 || a == 255u8
+            if a == 255u8 { count += 1u64 }
+            if nframes == 0u64 {
+                let sb = if still_px[at + 3u64] >= 128u8 { 255u8 } else { 0u8 }
+                if a != sb { first_mask_mismatch += 1u64 }
+            }
+        }
+        assert fp[3u64] == 0u8 && fp[(127u64 * 128u64 * 4u64) + 3u64] == 0u8
+        if nframes == 0u64 {
+            first_px.push_bytes(fp)
+            first_count = count
+        }
+        if nframes == 12u64 { peak_count = count }
+        if nframes == 6u64 {
+            for i in 0..128u64 * 128u64 {
+                let at = i * 4u64
+                if fp[at + 3u64] != first_px[at + 3u64] { changed_mid += 1u64 }
+            }
+        }
+        if nframes == 23u64 {
+            for i in 0..128u64 * 128u64 {
+                let at = i * 4u64
+                if fp[at + 3u64] != first_px[at + 3u64] { changed_last += 1u64 }
+            }
+        }
+        nframes += 1u64
+        total_ms += frame.delay_ms.to_u64()
+    }
+    assert nframes == 24u64
+    assert total_ms == 1920u64
+    assert reader.loop_count() == .Some(0u32)
+    assert first_mask_mismatch == 0u64
+    assert changed_mid > 50u64
+    assert changed_last > 0u64
+    assert peak_count > first_count
+}
+
+test "solid gif frames are opaque with exact background" {
+    let src = make_ellipse_png(160u32, 160u32, matte(), Rgb8 { r: 244, g: 196, b: 48 }, 80.0f32, 80.0f32, 44.0f32, 34.0f32, true)?
+    let assets = finish(src.view_of(), 1u64, 128u64, "sway", "#203040")?
+    let gif = assets[0].gif
+    let reader = image.gif_open(gif.view_of(), image.Caps.default())?
+    let nframes: u64 = 0u64
+    let changed: u64 = 0u64
+    let first_px: Vec<u8> = []
+    while image.gif_next(gif.view_of(), mut reader)? is .Some(frame) {
+        let img = image.GifReader.frame(reader)
+        let fp = img.pixels.view_of()
+        assert frame.delay_ms == 80u32
+        assert fp[0] == 32u8 && fp[1] == 48u8 && fp[2] == 64u8 && fp[3] == 255u8
+        for i in 0..128u64 * 128u64 {
+            assert fp[i * 4u64 + 3u64] == 255u8
+        }
+        if nframes == 0u64 {
+            first_px.push_bytes(fp)
+        }
+        if nframes == 6u64 {
+            for i in 0..128u64 * 128u64 * 3u64 {
+                if fp[i] != first_px[i] { changed += 1u64 }
+            }
+        }
+        nframes += 1u64
+    }
+    assert nframes == 24u64
+    assert changed > 100u64
+    assert reader.loop_count() == .Some(0u32)
+}

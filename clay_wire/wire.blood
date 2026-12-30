@@ -1,0 +1,252 @@
+namespace clay_wire
+
+pub struct Invalid {
+    pub message: str
+}
+
+pub struct Request {
+    pub prompt: str
+    pub model: str
+    pub quality: str
+    pub size: str
+    pub action: str
+}
+
+priv fn invalid() -> Invalid {
+    Invalid { message: "Invalid image request or response" }
+}
+
+priv fn whitespace(c: u32) -> bool {
+    (c >= 9 && c <= 13) || c == 32 || c == 160 || c == 5760 || (c >= 8192 && c <= 8202) || c == 8232 || c == 8233 || c == 8239 || c == 8287 || c == 12288 || c == 65279
+}
+
+priv fn trim_prompt(s: str) -> str {
+    let start: u64 = 0
+    let end: u64 = 0
+    let at: u64 = 0
+    let seen = false
+    while (at < s.len()) {
+        let d = std.text.decode_char(s, at)
+        let c: u32 = d.c
+        if (!whitespace(c)) {
+            if (!seen) { start = at }
+            seen = true
+            end = at + d.len
+        }
+        at += d.len
+    }
+    s[start..end].clone()
+}
+
+priv fn size_ok(size: str) -> bool {
+    if (size == "auto") { return true }
+    let parts = size.split("x")
+    if (parts.len() != 2) { return false }
+    let a = parts[0]
+    let b = parts[1]
+    if (a.len() < 3 || a.len() > 4 || b.len() < 3 || b.len() > 4) { return false }
+    for i in 0..a.len() {
+        if (a.byte(i) < 48 || a.byte(i) > 57) { return false }
+    }
+    for i in 0..b.len() {
+        if (b.byte(i) < 48 || b.byte(i) > 57) { return false }
+    }
+    let w = std.num.parse_u64(a) ?? 0
+    let h = std.num.parse_u64(b) ?? 0
+    if (w == 0 || h == 0 || w % 16 != 0 || h % 16 != 0 || w > 3840 || h > 3840) { return false }
+    if (w > 3 * h || h > 3 * w) { return false }
+    w * h >= 655360 && w * h <= 8294400
+}
+
+pub fn validate(request: Request, count: u64) fails { Invalid } {
+    let prompt = trim_prompt(request.prompt)
+    let units: u64 = 0
+    for c in prompt.chars() {
+        let code: u32 = c
+        units += if code > 65535 { 2 } else { 1 }
+    }
+    if (prompt.is_empty() || units > 32000 || count > 5) { fail invalid() }
+    if (request.model != "gpt-image-2.5-sunburst" && request.model != "gpt-image-2.5-flare") { fail invalid() }
+    if (request.quality != "auto" && request.quality != "low" && request.quality != "medium" && request.quality != "high" && request.quality != "xhigh" && request.quality != "max") { fail invalid() }
+    if (!size_ok(request.size)) { fail invalid() }
+    if (request.action != "generate" && request.action != "edit" && request.action != "auto") { fail invalid() }
+    if (request.action == "edit" && count == 0) { fail invalid() }
+}
+
+pub fn body(request: Request, references: Vec<str>) -> str fails { Invalid } {
+    validate(request, references.len())?
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.field_str("model", "gpt-6-luna")
+    w.field_str("instructions", "You are an image generation assistant. Generate exactly one image.")
+    w.key("input")
+    w.begin_array()
+    w.begin_object()
+    w.field_str("role", "user")
+    w.key("content")
+    w.begin_array()
+    w.begin_object()
+    w.field_str("type", "input_text")
+    w.field_str("text", trim_prompt(request.prompt))
+    w.end_object()
+    for reference in references {
+        w.begin_object()
+        w.field_str("type", "input_image")
+        w.field_str("image_url", reference)
+        w.field_str("detail", "high")
+        w.end_object()
+    }
+    w.end_array()
+    w.end_object()
+    w.end_array()
+    w.key("tools")
+    w.begin_array()
+    w.begin_object()
+    w.field_str("type", "image_generation")
+    w.field_str("model", request.model)
+    w.field_str("quality", request.quality)
+    w.field_str("size", request.size)
+    w.field_str("action", request.action)
+    w.field_str("output_format", "png")
+    w.end_object()
+    w.end_array()
+    w.key("tool_choice")
+    w.begin_object()
+    w.field_str("type", "image_generation")
+    w.end_object()
+    w.field_bool("stream", true)
+    w.field_bool("store", false)
+    w.end_object()
+    w.finish()
+}
+
+priv struct State {
+    image: str = ""
+    id: str = ""
+    complete: bool = false
+    ended: bool = false
+}
+
+priv fn field_str(node: std.json.DocNode, key: str) -> str {
+    if node.get(key) is .Some(value) {
+        return value.as_str() ?? ""
+    }
+    ""
+}
+
+priv fn present(node: std.json.DocNode, key: str) -> bool {
+    if node.get(key) is .Some(value) { return !value.is_null() }
+    false
+}
+
+priv fn item(mut state: State, node: std.json.DocNode) fails { Invalid } {
+    if (!node.is_object()) { fail invalid() }
+    if (field_str(node, "type") != "image_generation_call") {
+        if node.get("content") is .Some(content) {
+            if (content.is_array()) {
+                for i in 0..content.len() {
+                    if content.at(i) is .Some(part) {
+                        if (field_str(part, "type") == "refusal") { fail invalid() }
+                    }
+                }
+            }
+        }
+        return
+    }
+    let result = field_str(node, "result")
+    if (field_str(node, "status") != "completed" || result.is_empty() || result.len() > 44739244) { fail invalid() }
+    let id = field_str(node, "id")
+    if (id.is_empty()) { id = "image" }
+    if (!state.image.is_empty() && (state.id != id || state.image != result)) { fail invalid() }
+    state.id = id
+    state.image = result
+}
+
+priv fn completed(mut state: State, response: std.json.DocNode) fails { Invalid } {
+    if (state.complete || !response.is_object() || field_str(response, "status") != "completed" || present(response, "error") || present(response, "incomplete_details")) { fail invalid() }
+    let .Some(output) = response.get("output") else { fail invalid() }
+    if (!output.is_array()) { fail invalid() }
+    let images: u64 = 0
+    for i in 0..output.len() {
+        let .Some(entry) = output.at(i) else { fail invalid() }
+        if (field_str(entry, "type") == "image_generation_call") { images += 1 }
+        item(mut state, entry)?
+    }
+    if (images > 1 || state.image.is_empty()) { fail invalid() }
+    state.complete = true
+}
+
+priv fn event(mut state: State, data: str) fails { Invalid } {
+    if (state.ended) { fail invalid() }
+    if (data == "[DONE]") {
+        if (!state.complete) { fail invalid() }
+        state.ended = true
+        return
+    }
+    let doc = std.json.Doc.parse(data) catch { std.json.Bad { .. } => fail invalid() }
+    let root = doc.root()
+    if (!root.is_object()) { fail invalid() }
+    let kind = field_str(root, "type")
+    if (kind.is_empty()) { fail invalid() }
+    if (kind == "error" || kind == "response.failed" || kind == "response.incomplete" || kind == "response.refusal.done" || kind == "response.refusal.delta") { fail invalid() }
+    if (kind == "response.output_item.done") {
+        let .Some(entry) = root.get("item") else { fail invalid() }
+        item(mut state, entry)?
+    }
+    if (kind == "response.completed") {
+        let .Some(response) = root.get("response") else { fail invalid() }
+        completed(mut state, response)?
+    }
+}
+
+pub fn decode(bytes: [u8]) -> Vec<u8> fails { Invalid } {
+    if (bytes.len() > 100663296) { fail invalid() }
+    let text = std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => fail invalid() }
+    let state = State {}
+    if (text.trim().starts_with("{")) {
+        let doc = std.json.Doc.parse(text) catch { std.json.Bad { .. } => fail invalid() }
+        let root = doc.root()
+        if (!root.is_object() || field_str(root, "object") != "response" || field_str(root, "id").is_empty() || present(root, "detail")) { fail invalid() }
+        completed(mut state, root)?
+    } else {
+        let offset: u64 = 0
+        let data = ""
+        let data_lines: u64 = 0
+        let events: u64 = 0
+        let count: u64 = 0
+        while (offset < text.len()) {
+            let end = text.find_from("\n", offset) ?? text.len()
+            if (end == text.len()) {
+                if (!text[offset..end].trim().is_empty()) { fail invalid() }
+                break
+            }
+            count += 1
+            if (count > 100000) { fail invalid() }
+            let line = text[offset..end].clone()
+            offset = end + 1
+            if (line.ends_with("\r")) { line = line[0..line.len() - 1].clone() }
+            if (line.is_empty()) {
+                if (data_lines > 0) {
+                    events += 1
+                    if (events > 20000) { fail invalid() }
+                    event(mut state, data)?
+                    data = ""
+                    data_lines = 0
+                }
+            } else if (line.starts_with("data:")) {
+                if (data_lines >= 256) { fail invalid() }
+                if (data_lines > 0) { data.push("\n") }
+                let value = line[5..line.len()].clone()
+                if (value.starts_with(" ")) { value = value[1..value.len()].clone() }
+                data.push(value)
+                data_lines += 1
+            }
+        }
+        if (data_lines > 0) { fail invalid() }
+    }
+    if (!state.complete || state.image.is_empty() || state.image.len() % 4 != 0) { fail invalid() }
+    let encoded = std.bytes.of_str(state.image)
+    let result = std.enc.base64_decode_vec_with(encoded.view_of(), .Standard, .Strict) catch { std.Malformed { .. } => fail invalid() }
+    if (result.len() > 33554432 || std.enc.base64_str(result.view_of(), .Standard) != state.image) { fail invalid() }
+    result
+}

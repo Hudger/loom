@@ -1,0 +1,112 @@
+namespace clay_recipe
+
+@derive(std.Json)
+pub struct Recipe {
+    pub kind: str
+    pub subjects: Vec<str>
+    pub size: u64
+    pub motion: str
+    pub background: str
+}
+
+pub struct Invalid {
+    pub message: str
+}
+
+pub fn grid(r: Recipe) -> u64 {
+    if r.subjects.len() == 9 { 3 } else if r.subjects.len() == 4 { 2 } else { 1 }
+}
+
+priv fn valid_color(value: str) -> bool {
+    if value == "transparent" { return true }
+    if value.len() != 7 || !value.starts_with("#") { return false }
+    for i in 1..7 {
+        if std.enc.hex_nibble(value.byte(i)).is_none() { return false }
+    }
+    true
+}
+
+priv fn parse(input: [u8]) -> Recipe fails { std.json.Bad, Invalid } {
+    let object = std.json.Cursor.new(input)
+    let fields = object
+    let seen: Vec<str> = []
+    while fields.next_field()? is .Some(f) {
+        let key = std.text.from_utf8_slice(f.key_raw) catch {
+            std.Malformed { .. } => fail Invalid { message: "Invalid recipe key." },
+        }
+        let allowed: Vec<str> = ["subjects", "kind", "size", "motion", "background"]
+        if !allowed.contains(key) || seen.contains(key) || f.value.kind()? is .Null {
+            fail Invalid { message: "Only subjects, kind, size, motion and background are allowed, once each." }
+        }
+        seen.push(move key)
+    }
+    if !fields.at_end() { fail Invalid { message: "Supply a single JSON recipe." } }
+    let subjects: Vec<str> = object.field("subjects")?.decode()?
+    let count = subjects.len()
+    if count != 1 && count != 4 && count != 9 {
+        fail Invalid { message: "Use 1, 4 or 9 subjects, one per cell." }
+    }
+    let kind = object.str_or("kind", "icon")?
+    if kind != "icon" && !(kind == "art" && count == 1) {
+        fail Invalid { message: "Choose one illustration or a set of icons." }
+    }
+    let size = object.u64_or("size", 512)?
+    if size < 64 || size > 2048 { fail Invalid { message: "Choose a size from 64 to 2048 pixels." } }
+    let motion = object.str_or("motion", "float")?
+    if motion != "float" && motion != "sway" && motion != "pop" && motion != "none" {
+        fail Invalid { message: "Choose float, sway, pop or none." }
+    }
+    let background = object.str_or("background", "transparent")?
+    if !valid_color(background) { fail Invalid { message: "Use transparent or a six-digit hex color." } }
+    let names: Vec<str> = []
+    for subject in subjects {
+        let name = subject.trim()
+        // Count UTF-16 units to agree with the browser text field.
+        let length: u64 = 0
+        for c in subject.chars() {
+            let code: u32 = c
+            if code < 32 { fail Invalid { message: "Keep each subject on one line." } }
+            length += if code > 65535 { 2 } else { 1 }
+        }
+        if name.is_empty() || length > 360 { fail Invalid { message: "Use 1 to 360 characters per subject." } }
+        names.push(move name)
+    }
+    Recipe { kind, subjects: move names, size, motion, background }
+}
+
+pub fn read(input: [u8]) -> Recipe fails { Invalid } {
+    if input.len() > 32768 { fail Invalid { message: "Recipe exceeds 32 KiB." } }
+    parse(input) catch {
+        std.json.Bad { .. } => fail Invalid { message: "Expected a JSON recipe with a subjects array and valid field types." },
+        _ => ?,
+    }
+}
+
+pub fn prompt(r: Recipe) -> str {
+    let n = grid(r)
+    let count = r.subjects.len()
+    let out = if n == 1 {
+        let subject = if r.kind == "icon" { "app icon with a bold simple silhouette" } else { "editorial illustration, a single connected miniature diorama with a sculpted base" }
+        "ONE original soft clay 3D $subject. Center the subject in the square."
+    } else {
+        "An original coherent family of $count carefully crafted soft clay 3D app icons as a precise $n by $n contact sheet. Each icon centered in its own invisible equal square cell. Equally bold silhouettes in every cell."
+    }
+    out.push("\nUse the reference for material, light and color only. Replace the reference objects and obey the requested number of cells.")
+    out.push("\nSquare image. Isolate on the SAME flat opaque solid saturated hot pink #FF0088 background extending to every edge. NO dividers, labels, text, numbers, logos, borders, frames, app tile or scenery. Absolutely no floor, no drop shadow, no cast shadow on the background.")
+    out.push("\nLeave a generous clear margin of solid pink around each object: occupy about 70% of each square. No loose parts. Never touch neighboring cells or the canvas edges.")
+    for i in 0..count {
+        let x = i % n
+        let y = i / n
+        let prefix = if n == 1 { "Subject" } else {
+            "Row ${y + 1}, column ${x + 1} (from top left), center ${(100 * x + 50 + n / 2) / n}%,${(100 * y + 50 + n / 2) / n}%"
+        }
+        out.push("\n$prefix: ${r.subjects[i]}.")
+    }
+    out.push("\nHudger style: soft thumb-smoothed matte polymer clay, gently pillowy rounded bevels, subtle micro-grain, muted but saturated brand violet #7342F4, lilac #C6AFFF, warm oat #FFF5DD, natural sage green and honey yellow #F6BD49. Bright diffuse studio lighting from upper left, soft ambient occlusion ONLY on the objects, clean crisp unoutlined edges, soft 3/4 front view slightly above, little handcrafted irregularities.")
+    out.push("\nNo pink or magenta on subjects, no color spill from background, no dark contour. Float separately on pure hot pink solid matte.")
+    out
+}
+
+pub fn preview(r: Recipe) -> str {
+    "{\"recipe\":${std.json.encode(r)},\"prompt\":${std.json.encode(prompt(r))}}"
+}

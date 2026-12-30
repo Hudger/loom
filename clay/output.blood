@@ -1,0 +1,87 @@
+namespace clay
+
+priv fn export_assets(source: [u8], r: clay_recipe.Recipe, dir: std.os.DirFd, name: str, dest: str) -> Vec<str>
+    needs { std.sys.Fs, std.os.Libc, Publish } fails { std.os.Errno, clay_recipe.Invalid, clay_raster.Invalid } {
+    absent(dir, name)?
+    let assets = clay_raster.finish(source, clay_recipe.grid(r), r.size, r.motion, r.background)?
+    let paths: Vec<str> = []
+    let (pid, nonce) = std.sys.Fs.temp_seed(name)
+    let temp = ".sheet-$pid-$nonce.part"
+    dir.mkdir_at_bytes(temp, 0o700)?
+    let sheet = dir.open_dir_at_nofollow(temp)?
+    defer sheet.close_quiet()
+    for i in 0..assets.len() {
+        let id = "0${i + 1}"
+        write_new(sheet, "$id.png", assets[i].png.view_of())?
+        paths.push("$dest/$id.png")
+        if !assets[i].gif.is_empty() {
+            write_new(sheet, "$id.gif", assets[i].gif.view_of())?
+            paths.push("$dest/$id.gif")
+        }
+    }
+    commit(dir, temp, name)?
+    paths
+}
+
+priv fn finish_run(name: str) -> Vec<str> needs { std.sys.Fs, std.os.Libc, Publish }
+    fails { std.sys.IoError, std.os.Errno, clay_recipe.Invalid, clay_raster.Invalid } {
+    let path = run_path(name)?
+    let dir = directory(segments(path)?, false)?
+    defer dir.close_quiet()
+    let settings = read_at(dir, "recipe.json", 32768)?
+    let recipe = clay_recipe.read(settings.view_of())?
+    let source = read_at(dir, "source.png", 33554432)?
+    export_assets(source.view_of(), recipe, dir, "assets", "$path/assets")?
+}
+
+priv fn cut(args: Vec<str>) -> Vec<str> needs { std.sys.Fs, std.os.Libc, Publish }
+    fails { std.sys.IoError, std.os.Errno, clay_recipe.Invalid, clay_raster.Invalid } {
+    let settings = if args.len() == 4 {
+        let bytes = local_file(args[3], 32768)?
+        clay_recipe.read(bytes.view_of())?
+    } else {
+        clay_recipe.read(r#"{"subjects":["Local PNG"]}"#)?
+    }
+    let source = local_file(args[1], 33554432)?
+    let parts = segments(args[2])?
+    let name = parts.pop() ?? ""
+    let dir = directory(parts, true)?
+    defer dir.close_quiet()
+    export_assets(source.view_of(), settings, dir, name, args[2])?
+}
+
+priv fn generate(job: Job) -> str needs { std.sys.Fs, std.sys.Stdio, std.os.Libc, Publish }
+    fails { std.sys.IoError, std.os.Errno, clay_recipe.Invalid, clay_wire.Invalid, clay_raster.Invalid } {
+    let body = payload(job)?
+    let dir = reserve(job)?
+    defer dir.close_quiet()
+    std.sys.Stdio.write_out(body)?
+    std.sys.Stdio.write_out("\n")?
+    let raw = std.sys.Stdio.read_all_bytes(96 * 1024 * 1024)?
+    let png = clay_wire.decode(raw.view_of())?
+    let info = clay_raster.dimensions(png.view_of())?
+    let parts = segments(job.path)?
+    publish_file(dir, parts[parts.len() - 1], png.view_of())?
+    let assets: Vec<str> = if job.recipe is .Some(r) {
+        let dest = "${std.path.parent(job.path) ?? ""}/assets"
+        export_assets(png.view_of(), r, dir, "assets", dest) catch {
+            clay_raster.Invalid { message } => fail clay_recipe.Invalid { message: "Source saved. $message Do not regenerate automatically." },
+            _ => fail clay_recipe.Invalid { message: "Source saved. Check the destination before running finish locally." },
+        }
+    } else { [] }
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.field_str("path", job.path)
+    w.field_str("mime", "image/png")
+    w.field_str("model", job.request.model)
+    w.field_str("quality", job.request.quality)
+    w.field_str("action", job.request.action)
+    w.field_str("requestedSize", job.request.size)
+    w.field("width", info[0])
+    w.field("height", info[1])
+    w.field("bytes", png.len())
+    w.field_bool("transparent", info[2] == 1)
+    w.field("assets", assets)
+    w.end_object()
+    w.finish()
+}

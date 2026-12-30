@@ -72,7 +72,7 @@ priv fn valid_value(v: std.json.Value, format: str) -> bool {
             _ => false,
         },
         "art" => match v.as_str() ?? "" {
-            "plant" | "calendar" | "truck" | "coins" | "map" | "mail" | "weather" | "tools" | "garden" => true,
+            "plant" | "calendar" | "truck" | "coins" | "map" | "mail" | "weather" | "tools" | "garden" | "watering-can" => true,
             _ => false,
         },
         "id" => valid_id(v.as_str() ?? ""),

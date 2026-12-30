@@ -1,0 +1,98 @@
+namespace clay
+
+// Resolve one component at a time relative to open directories, not a checked
+// string. A link swap must not redirect a request to another user's files.
+priv fn segments(path: str) -> Vec<str> fails { clay_recipe.Invalid } {
+    let invalid = clay_recipe.Invalid { message: "Use a project-relative path without hidden or empty segments." }
+    if path.len() > 240 || path.is_empty() { fail invalid }
+    for i in 0..path.len() {
+        let c = path.byte(i)
+        if c < 32 || c == 127 || c == '\\' || c == ':' { fail invalid }
+    }
+    let parts = path.split("/")
+    for part in parts {
+        if part.is_empty() || part.starts_with(".") { fail invalid }
+    }
+    parts
+}
+
+priv fn descend(parent: std.os.DirFd, parts: Vec<str>, index: u64, create: bool) -> std.os.DirFd needs { std.os.Libc } fails { std.os.Errno } {
+    let name = parts[index]
+    if create {
+        parent.mkdir_at_bytes(name, 0o700) catch {
+            std.os.Errno { code } => {
+                if code != std.os.EEXIST { fail std.os.Errno { code } }
+            },
+        }
+    }
+    let dir = parent.open_dir_at_nofollow(name)?
+    if index + 1 == parts.len() { return move dir }
+    defer dir.close_quiet()
+    descend(dir, parts, index + 1, create)?
+}
+
+priv fn directory(parts: Vec<str>, create: bool) -> std.os.DirFd needs { std.os.Libc } fails { std.os.Errno } {
+    let root = std.os.DirFd.open_dir(".")?
+    if parts.is_empty() { return move root }
+    defer root.close_quiet()
+    descend(root, parts, 0, create)?
+}
+
+priv fn read_at(dir: std.os.DirFd, leaf: str, limit: u64) -> std.bytes.Bytes needs { std.sys.Fs, std.os.Libc } fails { std.os.Errno, std.sys.IoError, clay_recipe.Invalid } {
+    let flags = std.os.O_RDONLY | std.os.O_CLOEXEC | std.os.O_NONBLOCK | std.os.o_nofollow()
+    let fd = dir.open_at_bytes(leaf, flags, 0)?
+    defer std.sys.Fs.close_quiet(move fd)
+    if std.sys.Fs.stat_fd(fd)?.nlink != 1 { fail clay_recipe.Invalid { message: "Use a regular file without hard links." } }
+    std.sys.Fs.read_regular_bounded_fd(fd, limit)?
+}
+
+priv fn local_file(path: str, limit: u64) -> std.bytes.Bytes needs { std.sys.Fs, std.os.Libc } fails { std.os.Errno, std.sys.IoError, clay_recipe.Invalid } {
+    let parts = segments(path)?
+    let leaf = parts.pop() ?? ""
+    let parent = directory(parts, false)?
+    defer parent.close_quiet()
+    read_at(parent, leaf, limit)?
+}
+
+// Linux: publish a completed file or entire sheet in a single, no-clobber
+// rename. Blood's ordinary rename_at_bytes permits replacing the destination.
+priv extern service Publish {
+    fn rename(src: i32, old: std.ffi.CStr, dst: i32, name: std.ffi.CStr, flags: u32) -> i32 fails { std.os.Errno } = "renameat2"
+}
+
+priv fn commit(dir: std.os.DirFd, temp: str, name: str) needs { Publish } fails { std.os.Errno } {
+    provide { std.mem.Arena } {
+        let a = std.ffi.CStr.from_str(temp) catch { std.Malformed { .. } => fail std.os.Errno { code: std.os.EINVAL } }
+        let b = std.ffi.CStr.from_str(name) catch { std.Malformed { .. } => fail std.os.Errno { code: std.os.EINVAL } }
+        let _ = Publish.rename(dir.raw_fd(), a, dir.raw_fd(), b, std.os.RENAME_NOREPLACE)?
+    }
+}
+
+priv fn absent(dir: std.os.DirFd, name: str) needs { std.os.Libc } fails { std.os.Errno, clay_recipe.Invalid } {
+    let _ = dir.fstatat(name, std.os.AT_SYMLINK_NOFOLLOW) catch {
+        std.os.Errno { code } => {
+            if code == std.os.ENOENT { return }
+            fail std.os.Errno { code }
+        },
+    }
+    fail clay_recipe.Invalid { message: "Destination already exists. Use a fresh name." }
+}
+
+priv fn write_new(dir: std.os.DirFd, leaf: str, data: [u8]) needs { std.os.Libc } fails { std.os.Errno } {
+    let flags = std.os.O_WRONLY | std.os.O_CLOEXEC | std.os.O_CREAT | std.os.O_EXCL | std.os.o_nofollow()
+    let fd = dir.open_at_bytes(leaf, flags, 0o600)?
+    std.os.write_all(fd, data) catch {
+        std.os.Errno { code } => {
+            std.os.close_quiet(move fd)
+            fail std.os.Errno { code }
+        },
+    }
+    std.os.close(move fd)?
+}
+
+priv fn publish_file(dir: std.os.DirFd, name: str, data: [u8]) needs { std.sys.Fs, std.os.Libc, Publish } fails { std.os.Errno } {
+    let (pid, nonce) = std.sys.Fs.temp_seed(name)
+    let temp = ".clay-$pid-$nonce.part"
+    write_new(dir, temp, data)?
+    commit(dir, temp, name)?
+}
