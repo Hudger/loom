@@ -1,0 +1,29 @@
+{
+	admin off
+	auto_https off
+}
+
+:{$HUDGER_PREVIEW_PORT:4418} {
+	bind {$HUDGER_BIND:0.0.0.0}
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy no-referrer
+	}
+	handle /api/clay/* {
+		header {
+			Cache-Control "private, no-store"
+			Cross-Origin-Resource-Policy same-origin
+		}
+		request_body {
+			max_size 33KiB
+		}
+		reverse_proxy 127.0.0.1:{$HUDGER_API_PORT:4421} {
+			header_up X-Hudger-Peer {remote_host}
+		}
+	}
+	handle {
+		root * dist
+		file_server
+	}
+}

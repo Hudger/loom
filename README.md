@@ -18,7 +18,7 @@ OpenCode discovers three project skills in [`.agents/skills`](.agents/skills/) w
 | [`hudger-generative-ui`](.agents/skills/hudger-generative-ui/SKILL.md) | Return a validated Canvas scene: six of eight visits booked for tomorrow. Only allow `review_route`. |
 | [`hudger-clay`](.agents/skills/hudger-clay/SKILL.md) | Prepare a recipe for a lilac measuring tape with a transparent sway loop. Do not generate yet. |
 
-Use the first for application code, the second for runtime documents and the third for art. The [quick start](http://localhost:4418/#start) includes prompts you can copy. Generating new artwork requires the [OpenCode image integration](clay/README.md#make-a-new-one); using the artwork, preparing recipes and rendering Canvas do not.
+Use the first for application code, the second for runtime documents and the third for art. The [quick start](http://localhost:4418/#start) includes prompts you can copy. Make new artwork in the [Clay workshop](http://localhost:4418/#clay) or [from the command line](clay/README.md#make-a-new-one). Only generation uses your ChatGPT subscription.
 
 ### Generate UI from structured data
 
@@ -47,7 +47,7 @@ For interactive Blood Web examples, browse [16 controls](http://localhost:4418/#
 - [Charts](http://localhost:4418/#charts): use `ChartStyle` to select `.Dither`, `.Stripe`, `.Hatch`, `.Gradient` or `.Solid`, a series `color`, a signed `delta` and a `note`. `area_chart` takes `.Linear` or `.Step`. `chart_periods` accepts trusted panels, and shows all periods when JavaScript is unavailable.
 - [Business charts](http://localhost:4418/#insights): revenue vs. forecast, conversion funnel, contribution, targets, capacity, ranked bars, retention, margin, workload and receivables. Money inputs are cents; a negative actual in `ForecastPoint` denotes missing data, not zero.
 - [Job fields](http://localhost:4418/#fields): prices, units, phone extensions, dates, addresses, budget cards, weekdays, service chips and photo capture. `FieldHelp` carries validation messages. The browser submits native input values; always validate on the server too.
-- [Clay workshop](http://localhost:4418/#clay): ten transparent PNG/GIF pairs, downloadable recipes, and [illustrated components](http://localhost:4418/#illustrations). [Generate more](clay/README.md) with the in-house Blood worker and your existing OpenCode ChatGPT connection. Build on Linux with `bun run build:clay`. No Python or separate image plugin. Use clay sparingly for art or an expressive icon, and Kineticons for tiny controls.
+- [Clay workshop](http://localhost:4418/#clay): ten transparent PNG/GIF pairs, downloadable recipes, and [illustrated components](http://localhost:4418/#illustrations). [Generate more](clay/README.md) with the Blood worker and the host's ChatGPT sign-in through OpenAI's Codex client. No OpenCode or image plugin needed. Use clay sparingly for art or an expressive icon, and Kineticons for tiny controls.
 
 Optional progressive enhancements, after loading `kit.css`:
 
@@ -91,7 +91,7 @@ bun run verify
 bun run preview
 ```
 
-Open [localhost:4418](http://localhost:4418/). The preview binds to `0.0.0.0:4418` and serves only `dist/`. For a local-only server, use `caddy file-server --listen 127.0.0.1:4418 --root dist` instead. Rebuild and refresh after edits. Serve `.wasm` as `application/wasm`, not via `file://`.
+Open [localhost:4418](http://localhost:4418/). Caddy serves `dist/` on `0.0.0.0:4418`. Only local browsers can use the [Clay API](clay/README.md#private-workshop) by default. Set `HUDGER_BIND=127.0.0.1` to keep the whole preview local. For the static showroom without generation, run `bun run preview:static`. Rebuild and refresh after edits; restart the preview after changing the server. Serve `.wasm` as `application/wasm`, not via `file://`.
 
 Showroom pages use content hashes in asset URLs and an import map for nested modules. Keep query strings in cache keys. After a rebuild, reload the document rather than just changing the `#` route. When hosting elsewhere, serve HTML with `Cache-Control: no-cache` so browsers revalidate it.
 

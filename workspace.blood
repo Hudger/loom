@@ -1,5 +1,10 @@
 Workspace {
     members: ["hudger", "hudger_web", "hudger_ui", "apps", "browser", "showroom", "bridge", "canvas", "scenewasm",
-        "clay_recipe", "claywasm", "clay_wire", "clay_raster", "clay"]
+        "clay_recipe", "claywasm", "clay_wire", "clay_raster", "clay", "clay_server"]
+    grants: [
+        Grant { via: ["http", "schedule"], caps: [.Clock] }
+        Grant { via: ["http", "tls"], caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+    ]
     toolchain: "0.0.26"
 }

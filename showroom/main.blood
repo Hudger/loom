@@ -166,7 +166,7 @@ priv fn catalog() -> str {
     ${page("scheduling", "Scheduling", "Find space for a visit, compare crews and leave room for the drive. These examples use a sample week.", planner_examples())}
     ${page("billing", "Billing", "Inspect a balance, select past-due invoices and review reminder drafts. All examples use sample records.", billing_examples())}
     ${page("generative", "Hudger Canvas", "Edit an agent’s JSON to render working Hudger components in Blood.", canvas_examples())}
-    ${page("clay", "Clay workshop", "Choose an illustration or prepare a new one with OpenCode.", clay_lab())}
+    ${page("clay", "Clay workshop", "Create clay icons and illustrations. Download transparent PNGs and optional GIF loops.", clay_lab())}
     ${page("illustrations", "Illustrations", "Give a single message room to stand out. Download the artwork or design your own in the <a href='#clay'>clay workshop</a>.", illustration_examples())}
     ${page("crm", "CRM widgets", "Interactive Blood Web components with local sample data. Open one to work with it independently.", crm_examples())}
     ${page("web-controls", "Web controls", "Small Blood Web views with typed messages. Each example has its own state. Open Blood to copy the view or download the complete module.", piece_examples())}

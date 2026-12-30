@@ -244,9 +244,14 @@ pub fn decode(bytes: [u8]) -> Vec<u8> fails { Invalid } {
         }
         if (data_lines > 0) { fail invalid() }
     }
-    if (!state.complete || state.image.is_empty() || state.image.len() % 4 != 0) { fail invalid() }
-    let encoded = std.bytes.of_str(state.image)
+    if !state.complete { fail invalid() }
+    image_bytes(state.image)?
+}
+
+pub fn image_bytes(value: str) -> Vec<u8> fails { Invalid } {
+    if value.is_empty() || value.len() > 44739244 || value.len() % 4 != 0 { fail invalid() }
+    let encoded = std.bytes.of_str(value)
     let result = std.enc.base64_decode_vec_with(encoded.view_of(), .Standard, .Strict) catch { std.Malformed { .. } => fail invalid() }
-    if (result.len() > 33554432 || std.enc.base64_str(result.view_of(), .Standard) != state.image) { fail invalid() }
+    if (result.len() > 33554432 || std.enc.base64_str(result.view_of(), .Standard) != value) { fail invalid() }
     result
 }
