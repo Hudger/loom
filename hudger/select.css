@@ -1,0 +1,118 @@
+/* Reserve the same text gutter in a full field, a toolbar and a trailing unit. */
+@media screen {
+  select:not([multiple]):is(:not([size]), [size="0"], [size="1"]) {
+    appearance: none;
+    padding-inline-end: 38px;
+    background-image: var(--select-arrow);
+    background-position: right 10px center;
+    background-size: 18px 18px;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  select:not([multiple]):dir(rtl) { background-position: left 10px center; }
+  select:not([multiple]):disabled { cursor: not-allowed; }
+}
+.h-select-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--lg);
+  background: var(--raised);
+  box-shadow: var(--float-shadow);
+  color: var(--ink);
+  font: var(--type-body);
+  text-align: start;
+  overflow: hidden;
+}
+.h-select-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+  animation: h-select-show var(--fast) var(--ease);
+}
+@keyframes h-select-show {
+  from { opacity: 0; }
+}
+.h-select-search {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-inline: 13px;
+  gap: 9px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+/* Keep the search field beside its trigger as the results shrink. */
+.h-select-menu.opens-above .h-select-search {
+  order: 1;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+}
+.h-select-search::before,
+.h-select-menu [role=option][aria-selected=true]::after {
+  content: '';
+  background: currentColor;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  mask: var(--select-search) center/contain no-repeat;
+}
+.h-select-search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  outline: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+}
+.h-select-search input::placeholder { color: var(--muted); }
+.h-select-menu [role=listbox] {
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding: 5px;
+}
+.h-select-menu [role=option] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+  border-radius: var(--md);
+  cursor: pointer;
+}
+.h-select-menu [role=option][aria-selected=true] {
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.h-select-menu [role=option][aria-selected=true]::after { mask-image: var(--select-check); }
+.h-select-menu [role=option][aria-disabled=true] { color: var(--muted); opacity: .65; cursor: not-allowed; }
+.h-select-menu [role=option].is-active { background: var(--tint); }
+.h-select-menu [role=group]::before {
+  content: attr(aria-label);
+  display: block;
+  padding: 10px 10px 4px;
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.h-select-menu [role=status] {
+  padding: 10px 16px;
+  color: var(--muted);
+  font: var(--type-label);
+}
+@media (pointer: coarse) {
+  .h-select-search input { font-size: 16px; }
+  .h-select-menu [role=option] { min-height: 44px; }
+}
+@media (forced-colors: active) {
+  select:not([multiple]):is(:not([size]), [size="0"], [size="1"]) { appearance: auto; background-image: none; }
+  .h-select-menu [role=option].is-active { outline: 2px solid Highlight; outline-offset: -2px; }
+}

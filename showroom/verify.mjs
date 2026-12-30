@@ -156,6 +156,7 @@ for (const slug of ['index', ...pages]) {
   }
 }
 // Check the browser imports as well as the visible script tags.
+assert.ok(scripts.get('index').has('assets/select-boot.js'), 'missing default dropdown behavior')
 for (const [specifier, url] of Object.entries(imports)) {
   assert.ok(url.startsWith(`${specifier}?v=`), `incorrect import target: ${specifier}`)
   checkVersion(url.slice(2))

@@ -36,6 +36,8 @@ pub fn forms() -> str {
     let notes_demo = """
     <div class="ctl-grid"><div>${hudger.select_input("ctl-f-service", "Service", ["Mowing", "Leaf cleanup", "Mulch beds", "Aeration"], 2, "Mulch is the usual upsell in October.")}</div><div>${hudger.textarea_input("ctl-f-notes", "Gate and pets", "Gate code, dogs, locked side yard…", "", "Crew reads this before ringing the bell.")}</div></div>
     """
+    let services: Vec<str> = ["Mowing", "Leaf cleanup", "Mulch beds", "Aeration", "Hedge trimming", "Lawn edging", "Tree pruning", "Irrigation repair", "Sod installation", "Snow removal"]
+    let search_demo = "<div class='ctl-col' style='max-width:400px'>${hudger.select_input("ctl-f-search", "Service type", services)}</div>"
     let choices_demo = """
     <div class="ctl-col" data-ctl-choices><div class="ctl-grid"><div>${hudger.check_row("ctl-c-mow", "Mowing", "Every Thursday", true)}</div><div>${hudger.check_row("ctl-c-edge", "Edging", "Along walks and beds")}</div></div><div class="ctl-grid"><div>${hudger.radio_row("ctl-visit", "ctl-visit-first", "First visit", "Walk it with the customer", true)}</div><div>${hudger.radio_row("ctl-visit", "ctl-visit-repeat", "Repeat route", "Crew has the gate code")}</div></div><p class="h-hint" data-ctl-summary aria-live="polite">Nothing selected yet</p></div>
     """
@@ -49,6 +51,10 @@ pub fn forms() -> str {
     let out: str = ""
     out.push(spec("Text fields", "Required name and phone with hints; errors announce when present.", contact_demo, r#"hudger.text_input("ctl-f-name", "Full name", "Jordan Ellis", "", "Who meets the crew.", "", "text", true)"#))
     out.push(spec("Notes and select", "A service picker beside a crew note; both ride the same field grid.", notes_demo, r#"hudger.select_input("ctl-f-service", "Service", ["Mowing", "Leaf cleanup", "Mulch beds"], 2)"#))
+    out.push(spec("Searchable dropdown", "Search appears automatically at 10 options. Type to filter, use the arrow keys to move and press Enter to choose.", search_demo, r#"hudger.select_input("ctl-f-search", "Service type", [
+    "Mowing", "Leaf cleanup", "Mulch beds", "Aeration", "Hedge trimming",
+    "Lawn edging", "Tree pruning", "Irrigation repair", "Sod installation", "Snow removal",
+])"#))
     out.push(spec("Checks and radios", "Native boxes with a live plain-language summary underneath.", choices_demo, r#"hudger.check_row("ctl-c-mow", "Mowing", "Every Thursday", true)"#))
     out.push(spec("Switches", "Two notification toggles on role=switch; state stays in the checkbox.", switch_demo, r#"hudger.switch_row("ctl-s-sms", "Arrival texts", "Customer gets a note.", true)"#))
     out.push(spec("Slider and file", "Lawn size drives the estimate; the picker names the chosen photo.", media_demo, r#"hudger.range_row("ctl-r-lawn", "Lawn size", 0, 20000, 8500, "sq ft")"#))

@@ -3,17 +3,23 @@ import { stringify, render, stylesheet, VARIANTS } from '@kineticons/core'
 
 const catalog = new Map(ICONS.map((icon) => [icon.name, icon]))
 
+function iconUrl(name, color = 'currentColor') {
+  const icon = catalog.get(name)
+  if (!icon) throw Error(`Unknown Blood Web icon: ${name}`)
+  const svg = stringify(render(icon, { size: 20, variant: 'outline' })).replaceAll('currentColor', color)
+  return `url("data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}")`
+}
+
+function selectIcons() {
+  return `:root{--select-arrow:${iconUrl('chevron-down', '#55545c')};--select-search:${iconUrl('search')};--select-check:${iconUrl('check')}}
+:root[data-theme="dark"]{--select-arrow:${iconUrl('chevron-down', '#c5c4cc')}}`
+}
+
 // Blood Web owns its DOM. Paint Kineticons without replacing nodes the
 // reconciler tracks, including symbols that only appear after interaction.
 export function islandIcons(names) {
   return [...new Set(names)]
-    .map((name) => {
-      const icon = catalog.get(name)
-      if (!icon) throw Error(`Unknown Blood Web icon: ${name}`)
-      const svg = stringify(render(icon, { size: 20, variant: 'outline' }))
-      const mask = Buffer.from(svg).toString('base64')
-      return `[data-wicon="${name}"]{--wicon:url("data:image/svg+xml;base64,${mask}")}`
-    })
+    .map((name) => `[data-wicon="${name}"]{--wicon:${iconUrl(name)}}`)
     .join('\n')
 }
 
@@ -40,6 +46,20 @@ function resolveIcons(html, used) {
 export function inlineIcons(html) {
   const used = new Set()
   return { html: resolveIcons(html, used), css: stylesheet([...used]) }
+}
+
+// Only full documents with real controls need the browser module. Leave
+// snippets, code samples and pages without selects alone.
+export function withDropdowns(html) {
+  let needed = false
+  return new HTMLRewriter()
+    .on('select', { element() { needed = true } })
+    .on('body', { element(body) {
+      body.onEndTag(tag => {
+        if (needed) tag.before('<script type="module" src="assets/select-boot.js"></script>', { html: true })
+      })
+    } })
+    .transform(html)
 }
 
 // Each rank switches on at a different depth. Only that depth is relative:
@@ -84,11 +104,11 @@ if (import.meta.main) {
     for (const name of pages) {
       if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`Invalid page name: ${name}`)
       const source = await Bun.file(`out/${name}.html`).text()
-      await Bun.write(`${out}/${name}.html`, resolveIcons(source, used))
+      await Bun.write(`${out}/${name}.html`, withDropdowns(resolveIcons(source, used)))
     }
     fonts.push('literata', 'archivo', 'schibsted-grotesk')
   }
-  const html = resolveIcons(await Bun.file(input).text(), used)
+  const html = withDropdowns(resolveIcons(await Bun.file(input).text(), used))
   let css = stylesheet([...used])
   if (manifest) {
     const names = (await Bun.file('hudger_web/icons.txt').text()).trim().split(/\s+/)
@@ -96,7 +116,7 @@ if (import.meta.main) {
   }
   const files = Array.from(new Bun.Glob('*.css').scanSync(import.meta.dir)).sort()
   const kit = await Promise.all(files.map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
-  await write('kit.css', [...display, css, chartMasks(), ...kit].join('\n'))
+  await write('kit.css', [...display, css, chartMasks(), selectIcons(), ...kit].join('\n'))
   for (const file of new Bun.Glob('assets/**/*.{svg,png,gif}').scanSync(import.meta.dir)) {
     await Bun.write(`${out}/${file}`, Bun.file(`${import.meta.dir}/${file}`))
   }
