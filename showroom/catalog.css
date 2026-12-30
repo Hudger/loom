@@ -343,7 +343,7 @@
     margin: 0 0 16px;
   }
   .catalog-layout.h-row { padding-left: 4px }
-  #catalog-select { flex: 1; width: 0; max-width: 200px; padding-inline: 6px; height: 44px }
+  #catalog-select { flex: 1; width: 0; max-width: 200px; padding-inline-start: 8px; height: 44px }
   #catalog-saved { gap: 4px; height: 44px }
   #catalog-saved span { padding-inline: 2px }
   .catalog-gallery[data-layout='grid'] { grid-template-columns: 100%; row-gap: 20px }

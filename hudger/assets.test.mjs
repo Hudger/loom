@@ -1,5 +1,25 @@
 import { expect, test } from 'bun:test'
-import { chartMasks, inlineIcons, islandIcons } from './assets.mjs'
+import { chartMasks, inlineIcons, islandIcons, withDropdowns } from './assets.mjs'
+import { searchable } from './select.js'
+
+test('load dropdown behavior once for real controls, not fragments or code samples', () => {
+  const controls = '<select></select><select></select>'
+  const sample = '<body><script>const example = "<select>"</script>&lt;select&gt;</body>'
+  expect(withDropdowns(controls)).toBe(controls)
+  expect(withDropdowns(sample)).toBe(sample)
+  expect(withDropdowns(`<body>${controls}</body>`).match(/assets\/select-boot\.js/g)).toHaveLength(1)
+})
+
+test('search tracks the live option count, but leaves list boxes and disabled fields alone', () => {
+  const field = { options: Array(9), size: 0, multiple: false, matches: () => false }
+  expect(searchable(field)).toBe(false)
+  field.options.push('Tenth')
+  expect(searchable(field)).toBe(true)
+  expect(searchable({ ...field, size: 1 })).toBe(true)
+  expect(searchable({ ...field, size: 2 })).toBe(false)
+  expect(searchable({ ...field, multiple: true })).toBe(false)
+  expect(searchable({ ...field, matches: selector => selector === ':disabled' })).toBe(false)
+})
 
 test('islands get a single local mask per registered icon, including icons used after hydration', () => {
   const css = islandIcons(['leaf', 'leaf', 'plus'])

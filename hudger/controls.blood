@@ -160,7 +160,7 @@ pub fn textarea_input(id: str, label: str, placeholder: str = "", value: str = "
     "<div class='h-field'><label class='h-label' for='${attr(id)}'>${text(label)}$mark</label><textarea class='h-input' id='${attr(id)}' name='${attr(id)}' placeholder='${attr(placeholder)}'$req$invalid$described>${text(value)}</textarea>$note</div>"
 }
 
-/// Labeled native select.
+/// Native select. The kit adds search when the menu reaches ten options.
 pub fn select_input(id: str, label: str, options: Vec<str>, selected: u64 = 0, hint: str = "", error: str = "", required: bool = false) -> str {
     let req = if required { " required aria-required='true'" } else { "" }
     let invalid = if error.is_empty() { "" } else { " aria-invalid='true'" }

@@ -1,3 +1,5 @@
+import { initSelects } from './select.js'
+
 // Tiny browser/Bun adapter to the same validator + renderer as native Blood.
 // Pass a trusted compiled kit module, never a module supplied by the model.
 const inputCap = 24576
@@ -37,6 +39,7 @@ export function createCanvas(module) {
     mount(root, onEvent) {
       owners.get(root)?.dispose()
       const controller = new AbortController()
+      const stopSelects = initSelects(root)
       let current = null
       const emit = (event) => {
         if (
@@ -79,6 +82,7 @@ export function createCanvas(module) {
         },
         dispose() {
           controller.abort()
+          stopSelects()
           if (current && current.parentNode === root) current.remove()
           if (owners.get(root) === view) owners.delete(root)
           current = null

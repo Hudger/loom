@@ -63,6 +63,7 @@ $('#choose-demo').onchange = (e) => {
 }
 
 function toggleRail(open) {
+  const wasOpen = document.body.classList.contains('open')
   if (open) document.body.classList.add('drawer-motion')
   document.body.classList.toggle('open', open)
   $('#canvas').inert = open
@@ -70,7 +71,7 @@ function toggleRail(open) {
   if (open) {
     $('#rail a').focus({ preventScroll: true })
     sidebar.revealCurrent()
-  } else if (menu.matches) $('.toolbar [data-action=menu]').focus({ preventScroll: true })
+  } else if (wasOpen && menu.matches) $('.toolbar [data-action=menu]').focus({ preventScroll: true })
 }
 $('.toolbar [data-action=menu]').setAttribute('aria-controls', 'rail')
 $('.toolbar [data-action=menu]').setAttribute('aria-expanded', 'false')
