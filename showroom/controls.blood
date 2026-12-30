@@ -123,6 +123,23 @@ pub fn overlays() -> str {
     <div class="ctl-col"><div class="ctl-row">${hudger.toast_trigger("Dispatch crew", "Crew dispatched to 1042 Maple St")}<button type="button" class="h-btn h-soft" data-ctl-toast="Job 1042 moved to Thursday" data-ctl-undo>Reschedule (undoable)</button></div><p class="h-hint">Hover or focus the notice to keep it visible.</p></div>
     """
     let out: str = ""
+    let commands = hudger.command_menu("job-actions", "Job actions", [
+        hudger.Command { key: "estimate", title: "Create an estimate", group: "Sales", glyph: "receipt-text", keywords: "quote" },
+        hudger.Command { key: "visit", title: "Schedule a visit", group: "Field work", glyph: "calendar-clock", keywords: "book" },
+        hudger.Command { key: "photos", title: "Add site photos", group: "Field work", glyph: "gallery-horizontal" },
+        hudger.Command { key: "crew", title: "Assign crew", group: "Field work", glyph: "users" },
+    ])
+    let picker = """
+    <div class="ctl-col">
+        <button type="button" class="h-btn h-outline" aria-haspopup="dialog" aria-controls="job-actions" data-job-commands>${hudger.icon("search", 17)}Find a job action</button>
+        <output class="h-hint" data-job-choice>Choose an action to see its key.</output>
+        $commands
+    </div>
+    """
+    out.push(spec("Command menu", "Search grouped actions. Use the arrow keys and Enter to choose a command, or Escape to cancel. Call initCommands from command.js to handle the selection.", picker, r#"hudger.command_menu("job-actions", "Job actions", [
+    hudger.Command { key: "estimate", title: "Create an estimate", group: "Sales", glyph: "receipt-text", keywords: "quote" },
+    hudger.Command { key: "visit", title: "Schedule a visit", group: "Field work", glyph: "calendar-clock" },
+])"#))
     out.push(spec("Confirm dialog", "A modal pause before invoicing, closable three ways: button, backdrop, escape.", confirm, r#"hudger.dialog_sheet("ctl-dlg-done", "Complete this job?", "…", "Review completion")"#))
     out.push(spec("Job drawer", "Customer, access, balance and crew slide in without losing the list.", drawer, r#"hudger.drawer_sheet("ctl-drawer-job", "1042 Maple St", "…")"#))
     out.push(spec("Crew-note popover", "A native popover anchored to its trigger, with a no-JS fallback.", pop, r#"hudger.popover_wrap("ctl-pop-note", "Crew note", "…")"#))

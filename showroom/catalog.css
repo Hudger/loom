@@ -1,27 +1,32 @@
 .catalog-title {
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
-  gap: 18px;
-  padding: 8px 0 18px;
+  gap: var(--space-4);
+  padding: 0 0 var(--space-4);
 }
 .catalog-title h1 {
-  font-size: clamp(36px, 4.6cqi, 52px);
+  font-size: clamp(36px, 4.3cqi, 48px);
   line-height: 1.18;
   letter-spacing: -0.03em;
 }
 #catalog-lead {
   color: var(--muted);
-  margin-top: 7px;
+  margin-top: 6px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 .catalog-query {
-  width: min(100%, 315px);
+  width: min(100%, 335px);
   color: var(--muted);
   background: var(--bg);
   border: 1px solid var(--edge);
   padding-inline: 13px 10px;
   border-radius: var(--md);
+  transition: border-color var(--fast);
+}
+.catalog-query:hover {
+  border-color: var(--field-edge);
 }
 .catalog-query:focus-within {
   outline: 2px solid var(--focus);
@@ -68,6 +73,7 @@
   border-bottom: 2px solid transparent;
   padding: 2px 0 0;
   outline-offset: -3px;
+  transition: color var(--snap), border-color var(--fast);
 }
 #catalog-filters button:hover,
 #catalog-saved:hover {
@@ -145,6 +151,7 @@
 .catalog-card:has(a:hover) .catalog-art {
   border-color: var(--edge);
   background-color: var(--hover);
+  --preview-edge: 65%;
 }
 .catalog-card:has(a:focus-visible) {
   outline: 2px solid var(--focus);
@@ -164,9 +171,7 @@
   inset: 0;
 }
 .catalog-card a:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--edge);
+  color: var(--accent-text);
 }
 .catalog-card a strong,
 .catalog-card a small { display: block }
@@ -178,6 +183,7 @@
 .catalog-card a strong {
   font: 660 15px/1.35 var(--font);
   letter-spacing: -0.018em;
+  transition: color var(--fast);
 }
 .catalog-card .catalog-foot {
   padding: 13px 0 0 2px;
@@ -187,10 +193,34 @@
   height: clamp(210px, 20cqi, 275px);
   overflow: hidden;
   position: relative;
-  border-radius: var(--md);
+  border-radius: var(--lg);
   background: var(--soft);
   border: 1px solid var(--line);
   transition: border-color var(--fast), background-color var(--fast);
+}
+.catalog-card[data-route='#media/before-and-after'] .catalog-art {
+  background: var(--soft);
+  border: none;
+}
+@container (min-width: 911px) {
+  .catalog-gallery.featured[data-layout='grid'] .catalog-card:first-child {
+    grid-column: span 2;
+    --report-width: 920px;
+  }
+  .catalog-gallery.featured[data-layout='grid'] .catalog-card:nth-child(-n+2) .catalog-art {
+    height: clamp(285px, 26cqi, 355px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-gallery[data-layout='grid'] .catalog-card:nth-child(-n+6) {
+    animation: sample-arrival var(--move) var(--ease) backwards;
+  }
+  .catalog-gallery[data-layout='grid'] .catalog-card:nth-child(n+3):nth-child(-n+6) {
+    animation-delay: 35ms;
+  }
+}
+@keyframes sample-arrival {
+  from { opacity: 0; transform: translateY(4px); }
 }
 [data-layout='grid'] .catalog-foot code,
 [data-layout='list'] .catalog-art { display: none }
@@ -292,7 +322,7 @@
     grid-template-columns: minmax(0, 1fr);
     justify-content: stretch;
     gap: 15px;
-    padding-block: 6px;
+    padding-block: 0 5px;
   }
   .catalog-query { width: 100% }
   .catalog-query input { font-size: 16px; height: 44px }

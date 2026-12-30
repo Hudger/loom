@@ -1,0 +1,43 @@
+namespace hudger
+
+/// A command is data, not a destination or a script. Handle its key in the host.
+pub struct Command {
+    pub key: str
+    pub title: str
+    pub group: str = ""
+    pub detail: str = ""
+    pub glyph: str = ""
+    pub keywords: str = ""
+}
+
+/// Bind this dialog with initCommands from command.js. The supplied list is
+/// optional: a host with a live index may provide its own search function.
+pub fn command_menu(id: str, label: str, items: Vec<Command>, placeholder: str = "Search actions…") -> str {
+    let rows = ""
+    for item in items {
+        let glyph = if item.glyph.is_empty() { "" } else { icon(item.glyph, 18) }
+        rows.push("""
+        <div data-key="${attr(item.key)}" data-group="${attr(item.group)}" data-detail="${attr(item.detail)}" data-keywords="${attr(item.keywords)}">$glyph<span>${text(item.title)}</span></div>
+        """)
+    }
+    let menu = attr(id)
+    """
+    <dialog class="h-dialog h-command-menu" id="$menu" aria-label="${attr(label)}">
+        <div class="h-command-top">
+            ${icon("search", 19)}
+            <input role="combobox" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                aria-label="${attr(label)}" placeholder="${attr(placeholder)}"
+                aria-autocomplete="list" aria-controls="$menu-results" aria-expanded="false" enterkeyhint="go">
+            <button type="button" aria-label="Close search" data-command-close>${icon("x", 17)}<kbd>Esc</kbd></button>
+        </div>
+        <div class="h-command-results" id="$menu-results" role="listbox" aria-label="Matches"></div>
+        <p class="h-command-empty" hidden>No matches. Try another word.</p>
+        <div class="h-command-help">
+            <span role="status" aria-atomic="true"></span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> Move</span>
+            <span><kbd>↵</kbd> Select</span>
+        </div>
+        <template>$rows</template>
+    </dialog>
+    """
+}

@@ -23,7 +23,7 @@
   flex-direction: column;
 }
 .rail-head {
-  height: 64px;
+  height: 62px;
   padding: 0 21px;
   justify-content: space-between;
   flex: none;
@@ -42,7 +42,7 @@
   display: block;
 }
 #rail nav {
-  padding: 9px 11px 25px;
+  padding: 8px 11px 25px;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
@@ -58,8 +58,8 @@
   border-radius: var(--md);
   margin-bottom: 1px;
   transition:
-    color 0.15s,
-    background 0.15s;
+    color var(--fast),
+    background var(--fast);
 }
 .nav-item:hover, #rail summary:hover {
   color: var(--ink);
@@ -79,6 +79,10 @@
   background: var(--accent);
   border-radius: 50%;
   transform: rotate(28deg);
+  animation: rail-mark var(--move) var(--ease);
+}
+@keyframes rail-mark {
+  from { opacity: 0; transform: translateX(-3px) rotate(28deg) scale(0.65); }
 }
 #rail details {
   margin-top: 5px;
@@ -114,7 +118,7 @@
   margin-left: var(--rail);
 }
 .toolbar {
-  height: 60px;
+  height: 58px;
   padding: 0 var(--pad);
   background: var(--bg);
   border-bottom: 1px solid var(--line);
@@ -144,13 +148,15 @@
   background: var(--bg);
   border-radius: var(--md);
   height: 34px;
-  width: 212px;
+  width: 168px;
   margin-left: auto;
   padding: 0 8px 0 11px;
   color: var(--muted);
   font-size: 13px;
+  transition: border-color var(--fast), color var(--fast);
 }
 .toolbar [data-action='search']:hover {
+  color: var(--ink);
   border-color: var(--edge);
 }
 .toolbar kbd {
@@ -331,7 +337,7 @@ main:focus {
 }
 [data-template],
 .docs {
-  animation: page-entry 0.23s var(--ease);
+  animation: page-entry var(--move) var(--ease);
 }
 @keyframes page-entry {
   from {
@@ -440,48 +446,6 @@ main:focus {
 }
 #source .spread {
   margin: 0 0 10px 6px;
-}
-#finder {
-  padding: 0;
-  width: min(520px, 95vw);
-}
-#finder .h-row {
-  padding: 12px 16px;
-}
-#finder input {
-  border: 0;
-  background: none;
-  flex: 1;
-  min-width: 0;
-  font-size: 16px;
-  outline: 0;
-}
-.results {
-  border-top: 1px solid var(--line);
-  max-height: 55vh;
-  overflow: auto;
-  padding: 8px;
-}
-.results a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  color: var(--ink);
-  border-radius: 8px;
-  text-decoration: none;
-}
-.results a:hover,
-.results a:focus {
-  background: var(--tint);
-  color: var(--accent-text);
-}
-.results small {
-  margin-left: auto;
-  color: var(--muted);
-}
-.results p {
-  padding: 14px;
 }
 .swatches,
 .brand-files,
@@ -648,6 +612,7 @@ main:focus {
   }
   #app.open #rail {
     display: flex;
+    animation: rail-in var(--move) var(--ease);
   }
   #canvas {
     margin: 0;
@@ -666,10 +631,14 @@ main:focus {
     inset: 0;
     background: var(--scrim);
     z-index: 19;
+    animation: h-fade var(--fast) var(--ease);
   }
   body.open {
     overflow: hidden;
   }
+}
+@keyframes rail-in {
+  from { transform: translateX(-100%); }
 }
 @container (max-width:900px) {
   .hero img {

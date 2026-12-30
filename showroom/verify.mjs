@@ -3,7 +3,7 @@ import { $ } from 'bun'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { takeoff } from '../hudger/masonry.js'
-import { componentRoute, composition, matches, normalize } from './component-index.js'
+import { componentRoute, composition, matches, normalize, searchRank } from './component-index.js'
 
 const pages = (await Bun.file('out/sites.txt').text()).trim().split('\n')
 assert.equal(new Set(pages).size, pages.length, 'duplicate Studio slug')
@@ -254,6 +254,13 @@ assert.ok(routes.has('#charts/metrics-sparklines'))
 assert.ok(routes.has('#fields/measurement-with-units'))
 assert.ok(matches(normalize('Job fields hudger.measure_field'), 'measure field'))
 assert.ok(!matches(normalize('Job fields hudger.money_field'), 'money address'))
+const metric = { title: 'Metrics & sparklines', functions: ['hudger.metric'] }
+const nested = { title: 'Switcher columns', functions: ['hudger.switcher', 'hudger.metric'] }
+assert.ok(searchRank(metric, 'hudger.metric') < searchRank(nested, 'hudger.metric'))
+assert.ok(searchRank(metric, 'hudger.metric()') < searchRank(nested, 'hudger.metric()'))
+assert.equal(searchRank(metric, 'no such chart'), Infinity)
+const saved = { title: 'Open saved components', aliases: ['saved'] }
+assert.ok(searchRank(saved, 'saved') < searchRank({ title: 'Remove from saved' }, 'saved'))
 await Bun.write('out/components.json', JSON.stringify(components, null, 2))
 const plainCalls = examples.filter((expr) => expr.startsWith('hudger.'))
 const webCalls = examples.filter((expr) => expr.startsWith('apps.'))
