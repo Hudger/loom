@@ -42,7 +42,8 @@ for await (const line of createInterface({ input: process.stdin })) {
       assert.match(params.input[0].text, /#FF0088/)
       assert.ok(params.input[1].url.startsWith('data:image/png;base64,iVBOR'))
       reply(id, { turn: { id: turnId } })
-      const item = { id: 'image', type: 'imageGeneration', status: 'completed', result: mode === 'late' ? '' : image() }
+      const result = mode === 'late' ? '' : mode === 'malformed' ? 'AA!!' : mode === 'not-png' ? 'YWJj' : image()
+      const item = { id: 'image', type: 'imageGeneration', status: 'completed', result }
       event('item/completed', { threadId: 'elsewhere', turnId, item: { ...item, result: 'wrong' } })
       if (mode !== 'missing') event('item/completed', { threadId, turnId, item })
       if (mode === 'twice') event('item/completed', { threadId, turnId, item })

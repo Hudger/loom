@@ -1,4 +1,4 @@
-namespace clay_raster
+namespace clay.raster
 
 priv const MAX_INPUT_PIXELS: u64 = 16_777_216
 priv const MIN_OUTPUT_SIZE: u64 = 64

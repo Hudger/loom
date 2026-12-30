@@ -1,6 +1,6 @@
 import { initMedia } from './media.js'
 
-// Numeric ABI: same fields in the same order as bridge/masonry.blood.
+// Numeric ABI: same fields in the same order as wasm/bridge/masonry.blood.
 // All rates are read from the Blood-generated options, not a JS price list.
 const FILLS = ['#dccdaa', '#cdbb90', '#e6dabd']
 

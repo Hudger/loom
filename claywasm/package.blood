@@ -1,6 +1,0 @@
-Package {
-    name: "claywasm"
-    caps: []
-    deps: [Dep { name: "clay_recipe" }]
-    ffi: Ffi { symbols: ["preview"] }
-}

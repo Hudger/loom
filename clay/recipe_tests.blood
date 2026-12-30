@@ -1,4 +1,4 @@
-namespace clay_recipe
+namespace clay.recipe
 
 test "style, centers and motion independence" {
     let grid9 = read(r#"{"subjects":["a","b","c","d","e","f","g","h","i"]}"#)?

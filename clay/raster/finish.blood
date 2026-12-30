@@ -1,4 +1,4 @@
-namespace clay_raster
+namespace clay.raster
 
 pub struct Asset {
     pub png: Vec<u8>

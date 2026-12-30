@@ -1,4 +1,4 @@
-namespace clay_server
+namespace clay.workshop
 
 priv const START: u32 = 110
 priv const STATUS: u32 = 111
@@ -33,7 +33,7 @@ priv fn trusted(peer: str, host: str) -> bool needs { std.sys.Env } {
 
 priv fn dispatch(req: http.Request, route: u32) -> http.Response
     needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env }
-    fails { std.sys.IoError, std.json.Bad, clay_recipe.Invalid } {
+    fails { std.sys.IoError, std.json.Bad, clay.recipe.Invalid } {
     let peer = req.header("x-hudger-peer") ?? ""
     let host = req.header("host") ?? ""
     if !trusted(peer, host) { return denied(403, "Use the private workshop link on a trusted device.") }
@@ -60,7 +60,7 @@ priv fn dispatch(req: http.Request, route: u32) -> http.Response
     let id = body.field("id")?.as_str()?
     if !valid_id(id) { return denied(400, "Invalid run ID.") }
     if route == START {
-        let recipe = clay_recipe.read(body.field("recipe")?.raw()?)?
+        let recipe = clay.recipe.read(body.field("recipe")?.raw()?)?
         return start(id, peer, recipe)?
     }
     if !owned(id, peer)? { return hidden() }
@@ -78,7 +78,7 @@ layer Routes: http.Exchange needs { std.sys.Fs, std.sys.Clock, std.sys.Process, 
         if http.unmatched_response(req) is .Some(r) { return .Reply(move r) }
         let response = dispatch(req, meta.route_id) catch {
             std.json.Bad { .. } => denied(400, "Invalid workshop request."),
-            clay_recipe.Invalid { message } => denied(422, message),
+            clay.recipe.Invalid { message } => denied(422, message),
             std.sys.IoError { .. } => denied(503, "Workshop storage is unavailable. Check the run before generating again."),
         }
         .Reply(move response)

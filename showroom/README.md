@@ -1,0 +1,75 @@
+# Showroom
+
+[Build and run the kit](../README.md#run-the-showroom) before opening the local links.
+
+Start in the [component library](http://localhost:4418/#components). Browse examples in a grid or list. Press `/` to filter by name or Blood function. Use `⌘ K` / `Ctrl K` to jump to workflows, revisit recent examples, open saved components or switch themes. Recent routes stay in this tab's session. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](../DESIGN.md) for the visual language.
+
+Follow the device theme on first visit, then keep your explicit choice. Use
+`?theme=dark` or `?theme=light` to share a specific look without overwriting the
+recipient's preference. Black uses a true #000 canvas and its own night artwork.
+
+**These are templates, not a CRM backend.** Use fictional data. The sample schedule and directory reset on refresh. Theme, planting list and an explicitly saved estimate live in this browser only. No booking, review, message, payment, price or tax rate is real. The wall estimate is not an engineering specification. A production integration must supply its own persistence, authorization, validation and customer communications.
+
+## Assemble components quickly
+
+1. Open [Saved components](http://localhost:4418/#components/saved). Choose **Service page** or **New job form** for plain Blood, **Crew dispatch** or **Office desk** for Blood Web. A starter set adds only missing examples. You can also bookmark individual examples from the catalog.
+2. In **Order & code**, use the arrows to rearrange calls. A spacing choice wraps them in `hudger.stack`; **No wrapper** returns their combined markup. Search within Saved to work with a subset. Moving one match past another leaves hidden bookmarks in place. Only the ordered routes are saved on this device.
+3. **Copy Blood** copies the visible calls as one `components()` function. **Download .blood** adds a `namespace starter` header; change it to your package namespace. Include a `hudger` dependency and, for calls to `apps.`, the [Blood Web setup](../hudger_web/README.md#reuse-a-component). Give fields unique IDs and swap in your own images, text and destinations. Finish with the [asset pass](../hudger/README.md#reuse-the-library).
+
+Plain snippets don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
+
+## Interactive examples
+
+[**Try the Hudger CRM landing page**](http://localhost:4418/flex.html). Call a sample landscaper as Maya, change her quote, print it, and schedule the work. The [page](../showroom/flex.blood) combines a [Blood Web island](../apps/flex.blood) with the kit’s photo comparison and FAQ controls. The script can be read aloud when the browser has a local English voice. There’s no microphone, call service or CRM write. Sample data resets on reload. Link directly to [the estimate](http://localhost:4418/flex.html#estimate) or [the work order](http://localhost:4418/flex.html#crew) to skip the call.
+
+Open the [operations dashboard](http://localhost:4418/#reports/operations-dashboard) to trace a revenue total to the visits that earned it. Select a figure, choose a service, then use the chart or the day buttons to open the matching work. The [dashboard collection](http://localhost:4418/#reports) also has a plain Blood comparison plot and four smaller Blood Web examples.
+
+Try the [visit planner](http://localhost:4418/#scheduling/visit-planner). Select Friday to see a full day, accept the suggested Saturday opening, add it to the sample schedule and undo the change. The [scheduling collection](http://localhost:4418/#scheduling) breaks that flow into a request queue, week picker, crew rows, start times and a plain Blood shift strip.
+
+In the [invoice worklist](http://localhost:4418/#billing/invoice-worklist), open a customer, check payments and select overdue invoices. Review each reminder before saving sample drafts. Sorting preserves the selection; searching or changing the filter clears it. Nothing is delivered or persisted. [Billing](http://localhost:4418/#billing) also includes the smaller views and a static amount breakdown.
+
+For interactive Blood Web examples, browse [16 controls](http://localhost:4418/#web-controls), including [stage totals](http://localhost:4418/#web-controls/stage-money-line) and [handoffs](http://localhost:4418/#web-controls/stage-handoff), or try a [sales pipeline, dispatch inbox and crew day sheet](http://localhost:4418/#crm). The Blood tab includes the view function and a link to its full module. The examples use fictional records and independent, in-memory state. Changes last until reload.
+
+## Generate UI from structured data
+
+[Hudger Canvas](http://localhost:4418/#generative) turns versioned agent JSON into real components using the same Blood renderer natively and in WebAssembly. Edit eight working scenes, try a form, inspect host events, and download the schema or a static snapshot. [Integration guide](../canvas/README.md) · [example documents](../canvas/examples/).
+
+## Try these routes
+
+- [Dispatch](http://localhost:4418/#dispatch): select a job to edit crew, time or duration. Drag a tag on desktop or edit it using the same form on mobile. The board rejects overlapping visits and offers undo. Times are half-hour slots from 8 AM to 6 PM.
+- [Landing page](http://localhost:4418/#landing): request a site visit and follow the receipt to Dispatch. The template reserves the earliest open hour on the sample board across seven days, starting with the sample morning.
+- [Customers](http://localhost:4418/#customers): filter, sort, select or add a contact, then open an estimate for them.
+- [Estimates](http://localhost:4418/#estimates): edit lines, discount and tax. Discount rounds first to the nearest cent (half up), then tax on the net amount rounds the same way. Save a local draft, copy a summary or print.
+- [Icons](http://localhost:4418/#icons): 45 picks for landscaping and the full searchable Kineticons library. Try `mower`, `irrigation` or `mulch`. Select an icon to copy a Blood call.
+- [Motion](http://localhost:4418/#motion): replay six real interface states at normal or quarter speed, or view the static result. The device's reduced-motion setting always wins. Copy a scene's CSS for its keyframes, durations and standalone fallbacks.
+- [Type & spacing](http://localhost:4418/#typography): copy a role such as `font: var(--type-label)` or `padding: var(--space-4)`. Check the current [theme colors and contrast](http://localhost:4418/#colors) before pairing text and backgrounds.
+
+## Studio sites
+
+| Site | What to try | Reusable parts |
+| --- | --- | --- |
+| [Fairway](http://localhost:4418/fairway.html) | Choose a mowing frequency and extras, then review and edit the plan. Compare with the [plain renderer](http://localhost:4418/fairway-plain.html). | [Shared option tiles, count display, four-week quote](http://localhost:4418/#integrations) |
+| [Afterlight](http://localhost:4418/afterlight.html) | Dim a courtyard at dusk, choose a lighting layout, change quantities and download the plan. | [Photo comparison, dimmer, stepper, searchable photo library](http://localhost:4418/#media) |
+| [Understory](http://localhost:4418/understory.html) | Pick a bloom month, inspect a plate and save a plant to the priced market list. | [Bloom calendar, plant cards, profile viewer, planting list](http://localhost:4418/#garden) |
+| [Drystack](http://localhost:4418/drystack.html) | Change a wall preset or switch material to update the elevation and cut sheet. | [Dimensions, material selector, takeoff](http://localhost:4418/#masonry). Blood computes prices both natively and in Wasm. |
+| [Frontline](http://localhost:4418/frontline.html) | Play a morning snow shift, select a plow and acknowledge a disruption. | [Route map, playback, crew roster, incidents, priority sites](http://localhost:4418/#snow) |
+
+The Studio footer links to each page's Blood composition. Stylesheets live in `showroom/studio/`. Interactive Blood Web sites also link to the island's source in `apps/`. Each site is a working document, not a screenshot.
+
+Use one controller per composition. Pass the container to `initMasonry(root, wasm)` (a length and a height, stone, faces, cap, waste, figure and takeoff) or `initBloom(root)` (calendar, plates and list). For a map-free dispatch list, call `initStorm(root)` on a `data-fl` container with route buttons and panels. A timeline can take a fourth argument for a unique ID prefix. Give each independent radio group its own form and each field its own ID.
+
+## Work with an agent
+
+The [three bundled skills](../.agents/skills/) cover application code, runtime documents and artwork. Run examples and checks from the repository root. If your app lives in a different checkout, keep the kit available alongside it and point the agent to these guides in the kit.
+
+| Skill | Example request |
+| --- | --- |
+| [`hudger-ui`](../.agents/skills/hudger-ui/SKILL.md) | Build a crew availability filter in Blood Web. Include an empty state and a keyboard-accessible reset. |
+| [`hudger-generative-ui`](../.agents/skills/hudger-generative-ui/SKILL.md) | Return a validated Canvas scene: six of eight visits booked for tomorrow. Only allow `review_route`. |
+| [`hudger-clay`](../.agents/skills/hudger-clay/SKILL.md) | Prepare a recipe for a lilac measuring tape with a transparent sway loop. Do not generate yet. |
+
+The [quick start](http://localhost:4418/#start) includes prompts you can copy. Make new artwork in the [Clay workshop](http://localhost:4418/#clay) or [from the command line](../clay/README.md#make-a-new-one). Only generation uses your ChatGPT subscription.
+
+## Serving a build
+
+Showroom pages use content hashes in asset URLs and an import map for nested modules. Keep query strings in cache keys. After a rebuild, reload the document rather than just changing the `#` route. When hosting elsewhere, serve HTML with `Cache-Control: no-cache` so browsers revalidate it.

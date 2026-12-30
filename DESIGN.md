@@ -116,7 +116,7 @@ The angled oval on the current page and in appointments echoes the Loop. Use a 4
 
 ## Components
 
-Prefer native controls. Keep the pure Blood API in hudger, browser exports in bridge and sample content in showroom. Compose new screens from functions, not copies of their output.
+Prefer native controls. Keep the pure Blood API in hudger, browser exports in `wasm/bridge` and sample content in showroom. Compose new screens from functions, not copies of their output.
 
 Show each piece with a live example and copyable Blood. Keep connected examples together when hiding another part would break the interaction. Use the stage money line for the proportions and exact values of work at each stage. Filtering and clearing must work from the text labels too. Offer a named handoff and visible Undo without requiring drag.
 

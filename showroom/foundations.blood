@@ -257,7 +257,7 @@ priv fn start() -> str {
     <p>Install Blood 0.0.26, Clang 16+, wasm-ld, Bun and Caddy. From the repository root:</p>
     ${code_block("bun install --frozen-lockfile\nblood pkg fetch\nbun run verify\nbun run preview")}
     <h2>Work with an agent</h2>
-    <p>Open this repository in OpenCode. It picks up three project skills from <code>.agents/skills</code>. Copy a request to try one.</p>
+    <p>The kit includes three project skills in <code>.agents/skills</code>. Copy a request to try one with your agent.</p>
     <h3>Build a component</h3>
     ${code_block("Use hudger-ui to build a crew availability filter in Blood Web.\nInclude an empty state and a keyboard-accessible reset.", "Copy component prompt")}
     <h3>Generate a <a href="#generative">Canvas scene</a></h3>

@@ -1,5 +1,0 @@
-Package {
-    name: "clay_wire"
-    caps: []
-    deps: []
-}

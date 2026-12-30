@@ -1,4 +1,4 @@
-namespace clay_recipe
+namespace clay.recipe
 
 @derive(std.Json)
 pub struct Recipe {

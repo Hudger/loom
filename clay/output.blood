@@ -1,9 +1,9 @@
 namespace clay
 
-priv fn export_assets(source: [u8], r: clay_recipe.Recipe, dir: std.os.DirFd, name: str, dest: str) -> Vec<str>
-    needs { std.sys.Fs, std.os.Libc, Publish } fails { std.os.Errno, clay_recipe.Invalid, clay_raster.Invalid } {
+priv fn export_assets(source: [u8], r: clay.recipe.Recipe, dir: std.os.DirFd, name: str, dest: str) -> Vec<str>
+    needs { std.sys.Fs, std.os.Libc, Publish } fails { std.os.Errno, clay.recipe.Invalid, clay.raster.Invalid } {
     absent(dir, name)?
-    let assets = clay_raster.finish(source, clay_recipe.grid(r), r.size, r.motion, r.background)?
+    let assets = clay.raster.finish(source, clay.recipe.grid(r), r.size, r.motion, r.background)?
     let paths: Vec<str> = []
     let (pid, nonce) = std.sys.Fs.temp_seed(name)
     let temp = ".sheet-$pid-$nonce.part"
@@ -24,23 +24,23 @@ priv fn export_assets(source: [u8], r: clay_recipe.Recipe, dir: std.os.DirFd, na
 }
 
 priv fn finish_run(name: str) -> Vec<str> needs { std.sys.Fs, std.os.Libc, Publish }
-    fails { std.sys.IoError, std.os.Errno, clay_recipe.Invalid, clay_raster.Invalid } {
+    fails { std.sys.IoError, std.os.Errno, clay.recipe.Invalid, clay.raster.Invalid } {
     let path = run_path(name)?
     let dir = directory(segments(path)?, false)?
     defer dir.close_quiet()
     let settings = read_at(dir, "recipe.json", 32768)?
-    let recipe = clay_recipe.read(settings.view_of())?
+    let recipe = clay.recipe.read(settings.view_of())?
     let source = read_at(dir, "source.png", 33554432)?
     export_assets(source.view_of(), recipe, dir, "assets", "$path/assets")?
 }
 
 priv fn cut(args: Vec<str>) -> Vec<str> needs { std.sys.Fs, std.os.Libc, Publish }
-    fails { std.sys.IoError, std.os.Errno, clay_recipe.Invalid, clay_raster.Invalid } {
+    fails { std.sys.IoError, std.os.Errno, clay.recipe.Invalid, clay.raster.Invalid } {
     let settings = if args.len() == 4 {
         let bytes = local_file(args[3], 32768)?
-        clay_recipe.read(bytes.view_of())?
+        clay.recipe.read(bytes.view_of())?
     } else {
-        clay_recipe.read(r#"{"subjects":["Local PNG"]}"#)?
+        clay.recipe.read(r#"{"subjects":["Local PNG"]}"#)?
     }
     let source = local_file(args[1], 33554432)?
     let parts = segments(args[2])?
@@ -50,56 +50,27 @@ priv fn cut(args: Vec<str>) -> Vec<str> needs { std.sys.Fs, std.os.Libc, Publish
     export_assets(source.view_of(), settings, dir, name, args[2])?
 }
 
-priv fn generate(job: Job) -> str needs { std.sys.Fs, std.sys.Stdio, std.os.Libc, Publish }
-    fails { std.sys.IoError, std.os.Errno, clay_recipe.Invalid, clay_wire.Invalid, clay_raster.Invalid } {
-    let body = payload(job)?
-    let dir = reserve(job)?
-    defer dir.close_quiet()
-    std.sys.Stdio.write_out(body)?
-    std.sys.Stdio.write_out("\n")?
-    let raw = std.sys.Stdio.read_all_bytes(96 * 1024 * 1024)?
-    let png = clay_wire.decode(raw.view_of())?
-    complete_image(job, dir, png, false)?
-}
-
-/// Generate and finish one recipe without an editor or a provider plugin.
-priv fn make(name: str, move recipe: clay_recipe.Recipe) -> str
+/// Generate and finish one recipe with the standalone client.
+priv fn make(job: Job) -> str
     needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Env, std.os.Libc, Publish }
-    fails { std.os.Errno, std.sys.IoError, clay_recipe.Invalid, clay_wire.Invalid, clay_raster.Invalid } {
-    let job = recipe_job(name, move recipe, "gpt-image-2.5-sunburst", "high")?
-    let urls = reference_urls(job)?
+    fails { std.os.Errno, std.sys.IoError, clay.recipe.Invalid, clay.raster.Invalid } {
+    let url = style_url()?
     let dir = reserve(job)?
     defer dir.close_quiet()
-    let png = openai(job.request, urls[0])?
-    complete_image(job, dir, png, true)?
-}
-
-priv fn complete_image(job: Job, dir: std.os.DirFd, png: Vec<u8>, via_client: bool) -> str
-    needs { std.sys.Fs, std.os.Libc, Publish }
-    fails { std.os.Errno, clay_recipe.Invalid, clay_raster.Invalid } {
-    let info = clay_raster.dimensions(png.view_of())?
-    let parts = segments(job.path)?
-    publish_file(dir, parts[parts.len() - 1], png.view_of())?
-    let assets: Vec<str> = if job.recipe is .Some(r) {
-        let dest = "${std.path.parent(job.path) ?? ""}/assets"
-        export_assets(png.view_of(), r, dir, "assets", dest) catch {
-            clay_raster.Invalid { message } => fail clay_recipe.Invalid { message: "Source saved. $message Do not regenerate automatically." },
-            _ => fail clay_recipe.Invalid { message: "Source saved. Check the destination before running finish locally." },
-        }
-    } else { [] }
+    let png = openai(job, url)?
+    let info = clay.raster.dimensions(png.view_of())?
+    publish_file(dir, "source.png", png.view_of())?
+    let assets = export_assets(png.view_of(), job.recipe, dir, "assets", "${job.path}/assets") catch {
+        clay.raster.Invalid { message } => fail problem("Source saved. $message Do not regenerate automatically."),
+        _ => fail problem("Source saved. Check the destination before running finish locally."),
+    }
     let w = std.json.Writer.new()
     w.begin_object()
-    w.field_str("path", job.path)
+    w.field_str("path", "${job.path}/source.png")
     w.field_str("mime", "image/png")
-    if via_client {
-        w.field_str("requestedModel", job.request.model)
-        w.field_str("requestedQuality", job.request.quality)
-    } else {
-        w.field_str("model", job.request.model)
-        w.field_str("quality", job.request.quality)
-        w.field_str("action", job.request.action)
-    }
-    w.field_str("requestedSize", job.request.size)
+    w.field_str("requestedModel", job.model)
+    w.field_str("requestedQuality", job.quality)
+    w.field_str("requestedSize", job.size)
     w.field("width", info[0])
     w.field("height", info[1])
     w.field("bytes", png.len())
