@@ -129,4 +129,4 @@ The Studio deliberately changes type, spacing and composition. Afterlight gives 
 
 ## Decisions
 
-Native HTML keeps links, labels, browser search and keyboard interaction intact. Share pricing and placement between native Blood tests and the browser via Wasm.
+Native HTML keeps links, labels, browser search and keyboard interaction intact. Share pricing and placement between native Blood tests and the browser via Wasm. Use Blood Web for new interactive screens. Keep business rules and reusable visual tokens in the core package so the same interface can be composed without a framework.

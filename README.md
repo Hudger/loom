@@ -1,6 +1,8 @@
 # Hudger UI Kit
 
-A web component library for landscape and field service software. **Blood 0.0.26** renders semantic HTML. A separate Blood target compiles crew availability and estimate math to WebAssembly. Native browser controls, small ES modules and CSS handle interaction. No React or application server.
+A UI library for landscape and field service software. **Blood 0.0.26** is the language and toolchain. **Blood Web v4** is the default framework for new interactive screens. The core package also works on its own, with no framework dependency. No React or application server required for the showroom.
+
+[Try both renderers](http://localhost:4418/#integrations) · [Blood Web integration guide](BLOOD-WEB.md) · [Upgrade with Anomaly](runtime/README.md)
 
 The showroom pairs 53 interactive examples with Blood snippets. The **Code** button above a template opens its actual `.blood` source. Press `⌘ K` / `Ctrl K` to find a component, CRM template or full-page [Studio site](http://localhost:4418/#studio). See [DESIGN.md](DESIGN.md) for the visual language.
 
@@ -33,12 +35,13 @@ Open [localhost:4418](http://localhost:4418/). The preview binds to `0.0.0.0:441
 
 | Site | What to try | Reusable parts |
 | --- | --- | --- |
+| [Fairway](http://localhost:4418/fairway.html) | Choose a mowing frequency and extras, then review and edit the plan. Compare with the [plain renderer](http://localhost:4418/fairway-plain.html). | [Shared option tiles, count display, four-week quote](http://localhost:4418/#integrations) |
 | [Afterlight](http://localhost:4418/afterlight.html) | Dim a courtyard at dusk, choose a lighting layout, change quantities and download the plan. | [Photo comparison, dimmer, stepper, searchable photo library](http://localhost:4418/#media) |
 | [Understory](http://localhost:4418/understory.html) | Pick a bloom month, inspect a plate and save a plant to the priced market list. | [Bloom calendar, plant cards, profile viewer, planting list](http://localhost:4418/#garden) |
 | [Drystack](http://localhost:4418/drystack.html) | Change a wall preset or switch material to update the elevation and cut sheet. | [Dimensions, material selector, takeoff](http://localhost:4418/#masonry). Blood computes prices both natively and in Wasm. |
 | [Frontline](http://localhost:4418/frontline.html) | Play a morning snow shift, select a plow and acknowledge a disruption. | [Route map, playback, crew roster, incidents, priority sites](http://localhost:4418/#snow) |
 
-The Studio footer links to each page's Blood composition. Its stylesheet and browser controller are in `showroom/studio/` under the same name. All four are also served as their own documents, not screenshots or framed demos.
+The Studio footer links to each page's Blood composition. Stylesheets live in `showroom/studio/`. Interactive Blood Web sites also link to the island's source in `apps/`. Each site is a working document, not a screenshot.
 
 Use one controller per composition. Pass the container to `initMasonry(root, wasm)` (a length and a height, stone, faces, cap, waste, figure and takeoff) or `initBloom(root)` (calendar, plates and list). For a map-free dispatch list, call `initStorm(root)` on a `data-fl` container with route buttons and panels. A timeline can take a fourth argument for a unique ID prefix. Give each independent radio group its own form and each field its own ID.
 
@@ -47,6 +50,8 @@ Use one controller per composition. Pass the container to `initMasonry(root, was
 ## Reuse the library
 
 - `hudger/`: the pure Blood component package, CSS, bundled browser behaviors, logo art and asset adapter. No host grants in `hudger/package.blood`.
+- `hudger_web/`: optional Blood Web controls with typed messages and the same CSS and data contracts.
+- `apps/` and `browser/`: server-rendered interactive parts and a single freestanding Wasm entry. The version-matched Anomaly browser loader, optional chunks and MIT license are in `runtime/`.
 - `bridge/`: WebAssembly for the CRM templates and live [contrast checker](http://localhost:4418/#colors), which uses Blood's official `color` package.
 - `showroom/`: page compositions, examples, fixtures, photographs, navigation, lazy icon browser and workflow controllers.
 
@@ -74,5 +79,5 @@ Register `initGallery()` from `assets/gallery.js` after the DOM is ready for seg
 - [Kineticons](https://github.com/fabwaseem/kineticons) `@kineticons/core` 0.4.1: 2,850 drawings including 767 brand marks. The full browser loads only on the Icons page. Three rendering styles where supported, hover/focus motion and reduced-motion CSS. MIT and upstream notices are copied to `dist/assets/`. Brand marks remain their owners' trademarks.
 - Fontsource Latin variable fonts: Gabarito, Manrope and JetBrains Mono. Studio also uses Literata, Archivo and Schibsted Grotesk. The build copies their licenses next to the WOFF2 files.
 - The Hudger Loop SVGs, custom foothills illustration and sample imagery are project assets.
-- `bun run check` runs Blood check, lint, tests and the Bun asset tests. Blood lint reports advisory `swappable_str_params` notes on positional text arguments. `bun run build` compiles both targets and fails for unknown icon names or variants.
-- `bun run verify` includes both steps, checks the compiled pages' assets, ID references and Studio source downloads, exercises the wall pricing Wasm exports and compiles the visible component snippets in a fresh workspace.
+- `bun run check` runs Blood check, lint, tests and the Bun asset tests. Blood lint reports advisory `swappable_str_params` notes on positional text arguments. `bun run build` compiles the native and Wasm targets and fails for unknown icon names or variants.
+- `bun run verify` includes both steps, checks assets, IDs, the pinned runtime, the interactive ABI and Studio source downloads, exercises the pricing Wasm exports, and compiles the visible component snippets in a fresh workspace without Blood Web.

@@ -1,0 +1,113 @@
+namespace apps
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub struct Fairway {
+    pub area: u32 = 5
+    pub weekly: bool = true
+    pub edging: bool = true
+    pub beds: bool = false
+    pub reviewing: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub enum FairwayMsg {
+    Less
+    More
+    Weekly(bool)
+    Edge
+    Beds
+    Review
+    Edit
+    Reset
+}
+
+pub fn change_care(mut s: Fairway, msg: FairwayMsg) {
+    match msg {
+        .Less => if s.area > 1 { s.area -= 1 },
+        .More => if s.area < 20 { s.area += 1 },
+        .Weekly(on) => s.weekly = on,
+        .Edge => s.edging = !s.edging,
+        .Beds => s.beds = !s.beds,
+        .Review => s.reviewing = true,
+        .Edit => s.reviewing = false,
+        .Reset => s = Fairway {},
+    }
+}
+
+priv fn fairway_event(mut s: Fairway, move msg: FairwayMsg, mut _cmds: web.Cmds<FairwayMsg>) {
+    change_care(mut s, msg)
+}
+
+priv fn choose_care(s: Fairway, mut v: web.View<FairwayMsg>) {
+    v.div(class: "h-care-step") { v =>
+        v.h3 { v => v.text("Lawn size") }
+        hudger_web.counter(mut v, hudger.CountDisplay {
+            key: "area", label: "lawn size", value: hudger.care_area(s.area),
+            at_min: s.area <= 1, at_max: s.area >= 20,
+        }, .Less, .More)
+    }
+    v.div(class: "h-care-step") { v =>
+        v.h3 { v => v.text("Visit schedule") }
+        v.div(class: "h-choices", role: "group", label: "Visit schedule") { v =>
+            hudger_web.choice(mut v, hudger.PlanOption {
+                key: "weekly", title: "Weekly", note: "4 visits", selected: s.weekly,
+            }, .Weekly(true))
+            hudger_web.choice(mut v, hudger.PlanOption {
+                key: "fortnight", title: "Every other week", note: "2 visits", selected: !s.weekly,
+            }, .Weekly(false))
+        }
+    }
+    v.div(class: "h-care-step") { v =>
+        v.h3 { v => v.text("Extras per visit") }
+        v.div(class: "h-choices", role: "group", label: "Extras per visit") { v =>
+            hudger_web.choice(mut v, hudger.PlanOption {
+                key: "edge", title: "Edge paths", note: "+$$8", selected: s.edging,
+            }, .Edge)
+            hudger_web.choice(mut v, hudger.PlanOption {
+                key: "beds", title: "Weed beds", note: "+$$16", selected: s.beds,
+            }, .Beds)
+        }
+    }
+}
+
+priv fn fairway_draw(s: Fairway, mut v: web.View<FairwayMsg>) {
+    let total = hudger.care_total(hudger.CarePlan { area: s.area, weekly: s.weekly, edging: s.edging, beds: s.beds })
+    v.section(class: "h-care", label: "Lawn care plan") { v =>
+        if s.reviewing {
+            v.div(key: "review", class: "h-care-review") { v =>
+                hudger_web.badge(mut v, "Plan preview", .Green)
+                v.h3 { v => v.text(hudger.care_area(s.area)) }
+                v.p { v => v.text(if s.weekly { "Weekly mowing" } else { "Mowing every other week" }) }
+                if s.edging { v.p { v => v.text("Edge paths") } }
+                if s.beds { v.p { v => v.text("Weed garden beds") } }
+                v.p { v => v.text("Sample only. No visit has been booked.") }
+            }
+        } else {
+            v.div(key: "configure") { v => choose_care(s, mut v) }
+        }
+        v.div(key: "total", class: "h-care-total") { v =>
+            v.attr("aria-live", "polite")
+            v.div { v =>
+                v.el("strong") { v => v.text("Four-week total") }
+                v.p { v => v.text(hudger.care_terms(total)) }
+            }
+            v.el("output", label: "Four-week total") { v => v.text(hudger.care_price(total.cycle)) }
+        }
+        v.div(key: "actions", class: "h-care-actions") { v =>
+            hudger_web.button(mut v, hudger_web.Action {
+                key: "review", title: if s.reviewing { "Edit plan" } else { "Review plan" },
+            }, if s.reviewing { .Edit } else { .Review })
+            hudger_web.button(mut v, hudger_web.Action { key: "reset", title: "Reset", kind: .Outline }, .Reset)
+        }
+    }
+}
+
+pub fn fairway_part() -> web.Part<Fairway, FairwayMsg, web.Empty> {
+    web.Part.from("fairway", { move _p => Fairway {} }, fairway_draw, fairway_event)
+}
+
+pub fn fairway() -> str {
+    web.render_html() { v =>
+        v.island(fairway_part(), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}

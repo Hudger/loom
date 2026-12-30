@@ -1,0 +1,56 @@
+namespace showroom
+
+priv fn fairway_shell(planner: str, web_version: bool) -> str {
+    let version_link = if web_version {
+        "<a href='fairway-plain.html'>Try plain Blood ${hudger.icon("arrow-right", 16)}</a>"
+    } else {
+        "<a href='fairway.html'>Try Blood Web ${hudger.icon("arrow-right", 16)}</a>"
+    }
+    let label = if web_version { "Blood Web" } else { "Plain Blood" }
+    """
+    <main class="fy-main">
+        <header class="fy-nav">
+            <a href="#offer" aria-label="Fairway lawn care">${hudger.icon("sprout", 31)} Fairway</a>
+            <p>Portland, Oregon ${hudger.icon("map-pin", 16)}</p>
+        </header>
+        <div class="fy-grid" id="offer">
+            <div class="fy-scene">
+                <img fetchpriority="high" src="assets/fairway.webp" alt="A mower following a curve between two clipped garden beds">
+                <div class="fy-copy">
+                    <span>Residential mowing</span>
+                    <h1>Keep your<br>weekends.</h1>
+                </div>
+                <a href="#included">What’s included ${hudger.icon("arrow-down", 18)}</a>
+            </div>
+            <section id="plan" class="fy-panel">
+                <p class="fy-kicker">01 / Service plan</p>
+                <h2>Price your lawn.</h2>
+                <p>Every visit includes mowing, trimming and a clean sweep of the driveway.</p>
+                $planner
+            </section>
+        </div>
+        <section id="included" class="fy-terms">
+            <p class="fy-kicker">02 / The service</p>
+            <div>
+                <h2>One crew, from start to finish.</h2>
+                <details open>
+                    <summary>What counts as lawn size?</summary>
+                    <p>Use the grass we’ll mow, not the whole lot. Leave out buildings, patios and planting beds. Round to the nearest 1,000 square feet.</p>
+                </details>
+                <details>
+                    <summary>How often will the crew visit?</summary>
+                    <p>Choose four weekly visits or two visits every other week. The total covers four weeks, even in a long calendar month.</p>
+                </details>
+                <details>
+                    <summary>What if it rains?</summary>
+                    <p>When the ground gets soft enough for mower wheels to leave tracks, we postpone the cut until the lawn dries out.</p>
+                </details>
+            </div>
+        </section>
+        <div class="fy-version"><span>Built with $label · Sample rates</span>$version_link</div>
+    </main>
+    """
+}
+
+priv fn fairway() -> str { fairway_shell(apps.fairway(), true) }
+priv fn fairway_plain() -> str { fairway_shell(hudger.care_quote(), false) }

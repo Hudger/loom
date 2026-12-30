@@ -1,0 +1,80 @@
+namespace hudger
+
+pub struct PlanOption {
+    pub key: str
+    pub title: str
+    pub note: str = ""
+    pub selected: bool = false
+}
+
+/// A selectable tile. Group these under a named role="group" element.
+pub fn choice(item: PlanOption) -> str {
+    let note = if item.note.is_empty() { "" } else { "<small>${text(item.note)}</small>" }
+    let state = if item.selected { "true" } else { "false" }
+    "<button type='button' class='h-choice' data-action='${attr(item.key)}' aria-pressed='$state'><strong>${text(item.title)}</strong>$note</button>"
+}
+
+pub struct CountDisplay {
+    pub key: str
+    pub label: str
+    pub value: str
+    pub at_min: bool = false
+    pub at_max: bool = false
+}
+
+/// A stepped value that doesn't require text entry. Use stepper() if typing is useful.
+pub fn counter(item: CountDisplay) -> str {
+    let name = attr(item.label)
+    let min = if item.at_min { " disabled" } else { "" }
+    let max = if item.at_max { " disabled" } else { "" }
+    """
+    <div class="h-count" data-counter="${attr(item.key)}" role="group" aria-label="$name">
+        <button type="button" aria-label="Decrease $name" data-action="less"$min>−</button>
+        <output>${text(item.value)}</output>
+        <button type="button" aria-label="Increase $name" data-action="more"$max>+</button>
+    </div>
+    """
+}
+
+/// Pure HTML path for applications that don't link Blood Web.
+pub fn care_quote(plan: CarePlan = CarePlan {}) -> str {
+    let s = plan
+    s.area = bounded_area(s.area)
+    let total = care_total(s)
+    let count = CountDisplay { key: "area", label: "lawn size", value: care_area(s.area), at_min: s.area <= 1, at_max: s.area >= 20 }
+    let weekly = choice(PlanOption { key: "weekly", title: "Weekly", note: "4 visits", selected: s.weekly })
+    let alternate = choice(PlanOption { key: "fortnight", title: "Every other week", note: "2 visits", selected: !s.weekly })
+    let edges = choice(PlanOption { key: "edge", title: "Edge paths", note: "+$$8", selected: s.edging })
+    let beds = choice(PlanOption { key: "beds", title: "Weed beds", note: "+$$16", selected: s.beds })
+    """
+    <section class="h-care" data-area="${s.area}" aria-label="Lawn care plan">
+        <div data-care-settings>
+            <div class="h-care-step"><h3>Lawn size</h3>${counter(count)}</div>
+            <div class="h-care-step">
+                <h3>Visit schedule</h3>
+                <div class="h-choices" role="group" aria-label="Visit schedule">$weekly$alternate</div>
+            </div>
+            <div class="h-care-step">
+                <h3>Extras per visit</h3>
+                <div class="h-choices" role="group" aria-label="Extras per visit">$edges$beds</div>
+            </div>
+        </div>
+        <div class="h-care-review" hidden>
+            ${badge("Plan preview", .Green)}
+            <h3>${care_area(s.area)}</h3>
+            <p data-summary="schedule"></p>
+            <p data-summary="edge">Edge paths</p>
+            <p data-summary="beds">Weed garden beds</p>
+            <p>Sample only. No visit has been booked.</p>
+        </div>
+        <div class="h-care-total" aria-live="polite">
+            <div><strong>Four-week total</strong><p>${care_terms(total)}</p></div>
+            <output aria-label="Four-week total">${care_price(total.cycle)}</output>
+        </div>
+        <div class="h-care-actions">
+            ${button("Review plan", "review")}
+            ${button("Reset", "reset", Button { kind: .Outline })}
+        </div>
+    </section>
+    """
+}

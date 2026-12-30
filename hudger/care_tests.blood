@@ -1,0 +1,25 @@
+namespace hudger
+
+test "care prices are per four visits or per two visits and enforce the service area limits" {
+    let standard = care_total(CarePlan {})
+    assert standard.cycle == 22400
+    assert care_price(2050) == "$$20.50"
+    assert care_quote(CarePlan { area: 900 }).contains("20,000 sq ft")
+    assert care_terms(standard) == "4 visits at $$56 each"
+    let second = care_total(CarePlan { area: 6, weekly: false, beds: true })
+    assert second.cycle == 15200
+    assert second.visits == 2
+    assert care_total(CarePlan { area: 0, edging: false }).per_visit == 3200
+    assert care_total(CarePlan { area: 99, edging: false }).per_visit == 10800
+}
+
+test "the native plan includes the same initial offer and escapes arbitrary tile text" {
+    let output = care_quote()
+    assert output.contains("5,000 sq ft")
+    assert output.contains("$$224")
+    assert output.contains("4 visits at $$56 each")
+    let tile = choice(PlanOption { key: "x' y='", title: "A&B", note: "<b>offer</b>" })
+    assert tile.contains("A&amp;B")
+    assert !tile.contains("<b>")
+    assert !tile.contains(" y='")
+}
