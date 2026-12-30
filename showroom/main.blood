@@ -6,7 +6,7 @@ priv fn link(slug: str, name: str, glyph: str) -> str {
 
 priv fn brand() -> str {
     """
-    <a href="#overview" class="brand" aria-label="Hudger home">
+    <a href="#components" class="brand" aria-label="Hudger home">
         <img class="day-brand" src="assets/hudger-horizontal-primary.svg" alt="Hudger">
         <img class="night-brand" src="assets/hudger-horizontal-reverse.svg" alt="Hudger">
     </a>
@@ -18,8 +18,7 @@ priv fn rail() -> str {
     <aside id="rail">
         <div class="h-row rail-head">${brand()}${hudger.icon_button("Close menu", "x", "close-menu")}</div>
         <nav aria-label="Kit">
-            ${link("overview", "Overview", "layout-grid")}
-            ${link("studio", "Site studio", "gallery-horizontal")}
+            ${link("components", "Components", "layout-grid")}
             ${link("start", "Getting started", "book-open")}
             ${link("integrations", "Blood Web", "code")}
             <h3>Foundations</h3>
@@ -27,19 +26,27 @@ priv fn rail() -> str {
             ${link("typography", "Typography", "type")}
             ${link("icons", "Icons", "shapes")}
             ${link("motion", "Motion", "orbit")}
-            <h3>Components</h3>
+            <h3>Controls</h3>
             ${link("buttons", "Buttons", "mouse-pointer")}
             ${link("forms", "Form controls", "toggle-on")}
+            ${link("fields", "Job fields", "list")}
             ${link("navigation", "Navigation", "sidebar")}
-            ${link("data", "Data display", "table")}
-            ${link("charts", "Charts", "chart-column-big")}
             ${link("feedback", "Feedback", "bell")}
             ${link("overlays", "Overlays", "layers")}
+            <h3>Content</h3>
+            ${link("layout", "Layout", "layout")}
+            ${link("promo", "Marketing", "panel-top")}
+            ${link("data", "Data display", "table")}
+            ${link("charts", "Charts", "chart-column-big")}
+            ${link("insights", "Business charts", "chart-pie")}
             ${link("media", "Images & pricing", "sliders")}
+            <h3>Field work</h3>
             ${link("garden", "Plant catalog", "flower-2")}
             ${link("masonry", "Measurements", "ruler")}
             ${link("snow", "Route operations", "snowflake")}
-            <h3>Templates</h3>
+            <h3>Examples</h3>
+            ${link("overview", "Template preview", "panel-top")}
+            ${link("studio", "Site studio", "gallery-horizontal")}
             ${link("dispatch", "Dispatch", "calendar-clock")}
             ${link("customers", "Customers", "users")}
             ${link("estimates", "Estimates", "receipt-text")}
@@ -53,8 +60,8 @@ priv fn toolbar() -> str {
     """
     <header class="toolbar h-row">
         ${hudger.icon_button("Open menu", "menu", "menu")}
-        <a class="mobile-mark" href="#overview"><img src="assets/hudger-symbol-violet.svg" alt="Hudger"></a>
-        <div class="crumb h-row"><a href="#overview">UI Kit</a>${hudger.icon("chevron-right", 14)}<strong>Overview</strong></div>
+        <a class="mobile-mark" href="#components"><img src="assets/hudger-symbol-violet.svg" alt="Hudger"></a>
+        <div class="crumb h-row"><a href="#components">UI Kit</a>${hudger.icon("chevron-right", 14)}<strong>Components</strong></div>
         <button data-action="search" aria-label="Search the kit">${hudger.icon("search", 17)}<span>Search the kit…</span><kbd>⌘ K</kbd></button>
         <span class="divider"></span>
         <a href="https://github.com/hffmnnj/hudger-ui-kit" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${hudger.icon("github-logo", 20)}</a>
@@ -74,7 +81,7 @@ priv fn hero() -> str {
             <div class="h-row"><h1>Hudger UI Kit</h1><span>v0.3.0</span></div>
             <p>Components, motion, and templates<br>for field service software.</p>
             <div class="h-row">
-                <a href="#buttons" class="h-btn h-primary">Explore components ${hudger.icon("arrow-right", 17)}</a>
+                <a href="#components" class="h-btn h-primary">Explore components ${hudger.icon("arrow-right", 17)}</a>
                 <a href="#start" class="h-btn h-outline">Get started</a>
             </div>
         </div>
@@ -131,6 +138,9 @@ priv fn page(slug: str, title: str, desc: str, body: str) -> str {
 
 priv fn catalog() -> str {
     """
+    ${component_index()}
+    ${page("layout", "Layout", "Combine rendered components with responsive rows, columns and frames. Escape customer text before passing it as child markup.", layout_examples())}
+    ${page("promo", "Marketing", "Build a landing page from individual sections. Replace the copy, links and photos with yours.", promo_examples())}
     ${page("studio", "Site studio", "Full-page designs built from the same Blood kit. Open a site to try it, or download its source below.", studio())}
     ${page("integrations", "Blood Web & plain Blood", "Two working lawn care quotes. Both share Hudger’s controls, styles and pricing rules.", integrations())}
     ${page("media", "Images & pricing", "Show the difference a job makes and let customers try out a price.", media_examples())}
@@ -144,9 +154,11 @@ priv fn catalog() -> str {
     ${page("motion", "Motion", "Select an effect to replay it and copy its CSS.", motion())}
     ${page("buttons", "Buttons", "Actions for forms, toolbars, and busy days in the field.", buttons())}
     ${page("forms", "Form controls", "Inputs and selections for collecting job details.", forms())}
+    ${page("fields", "Job fields", "Collect prices, dimensions, addresses and service windows with native inputs.", field_examples())}
     ${page("navigation", "Navigation", "Help people switch views and find their way back.", navigation())}
     ${page("data", "Data display", "Turn records into readable customer histories.", data_page())}
-    ${page("charts", "Charts", "Make trends and capacity easy to compare.", chart_page())}
+    ${page("charts", "Charts", "Dithered fills, striped comparisons and animated readings. Use the Blood tab for a ready-to-run example.", chart_page())}
+    ${page("insights", "Business charts", "Compare sales, staffing, collections and margins with accessible business charts.", insight_examples())}
     ${page("feedback", "Feedback", "Show what happened and what comes next.", feedback())}
     ${page("overlays", "Overlays", "Keep context while showing details or asking for a decision.", overlays())}
     """
@@ -176,6 +188,7 @@ priv fn document() -> str {
             ${toolbar()}
             <main tabindex="-1">
                 ${hero()}
+                ${component_path()}
                 ${examples()}
                 ${catalog()}
             </main>

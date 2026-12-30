@@ -1,0 +1,389 @@
+/* Hudger layout toolkit: page-structure primitives. Tokens live in base.css;
+   dark mode stays true black because every fill below reads a token. */
+
+.h-lay-gap-tight {
+  --lay-gap: 8px;
+}
+.h-lay-gap-snug {
+  --lay-gap: 12px;
+}
+.h-lay-gap-regular {
+  --lay-gap: 16px;
+}
+.h-lay-gap-roomy {
+  --lay-gap: 24px;
+}
+.h-lay-gap-wide {
+  --lay-gap: 40px;
+}
+
+.h-lay-align-start {
+  align-items: flex-start;
+}
+.h-lay-align-center {
+  align-items: center;
+}
+.h-lay-align-end {
+  align-items: flex-end;
+}
+.h-lay-align-stretch {
+  align-items: stretch;
+}
+
+.h-lay-measure-narrow {
+  --lay-measure: 34ch;
+}
+.h-lay-measure-text {
+  --lay-measure: 62ch;
+}
+.h-lay-measure-regular {
+  --lay-measure: 80ch;
+}
+.h-lay-measure-wide {
+  --lay-measure: 112ch;
+}
+
+.h-lay-stack {
+  display: grid;
+  gap: var(--lay-gap, 16px);
+  min-width: 0;
+}
+.h-lay-stack > * {
+  min-width: 0;
+}
+
+.h-lay-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lay-gap, 12px);
+  min-width: 0;
+}
+.h-lay-cluster > * {
+  min-width: 0;
+}
+
+.h-lay-spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lay-gap, 16px);
+  min-width: 0;
+}
+.h-lay-spread-lead,
+.h-lay-spread-trail {
+  min-width: 0;
+}
+.h-lay-spread-trail {
+  margin-inline-start: auto;
+}
+
+.h-lay-switcher {
+  display: grid;
+  gap: var(--lay-gap, 16px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--lay-min, 220px)), 1fr));
+  min-width: 0;
+}
+.h-lay-switcher > * {
+  min-width: 0;
+}
+.h-lay-col-compact {
+  --lay-min: 150px;
+}
+.h-lay-col-regular {
+  --lay-min: 220px;
+}
+.h-lay-col-wide {
+  --lay-min: 300px;
+}
+
+.h-lay-sidebar {
+  display: grid;
+  gap: var(--lay-gap, 24px);
+  grid-template-columns: minmax(0, var(--lay-side, 264px)) minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+}
+.h-lay-sidebar-right {
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--lay-side, 264px));
+}
+.h-lay-sidebar-right > .h-lay-sidebar-aside {
+  grid-column: 2;
+  grid-row: 1;
+}
+.h-lay-sidebar-right > .h-lay-sidebar-main {
+  grid-column: 1;
+  grid-row: 1;
+}
+.h-lay-sidebar-aside,
+.h-lay-sidebar-main {
+  min-width: 0;
+}
+.h-lay-side-slim {
+  --lay-side: 208px;
+}
+.h-lay-side-regular {
+  --lay-side: 264px;
+}
+.h-lay-side-wide {
+  --lay-side: 328px;
+}
+
+.h-lay-split {
+  display: grid;
+  gap: var(--lay-gap, 24px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+}
+.h-lay-split-even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.h-lay-split-lead {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+.h-lay-split-trail {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+}
+.h-lay-split-lead > *,
+.h-lay-split-trail > * {
+  min-width: 0;
+}
+
+.h-lay-measure {
+  width: 100%;
+  max-width: var(--lay-measure, 62ch);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.h-lay-center {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding-block: clamp(20px, 5vw, 40px);
+  min-width: 0;
+}
+.h-lay-center-inner {
+  width: 100%;
+  max-width: var(--lay-measure, 62ch);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.h-lay-center-inner > * {
+  margin-inline: auto;
+}
+
+.h-lay-shelf {
+  min-width: 0;
+  border-radius: var(--md);
+}
+.h-lay-shelf:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.h-lay-shelf-track {
+  display: flex;
+  gap: var(--lay-gap, 12px);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-behavior: auto;
+  padding: 4px 4px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  min-width: 0;
+}
+.h-lay-shelf-track > * {
+  flex: 0 0 min(76%, 264px);
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.h-lay-bento {
+  display: grid;
+  gap: var(--lay-gap, 12px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(118px, auto);
+  grid-auto-flow: dense;
+  min-width: 0;
+}
+.h-lay-bento-cell {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+.h-lay-bento-cell > * {
+  min-height: 0;
+}
+.h-lay-cell-wide {
+  grid-column: span 2;
+}
+.h-lay-cell-tall {
+  grid-row: span 2;
+}
+.h-lay-cell-hero {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.h-lay-media {
+  display: flex;
+  gap: var(--lay-gap, 16px);
+  min-width: 0;
+}
+.h-lay-media-thumb {
+  flex: 0 0 var(--lay-thumb, 112px);
+  min-width: 0;
+}
+.h-lay-media-thumb img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--md);
+}
+.h-lay-media-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.h-lay-media-small {
+  --lay-thumb: 72px;
+  --lay-gap: 12px;
+}
+.h-lay-media-regular {
+  --lay-thumb: 112px;
+}
+.h-lay-media-large {
+  --lay-thumb: 168px;
+  --lay-gap: 20px;
+}
+
+.h-lay-frame {
+  padding: var(--lay-gap, 24px);
+  border-radius: var(--lg);
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.h-lay-frame-bordered {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.h-lay-frame-soft {
+  background: var(--soft);
+}
+.h-lay-frame-plain {
+  background: transparent;
+}
+
+.h-lay-rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  width: 100%;
+}
+.h-lay-rule-labelled {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font: 700 12px/1.3 var(--font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  min-width: 0;
+}
+.h-lay-rule-line {
+  flex: 1 1 auto;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .h-lay-sidebar,
+  .h-lay-sidebar-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .h-lay-sidebar-right > .h-lay-sidebar-aside,
+  .h-lay-sidebar-right > .h-lay-sidebar-main {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .h-lay-split,
+  .h-lay-split-even,
+  .h-lay-split-lead,
+  .h-lay-split-trail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 640px) {
+  .h-lay-sidebar,
+  .h-lay-sidebar-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .h-lay-sidebar-right > .h-lay-sidebar-aside,
+  .h-lay-sidebar-right > .h-lay-sidebar-main {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .h-lay-split,
+  .h-lay-split-even,
+  .h-lay-split-lead,
+  .h-lay-split-trail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .h-lay-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 720px) {
+  .h-lay-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 400px) {
+  .h-lay-bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .h-lay-cell-wide,
+  .h-lay-cell-tall,
+  .h-lay-cell-hero {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+@container (max-width: 400px) {
+  .h-lay-bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .h-lay-cell-wide,
+  .h-lay-cell-tall,
+  .h-lay-cell-hero {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .h-lay-media {
+    flex-direction: column;
+  }
+  .h-lay-media-thumb {
+    flex: none;
+    width: 100%;
+  }
+}
+@container (max-width: 520px) {
+  .h-lay-media {
+    flex-direction: column;
+  }
+  .h-lay-media-thumb {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .h-lay-shelf-track {
+    scroll-behavior: auto;
+  }
+}

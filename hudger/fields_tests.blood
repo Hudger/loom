@@ -1,0 +1,223 @@
+namespace hudger
+
+// Fieldkit tests: rendered attributes, bounds clamping and escaping only.
+// Browser behavior (datalist filtering, color well, file name) is platform
+// native and covered by visual QA, not by string assertions here.
+
+test "addresses retain unknown and blank selections rather than guessing a new location" {
+    let out = address_field(AddressField { id: "site", state: "TX", regions: ["CO", "WY"], countries: ["Canada", "United States"] })
+    assert out.contains("value='TX' selected")
+    assert !out.contains("value='CO' selected")
+    assert out.contains("value='' selected")
+    assert !out.contains("value='Canada' selected")
+}
+
+test "errors on a group reach the focusable inputs" {
+    let help = FieldHelp { error: "Check these values" }
+    let pair = time_window(TimeWindowField { id: "visit", help: help.clone() })
+    assert pair.split("aria-invalid='true'").len() == 3
+    assert pair.split("aria-describedby='visit-error'").len() == 4
+    let address = address_field(AddressField { id: "location", regions: ["CO"], help: help.clone() })
+    assert address.split("aria-invalid='true'").len() == 7
+    assert weekday_picker(WeekdayField { help: help.clone() }).split("aria-invalid='true'").len() == 8
+    assert chip_choices(ChipField { options: [ChipOption { label: "Salt" }], help: help.clone() }).contains("aria-invalid='true'")
+    assert budget_choices(BudgetField { options: [BudgetOption { title: "High" }], help }).contains("aria-invalid='true'")
+}
+
+test "money field renders prefix, bounds and required state" {
+    let out = money_field(MoneyField { id: "fld-total", label: "Job total", value: "1250", suffix: "/ visit", min: "0", max: "9999", help: FieldHelp { required: true, hint: "Before tax." } })
+    assert out.contains("type='number'")
+    assert out.contains("value='1250'")
+    assert out.contains("h-fieldkit-prefix")
+    assert out.contains("/ visit")
+    assert out.contains("min='0'")
+    assert out.contains("max='9999'")
+    assert out.contains("step='0.01'")
+    assert out.contains(" required aria-required='true'")
+    assert out.contains("h-fieldkit-req")
+    assert out.contains("id='fld-total-hint'")
+    assert out.contains("aria-describedby='fld-total-hint'")
+}
+
+test "money field announces errors and successes with matching describedby ids" {
+    let bad = money_field(MoneyField { id: "fld-bad", label: "Total", value: "-5", help: FieldHelp { error: "Enter a total above zero.", hint: "Before tax." } })
+    assert bad.contains("aria-invalid='true'")
+    assert bad.contains("role='alert'")
+    assert bad.contains("id='fld-bad-error'")
+    assert bad.contains("aria-describedby='fld-bad-hint fld-bad-error'")
+    assert bad.contains("is-error")
+    let good = money_field(MoneyField { id: "fld-good", label: "Total", value: "10", help: FieldHelp { success: "Saved." } })
+    assert good.contains("role='status'")
+    assert good.contains("id='fld-good-success'")
+    assert good.contains("is-success")
+    assert !good.contains("aria-invalid")
+}
+
+test "field text and attribute values cannot break out of the markup" {
+    let out = money_field(MoneyField { id: "fld-x", label: "<img src=x onerror=alert(1)>", value: "' onclick='alert(1)", prefix: "<b>$</b>" })
+    assert out.contains("&lt;img")
+    assert !out.contains("<img src=x")
+    assert !out.contains(" onclick='")
+    assert out.contains("&lt;b&gt;")
+}
+
+test "two fields with different ids derive disjoint sub-ids" {
+    let a = money_field(MoneyField { id: "fld-a", label: "A", help: FieldHelp { hint: "one" } })
+    let b = money_field(MoneyField { id: "fld-b", label: "B", help: FieldHelp { hint: "two" } })
+    assert a.contains("id='fld-a-hint'")
+    assert !a.contains("fld-b-hint")
+    assert b.contains("id='fld-b-hint'")
+    assert !b.contains("fld-a-hint")
+}
+
+test "measure field clamps the unit index and falls back to a suffix" {
+    let picked = measure_field(MeasureField { id: "fld-len", label: "Length", value: "120", units: ["ft", "in", "m"], unit_index: 99 })
+    assert picked.contains("value='m' selected")
+    assert picked.contains("id='fld-len-unit'")
+    assert picked.contains("for='fld-len-unit'")
+    let plain = measure_field(MeasureField { id: "fld-area", label: "Area", value: "8500", unit: "sq ft", step: "any" })
+    assert plain.contains("sq ft")
+    assert plain.contains("step='any'")
+    assert !plain.contains("<select")
+}
+
+test "phone field wires the extension label to its own input" {
+    let out = phone_field(PhoneField { id: "fld-office", label: "Office phone", value: "9705550100", ext: "214" })
+    assert out.contains("type='tel'")
+    assert out.contains("autocomplete='tel-national'")
+    assert out.contains("autocomplete='tel-extension'")
+    assert out.contains("id='fld-office-ext'")
+    assert out.contains("name='fld-office-ext'")
+    assert out.contains("for='fld-office-ext'")
+    assert out.contains("value='214'")
+}
+
+test "time window swaps a reversed pair and cross-constrains both inputs" {
+    let out = time_window(TimeWindowField { id: "fld-arrive", label: "Arrival window", start: "10:00", end: "08:00", help: FieldHelp { required: true } })
+    assert out.contains("type='time'")
+    assert out.contains("value='08:00'")
+    assert out.contains("max='10:00'")
+    assert out.contains("value='10:00'")
+    assert out.contains("min='08:00'")
+    assert out.contains("for='fld-arrive-from'")
+    assert out.contains("for='fld-arrive-to'")
+}
+
+test "date range swaps a reversed pair" {
+    let out = date_range(DateRangeField { id: "fld-dates", label: "Service dates", start: "2026-03-27", end: "2026-03-02" })
+    assert out.contains("type='date'")
+    assert out.contains("value='2026-03-02'")
+    assert out.contains("value='2026-03-27'")
+    assert out.contains("min='2026-03-02'")
+    assert out.contains("max='2026-03-27'")
+}
+
+test "search field binds the datalist and escapes its options" {
+    let out = search_field(SearchField { id: "fld-svc", label: "Search services", value: "Mulch", options: ["Mowing", "<script>alert(1)</script>"] })
+    assert out.contains("type='search'")
+    assert out.contains("list='fld-svc-list'")
+    assert out.contains("<datalist id='fld-svc-list'>")
+    assert out.contains("&lt;script&gt;")
+    assert !out.contains("<script>alert")
+    let bare = search_field(SearchField { id: "fld-free", label: "Search" })
+    assert !bare.contains("<datalist")
+    assert !bare.contains("list='fld-free-list'")
+}
+
+test "input group renders prefix text and clamps its trailing dropdown" {
+    let out = input_group(GroupField { id: "fld-job", label: "Job code", value: "1042", prefix: "J-", glyph: "hash", options: ["Mowing", "Mulch"], option_index: 99, trailing_label: "Job type" })
+    assert out.contains("J-")
+    assert out.contains("data-ki='hash'")
+    assert out.contains("value='Mulch' selected")
+    assert out.contains("id='fld-job-type'")
+    assert out.contains("for='fld-job-type'")
+    let plain = input_group(GroupField { id: "fld-web", label: "Website", value: "crew.example", prefix: "https://", suffix: ".com" })
+    assert plain.contains("https://")
+    assert plain.contains(".com")
+    assert !plain.contains("<select")
+}
+
+test "address field derives unique sub-ids, autocomplete tokens and matches selects" {
+    let out = address_field(AddressField { id: "fld-addr", label: "Service address", street: "1042 Maple St", city: "Fort Collins", state: "WY", regions: ["CO", "WY"], postal: "82001", country: "United States", countries: ["United States", "Canada"], help: FieldHelp { required: true, hint: "Gate code goes in crew notes." } })
+    assert out.contains("id='fld-addr-street'")
+    assert out.contains("id='fld-addr-city'")
+    assert out.contains("id='fld-addr-region'")
+    assert out.contains("id='fld-addr-postal'")
+    assert out.contains("id='fld-addr-country'")
+    assert out.contains("autocomplete='address-line1'")
+    assert out.contains("autocomplete='address-level2'")
+    assert out.contains("autocomplete='address-level1'")
+    assert out.contains("autocomplete='postal-code'")
+    assert out.contains("autocomplete='country-name'")
+    assert out.contains("value='WY' selected")
+    assert out.contains("value='United States' selected")
+    assert out.contains("aria-describedby='fld-addr-hint'")
+}
+
+test "color field normalizes valid hex and falls back on invalid values" {
+    let good = color_field(ColorField { id: "fld-brand", label: "Brand color", value: "#A0B1C2" })
+    assert good.contains("type='color'")
+    assert good.contains("value='#a0b1c2'")
+    assert good.contains(">#a0b1c2</output>")
+    let bad = color_field(ColorField { id: "fld-junk", label: "Brand color", value: "violet');alert(1)" })
+    assert bad.contains("value='#7342f4'")
+    assert !bad.contains("alert(1)")
+    let short = color_field(ColorField { id: "fld-short", label: "Brand color", value: "#12x" })
+    assert short.contains("value='#7342f4'")
+}
+
+test "budget cards clamp the selected index and share one radio name" {
+    let out = budget_choices(BudgetField { id: "fld-budget", label: "Budget range", selected: 99, options: [BudgetOption { value: "ess", title: "Essential", detail: "$400-$700" }, BudgetOption { value: "std", title: "Standard", detail: "$750-$1,200" }, BudgetOption { value: "prem", title: "Premium", detail: "$1,300-$2,000" }] })
+    assert out.contains("type='radio'")
+    assert out.contains("name='fld-budget'")
+    assert out.contains("value='prem' checked")
+    assert out.contains("id='fld-budget-prem'")
+    assert out.contains("data-ki='wallet'")
+    let empty = budget_choices(BudgetField { id: "fld-none", label: "Budget range" })
+    assert !empty.contains("type='radio'")
+}
+
+test "chip choices render checked state, glyph markers and derived ids" {
+    let out = chip_choices(ChipField { id: "fld-extras", label: "Add to this visit", options: [ChipOption { value: "mulch", label: "Bed mulch", glyph: "leaf", checked: true }, ChipOption { value: "water", label: "Deep watering", glyph: "droplets" }] })
+    assert out.contains("type='checkbox'")
+    assert out.contains("id='fld-extras-mulch'")
+    assert out.contains("value='mulch' checked")
+    assert out.contains("data-ki='leaf'")
+    assert out.contains("value='water'>")
+}
+
+test "weekday picker defaults to Mon-Sun with weekdays on" {
+    let out = weekday_picker(WeekdayField { id: "fld-days", label: "Service days" })
+    assert out.contains("value='mon' checked")
+    assert out.contains("value='fri' checked")
+    assert out.contains("value='sat'>")
+    assert out.contains("value='sun'>")
+    assert out.contains("id='fld-days-mon'")
+    assert out.contains("name='fld-days'")
+    let custom = weekday_picker(WeekdayField { id: "fld-alt", label: "Alternate days", options: [DayOption { value: "sat", label: "Sat", checked: true }] })
+    assert custom.contains("value='sat' checked")
+    assert !custom.contains("value='mon'")
+}
+
+test "photo capture exposes accept, capture and multiple on a native file input" {
+    let out = photo_capture(PhotoField { id: "fld-photos", label: "Site photos", note: "Front slope and gate.", accept: "image/*", capture: "environment", help: FieldHelp { required: true } })
+    assert out.contains("type='file'")
+    assert out.contains("accept='image/*'")
+    assert out.contains("capture='environment'")
+    assert out.contains("multiple")
+    assert out.contains("data-ki='camera'")
+    let single = photo_capture(PhotoField { id: "fld-one", label: "One photo", multiple: false, capture: "" })
+    assert !single.contains("multiple")
+    assert !single.contains("capture=")
+}
+
+test "standalone field help renders each note with the id its control references" {
+    let out = field_help("fld-email", FieldHelp { hint: "One business day.", error: "Enter a valid email.", success: "Looks ready." })
+    assert out.contains("id='fld-email-hint'")
+    assert out.contains("id='fld-email-error'")
+    assert out.contains("role='alert'")
+    assert out.contains("id='fld-email-success'")
+    assert out.contains("role='status'")
+    let quiet = field_help("fld-quiet", FieldHelp {})
+    assert quiet.is_empty()
+}

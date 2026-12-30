@@ -14,13 +14,16 @@ pub fn sparkline(values: Vec<u32>, color: Tone) -> str {
     let high: u64 = 1
     for v in values { high = std.num.max(high, v.to_u64()) }
     let points = ""
+    let summary = ""
     for i in 0..values.len() {
         points.push("${i * 160 / (values.len() - 1)},${48 - values[i].to_u64() * 44 / high} ")
+        if i > 0u64 { summary.push(", ") }
+        summary.push("${values[i]}")
     }
     """
-    <svg class="h-spark h-${tone(color)}" viewBox="0 0 160 50" aria-hidden="true">
-        <polygon points="0,50 $points 160,50" fill="currentColor" opacity=".08"/>
-        <polyline points="$points" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <svg class="h-spark h-${tone(color)}" viewBox="0 0 160 50" role="img" aria-label="Trend: $summary">
+        <polygon points="0,50 $points 160,50" fill="currentColor" class="h-ink-dither"/>
+        <polyline pathLength="1" points="$points" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
     </svg>
     """
 }
@@ -28,8 +31,8 @@ pub fn sparkline(values: Vec<u32>, color: Tone) -> str {
 pub fn metric(m: Metric) -> str {
     """
     <div class="h-panel h-metric">
-        <span class="h-muted">${text(m.label)}</span>
-        <div class="h-row"><strong>${text(m.value)}</strong>${badge(m.delta, m.color, false)}</div>
+        <div class="h-metric-heading h-row"><span>${text(m.label)}</span>${trend_badge(m.delta)}</div>
+        <strong class="h-plot-number">${text(m.value)}</strong>
         ${sparkline(m.trend, m.color)}
     </div>
     """
@@ -40,23 +43,32 @@ pub struct Bar {
     pub value: u32
 }
 
-pub fn bar_chart(title: str, values: Vec<Bar>, unit: str) -> str {
+pub fn bar_chart(title: str, values: Vec<Bar>, unit: str, style: ChartStyle = ChartStyle {}) -> str {
+    if values.is_empty() { return ins_empty(title, "Add values to show a comparison.") }
     let high: u32 = 1
     for v in values { high = std.num.max(high, v.value) }
     let bars = ""
-    for v in values {
+    for i in 0..values.len() {
+        let v = values.get_cloned(i) ?? Bar { label: "", value: 0 }
         let percent = v.value.to_u64() * 100 / high.to_u64()
+        let order = std.num.min(i, 12u64)
         bars.push("""
-        <div class="h-bar"><span style="--height:$percent%"><b>${v.value}${text(unit)}</b></span>${text(v.label)}</div>
+        <div class="h-bar" style="--i:$order"><div style="--height:$percent%"><i class="${chart_ink(style.ink)}"></i><b>${v.value}${text(unit)}</b></div><span>${text(v.label)}</span></div>
         """)
     }
-    "<figure><figcaption>${text(title)}</figcaption><div class='h-bars'>$bars</div></figure>"
+    """
+    <figure class="h-plot h-${tone(style.color)}">${chart_caption(title, style)}
+        <div class="h-plot-scroll" tabindex="0" role="region" aria-label="${attr(title)}">
+            <div class="h-bars" style="--n:${values.len()}">$bars</div>
+        </div>
+    </figure>
+    """
 }
 
 pub fn progress_ring(percent: u32, label: str) -> str {
     let n = std.num.min(percent, 100)
     """
-    <div class="h-ring" style="--value:$n%"><div><strong>$n%</strong>${text(label)}</div></div>
+    <div class="h-ring" style="--value:$n%"><div><strong class="h-plot-number">$n%</strong>${text(label)}</div></div>
     """
 }
 

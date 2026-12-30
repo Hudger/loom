@@ -113,6 +113,10 @@ The angled oval in each appointment echoes the counter in the Loop symbol. Use l
 
 Prefer native controls. Keep the pure Blood API in hudger, browser exports in bridge and sample content in showroom. Compose new screens from functions, not copies of their output.
 
+Lead with the component library. Present each piece out of context first, with a live example and copyable Blood. Keep connected examples together when hiding another part would break the interaction.
+
+Data displays follow [DitherUI’s chart direction](https://ditherui.dev/docs/components/chart). Draw a crisp edge over ordered pixels for continuous trends, use stripes against solid ink for comparison, and use fine ticks for goals and status history. Keep text outside masks. Preserve units, zero baselines and a readable value for every mark, including when motion is off. Never texture a label or the entire application canvas.
+
 ## Do's and Don'ts
 
 Use local assets. Name icon-only actions. Don't rely on dragging or color alone. Never imply a demo sent a message or charged a card.

@@ -28,6 +28,32 @@ export function inlineIcons(html) {
   return { html: resolveIcons(html, used), css: stylesheet([...used]) }
 }
 
+// One ordered 8×8 threshold field, repeated along the x axis. The same
+// transparent mask can be painted by any theme or series, with no JS runtime.
+export function ditherTile() {
+  let ranks = [[0]]
+  for (let n = 1; n < 8; n *= 2) {
+    const quad = [
+      [0, 2],
+      [3, 1],
+    ]
+    const previous = ranks
+    ranks = Array.from({ length: n * 2 }, (_, y) =>
+      Array.from(
+        { length: n * 2 },
+        (_, x) => 4 * previous[y % n][x % n] + quad[Math.floor(y / n)][Math.floor(x / n)],
+      ),
+    )
+  }
+  let pixels = ''
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 8; x++) {
+      if (ranks[y % 8][x] < 64 - y) pixels += `M${x},${y}h1v1h-1z`
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 64" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="${pixels}"/></svg>`
+}
+
 if (import.meta.main) {
   const [input, out, manifest] = Bun.argv.slice(2)
   if (!input || !out) throw new Error('Usage: bun hudger/assets.mjs INPUT.html OUTPUT_DIR')
@@ -47,7 +73,8 @@ if (import.meta.main) {
   const css = stylesheet([...used])
   const files = Array.from(new Bun.Glob('*.css').scanSync(import.meta.dir)).sort()
   const kit = await Promise.all(files.map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
-  await write('kit.css', [css, ...kit].join('\n'))
+  const masks = `:root{--hudger-dither:url("data:image/svg+xml,${encodeURIComponent(ditherTile())}")}`
+  await write('kit.css', [css, masks, ...kit].join('\n'))
   for (const file of new Bun.Glob('assets/*.svg').scanSync(import.meta.dir)) {
     await Bun.write(`${out}/${file}`, Bun.file(`${import.meta.dir}/${file}`))
   }

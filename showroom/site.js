@@ -11,6 +11,9 @@ import { initBloom } from './bloom.js'
 import { initStorm } from './storm.js'
 import { initMasonry } from './masonry.js'
 import { initCare } from './care.js'
+import { initCatalog, componentSearch, showComponent } from './catalog.js'
+import { initFields } from './fields.js'
+import { initPlots } from './plot.js'
 
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
@@ -52,11 +55,12 @@ function toggleRail(open) {
 }
 menu.onchange = () => toggleRail(false)
 function route() {
-  const link = nav.find((a) => a.hash === location.hash) || nav[0]
+  const section = location.hash.split('/')[0]
+  const link = nav.find((a) => a.hash === section) || nav[0]
   const slug = link.hash.slice(1)
-  if (slug === 'integrations') {
+  if ($(`[data-page="${slug}"] [data-bw-island]`)) {
     import('./blood-boot.min.js').catch(() => {
-      toast('Could not load Blood Web. The plain Blood plan is still available.')
+      toast('Could not load Blood Web. Reload to try again.')
     })
   }
   if (slug !== 'snow') storm?.pause()
@@ -70,7 +74,7 @@ function route() {
   if (document.body.classList.contains('open')) toggleRail(false)
   $('.crumb strong').textContent = link.textContent
   document.title = `${link.textContent} · Hudger UI Kit`
-  $('.hero').hidden = slug !== 'overview'
+  $('main > .hero').hidden = slug !== 'overview'
   $('#templates').hidden = slug !== 'overview' && !full
   $('#templates').classList.toggle('expanded', full)
   const expand = $('[data-action=expand]')
@@ -87,12 +91,14 @@ function route() {
       })
   }
   window.scrollTo(0, 0)
+  showComponent()
 }
 
 function results() {
   const query = search.value.toLowerCase().trim()
   const matches = $('.results')
   matches.replaceChildren()
+  componentSearch(query, matches, () => finder.close())
   if (query)
     for (const site of all('.study-link')) {
       const heading = site.querySelector('h2')
@@ -105,7 +111,7 @@ function results() {
     }
   for (const a of nav) {
     const page = document.querySelector(`[data-page="${a.hash.slice(1)}"]`)
-    const headings = page ? [...page.querySelectorAll('h2')].map((e) => e.textContent) : []
+    const headings = page ? [...page.querySelectorAll('h2:not(.spec h2)')].map((e) => e.textContent) : []
     const label = a.textContent
     const sub = a.hash !== '#studio' && headings.find((h) => h.toLowerCase().includes(query))
     if (!label.toLowerCase().includes(query) && !sub) continue
@@ -192,12 +198,12 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]')
   if (!btn) return
   const action = btn.dataset.action
-  if (btn.closest('.spec-bar')) {
-    const bar = btn.parentElement
+  if (btn.closest('.spec-mode')) {
+    const bar = btn.closest('.spec-bar')
     const preview = action === 'preview'
     bar.nextElementSibling.hidden = !preview
     bar.nextElementSibling.nextElementSibling.hidden = preview
-    for (const b of bar.children) {
+    for (const b of btn.parentElement.children) {
       b.classList.toggle('h-soft', b === btn)
       b.classList.toggle('h-ghost', b !== btn)
       b.setAttribute('aria-pressed', String(b === btn))
@@ -247,6 +253,9 @@ document.addEventListener('click', (e) => {
 })
 
 selectDemo(current)
+initCatalog(nav)
+initFields(document)
+initPlots(document)
 window.addEventListener('hashchange', () => {
   sourceRequest?.abort()
   route()

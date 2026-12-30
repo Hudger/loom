@@ -1,0 +1,506 @@
+namespace hudger
+
+// Composite CRM form fields: money, measurement, phone, scheduling, search,
+// address, color, choice cards, chips, weekdays and photo capture.
+// Pure markup builders. Pair with hudger/fields.css. No JavaScript needed:
+// every composite is native inputs, datalist, fieldset groups or selects.
+// All caller text escapes through hudger.text / hudger.attr. The caller owns
+// uniqueness of each struct id; sub-ids derive from it (-hint, -from, ...).
+// Form field names follow the kit convention: name matches id.
+
+/// Hint, error and success notes plus the required flag shared by every field.
+pub struct FieldHelp {
+    pub hint: str = ""
+    pub error: str = ""
+    pub success: str = ""
+    pub required: bool = false
+}
+
+/// Standalone notes for wiring under a hand-built control. Ids are
+/// "<id>-hint", "<id>-error" and "<id>-success"; point aria-describedby here.
+pub fn field_help(id: str, help: FieldHelp) -> str {
+    fk_notes(id, help)
+}
+
+priv fn fk_notes(id: str, help: FieldHelp) -> str {
+    let out: str = ""
+    if !help.hint.is_empty() {
+        out.push("<p class='h-fieldkit-hint' id='${attr(id)}-hint'>${text(help.hint)}</p>")
+    }
+    if !help.error.is_empty() {
+        out.push("<p class='h-fieldkit-error' id='${attr(id)}-error' role='alert'><span class='h-fieldkit-note-ic' aria-hidden='true'>${icon("circle-alert", 15)}</span><span>${text(help.error)}</span></p>")
+    }
+    if !help.success.is_empty() {
+        out.push("<p class='h-fieldkit-success' id='${attr(id)}-success' role='status'><span class='h-fieldkit-note-ic' aria-hidden='true'>${icon("circle-check", 15)}</span><span>${text(help.success)}</span></p>")
+    }
+    out
+}
+
+priv fn fk_described(id: str, help: FieldHelp) -> str {
+    let ids: str = ""
+    if !help.hint.is_empty() {
+        ids.push("${attr(id)}-hint")
+    }
+    if !help.error.is_empty() {
+        if !ids.is_empty() { ids.push(" ") }
+        ids.push("${attr(id)}-error")
+    }
+    if !help.success.is_empty() {
+        if !ids.is_empty() { ids.push(" ") }
+        ids.push("${attr(id)}-success")
+    }
+    if ids.is_empty() { "" } else { " aria-describedby='$ids'" }
+}
+
+priv fn fk_required(help: FieldHelp) -> str {
+    if help.required { " required aria-required='true'" } else { "" }
+}
+
+priv fn fk_invalid(help: FieldHelp) -> str {
+    if help.error.is_empty() { "" } else { " aria-invalid='true'" }
+}
+
+priv fn fk_state(help: FieldHelp) -> str {
+    if !help.error.is_empty() { " is-error" } else if !help.success.is_empty() { " is-success" } else { "" }
+}
+
+priv fn fk_req_mark(help: FieldHelp) -> str {
+    if help.required { " <span class='h-fieldkit-req' aria-hidden='true'>*</span>" } else { "" }
+}
+
+priv fn fk_opt_attr(name: str, value: str) -> str {
+    if value.is_empty() { "" } else { " $name='${attr(value)}'" }
+}
+
+priv fn fk_icon(name: str, size: u64, cls: str) -> str {
+    if name.is_empty() { "" } else { "<span class='$cls' aria-hidden='true'>${icon(name, size)}</span>" }
+}
+
+priv fn fk_label(id: str, label: str, help: FieldHelp, glyph: str) -> str {
+    let ic = fk_icon(glyph, 15, "h-fieldkit-label-ic")
+    "<label class='h-fieldkit-label' for='${attr(id)}'>$ic${text(label)}${fk_req_mark(help)}</label>"
+}
+
+priv fn fk_legend(label: str, help: FieldHelp, glyph: str) -> str {
+    let ic = fk_icon(glyph, 15, "h-fieldkit-label-ic")
+    "<legend class='h-fieldkit-label'>$ic${text(label)}${fk_req_mark(help)}</legend>"
+}
+
+priv fn fk_clamp_index(index: u64, len: u64) -> u64 {
+    if len == 0u64 { 0u64 } else if index >= len { len - 1u64 } else { index }
+}
+
+priv fn fk_validation(id: str, help: FieldHelp) -> str {
+    if help.error.is_empty() { "" } else { "${fk_invalid(help)}${fk_described(id, help)}" }
+}
+
+priv fn fk_opt_id(base: str, value: str, i: u64) -> str {
+    if value.is_empty() { "${attr(base)}-opt-$i" } else { "${attr(base)}-${attr(value)}" }
+}
+
+priv fn fk_select_options(options: Vec<str>, selected: u64) -> str {
+    let sel = fk_clamp_index(selected, options.len())
+    let out: str = ""
+    for i in 0..options.len() {
+        let o = options.get_cloned(i) ?? ""
+        let on = if i == sel { " selected" } else { "" }
+        out.push("<option value='${attr(o)}'$on>${text(o)}</option>")
+    }
+    out
+}
+
+/// Amount of money with a currency prefix. Native number input, so spinners,
+/// step keys and min/max validation come from the platform.
+pub struct MoneyField {
+    pub id: str = "amount"
+    pub label: str = "Amount"
+    pub value: str = ""
+    pub prefix: str = "$"
+    pub suffix: str = ""
+    pub min: str = ""
+    pub max: str = ""
+    pub step: str = "0.01"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn money_field(f: MoneyField) -> str {
+    let pre = if f.prefix.is_empty() { "" } else { "<span class='h-fieldkit-prefix' aria-hidden='true'>${text(f.prefix)}</span>" }
+    let suf = if f.suffix.is_empty() { "" } else { "<span class='h-fieldkit-suffix' aria-hidden='true'>${text(f.suffix)}</span>" }
+    """
+    <div class='h-fieldkit${fk_state(f.help)}'>${fk_label(f.id, f.label, f.help, "")}<div class='h-fieldkit-group'>$pre<input class='h-input h-fieldkit-input' type='number' inputmode='decimal' id='${attr(f.id)}' name='${attr(f.id)}' value='${attr(f.value)}'${fk_opt_attr("min", f.min)}${fk_opt_attr("max", f.max)}${fk_opt_attr("step", f.step)}${fk_required(f.help)}${fk_invalid(f.help)}${fk_described(f.id, f.help)}>$suf</div>${fk_notes(f.id, f.help)}</div>
+    """
+}
+
+/// Numeric measurement. A unit select renders when units are supplied;
+/// otherwise unit is a plain suffix such as "sq ft".
+pub struct MeasureField {
+    pub id: str = "length"
+    pub label: str = "Length"
+    pub value: str = ""
+    pub unit: str = "ft"
+    pub units: Vec<str> = []
+    pub unit_index: u64 = 0
+    pub min: str = ""
+    pub max: str = ""
+    pub step: str = ""
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn measure_field(f: MeasureField) -> str {
+    let tail: str = ""
+    if f.units.len() > 0u64 {
+        let opts = fk_select_options(f.units, f.unit_index)
+        let sid = "${attr(f.id)}-unit"
+        tail.push("<label class='h-fieldkit-sr' for='$sid'>${text(f.label)} unit</label><select class='h-fieldkit-select' id='$sid' name='$sid'${fk_validation(f.id, f.help)}>$opts</select>")
+    } else if !f.unit.is_empty() {
+        tail.push("<span class='h-fieldkit-suffix' aria-hidden='true'>${text(f.unit)}</span>")
+    }
+    """
+    <div class='h-fieldkit${fk_state(f.help)}'>${fk_label(f.id, f.label, f.help, "ruler")}<div class='h-fieldkit-group'><input class='h-input h-fieldkit-input' type='number' inputmode='decimal' id='${attr(f.id)}' name='${attr(f.id)}' value='${attr(f.value)}'${fk_opt_attr("min", f.min)}${fk_opt_attr("max", f.max)}${fk_opt_attr("step", f.step)}${fk_required(f.help)}${fk_invalid(f.help)}${fk_described(f.id, f.help)}>$tail</div>${fk_notes(f.id, f.help)}</div>
+    """
+}
+
+/// Telephone number with a short extension box. Browsers get the tel keypad.
+pub struct PhoneField {
+    pub id: str = "phone"
+    pub label: str = "Phone"
+    pub value: str = ""
+    pub ext: str = ""
+    pub ext_label: str = "Extension"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn phone_field(f: PhoneField) -> str {
+    let eid = "${attr(f.id)}-ext"
+    """
+    <div class='h-fieldkit${fk_state(f.help)}'>${fk_label(f.id, f.label, f.help, "phone")}<div class='h-fieldkit-phone'><input class='h-input h-fieldkit-input' type='tel' autocomplete='tel-national' inputmode='tel' id='${attr(f.id)}' name='${attr(f.id)}' value='${attr(f.value)}' placeholder='${attr(f.label)}'${fk_required(f.help)}${fk_invalid(f.help)}${fk_described(f.id, f.help)}><label class='h-fieldkit-sr' for='$eid'>${text(f.ext_label)}</label><input class='h-input h-fieldkit-input' type='text' autocomplete='tel-extension' inputmode='numeric' id='$eid' name='$eid' value='${attr(f.ext)}' placeholder='${attr(f.ext_label)}'></div>${fk_notes(f.id, f.help)}</div>
+    """
+}
+
+priv fn fk_window(id: str, label: str, first_label: str, second_label: str, first: str, second: str, input_type: str, glyph: str, help: FieldHelp) -> str {
+    let lo = first
+    let hi = second
+    if !first.is_empty() && !second.is_empty() && second < first {
+        lo = second
+        hi = first
+    }
+    let fid = "${attr(id)}-from"
+    let tid = "${attr(id)}-to"
+    let req = "${fk_required(help)}${fk_validation(id, help)}"
+    """
+    <fieldset class='h-fieldkit${fk_state(help)}'${fk_described(id, help)}>${fk_legend(label, help, glyph)}<div class='h-fieldkit-pair'><div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='$fid'>${text(first_label)}</label><input class='h-input h-fieldkit-input' type='$input_type' id='$fid' name='$fid'${fk_opt_attr("value", lo)}${fk_opt_attr("max", hi)}$req></div><div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='$tid'>${text(second_label)}</label><input class='h-input h-fieldkit-input' type='$input_type' id='$tid' name='$tid'${fk_opt_attr("value", hi)}${fk_opt_attr("min", lo)}$req></div></div>${fk_notes(id, help)}</fieldset>
+    """
+}
+
+/// Earliest-to-latest arrival window on native time inputs. Cross min/max
+/// attributes keep the pair honest; a reversed range is swapped on render.
+pub struct TimeWindowField {
+    pub id: str = "arrival-window"
+    pub label: str = "Arrival window"
+    pub start: str = "08:00"
+    pub end: str = "10:00"
+    pub start_label: str = "From"
+    pub end_label: str = "To"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn time_window(f: TimeWindowField) -> str {
+    fk_window(f.id, f.label, f.start_label, f.end_label, f.start, f.end, "time", "clock", f.help)
+}
+
+/// Start-to-end date range on native date inputs, swapped if reversed.
+pub struct DateRangeField {
+    pub id: str = "service-dates"
+    pub label: str = "Service dates"
+    pub start: str = ""
+    pub end: str = ""
+    pub start_label: str = "Start"
+    pub end_label: str = "End"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn date_range(f: DateRangeField) -> str {
+    fk_window(f.id, f.label, f.start_label, f.end_label, f.start, f.end, "date", "calendar-range", f.help)
+}
+
+/// Free-text search with a native datalist combobox. No script: the browser
+/// owns filtering, arrow keys and selection.
+pub struct SearchField {
+    pub id: str = "service-search"
+    pub label: str = "Search services"
+    pub value: str = ""
+    pub placeholder: str = ""
+    pub options: Vec<str> = []
+    pub glyph: str = "search"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn search_field(f: SearchField) -> str {
+    let has = f.options.len() > 0u64
+    let list = if has { " list='${attr(f.id)}-list'" } else { "" }
+    let opts: str = ""
+    for i in 0..f.options.len() {
+        let o = f.options.get_cloned(i) ?? ""
+        opts.push("<option value='${attr(o)}'>${text(o)}</option>")
+    }
+    let dl = if has { "<datalist id='${attr(f.id)}-list'>$opts</datalist>" } else { "" }
+    let ic = fk_icon(f.glyph, 17, "h-fieldkit-icon")
+    """
+    <div class='h-fieldkit${fk_state(f.help)}'>${fk_label(f.id, f.label, f.help, "")}<div class='h-fieldkit-group'>$ic<input class='h-input h-fieldkit-input' type='search' id='${attr(f.id)}' name='${attr(f.id)}' value='${attr(f.value)}' placeholder='${attr(f.placeholder)}'$list${fk_required(f.help)}${fk_invalid(f.help)}${fk_described(f.id, f.help)}></div>$dl${fk_notes(f.id, f.help)}</div>
+    """
+}
+
+/// Generic inline input group: optional leading glyph or prefix text, the
+/// input itself, then a trailing suffix or a native dropdown select.
+pub struct GroupField {
+    pub id: str = "job-code"
+    pub label: str = "Job code"
+    pub value: str = ""
+    pub placeholder: str = ""
+    pub input_type: str = "text"
+    pub prefix: str = ""
+    pub suffix: str = ""
+    pub glyph: str = ""
+    pub options: Vec<str> = []
+    pub option_index: u64 = 0
+    pub trailing_label: str = "Type"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn input_group(f: GroupField) -> str {
+    let pre = if f.prefix.is_empty() { "" } else { "<span class='h-fieldkit-prefix' aria-hidden='true'>${text(f.prefix)}</span>" }
+    let ic = fk_icon(f.glyph, 17, "h-fieldkit-icon")
+    let tail: str = ""
+    if f.options.len() > 0u64 {
+        let opts = fk_select_options(f.options, f.option_index)
+        let sid = "${attr(f.id)}-type"
+        tail.push("<label class='h-fieldkit-sr' for='$sid'>${text(f.trailing_label)}</label><select class='h-fieldkit-select' id='$sid' name='$sid'${fk_validation(f.id, f.help)}>$opts</select>")
+    } else if !f.suffix.is_empty() {
+        tail.push("<span class='h-fieldkit-suffix' aria-hidden='true'>${text(f.suffix)}</span>")
+    }
+    """
+    <div class='h-fieldkit${fk_state(f.help)}'>${fk_label(f.id, f.label, f.help, "")}<div class='h-fieldkit-group'>$ic$pre<input class='h-input h-fieldkit-input' type='${attr(f.input_type)}' id='${attr(f.id)}' name='${attr(f.id)}' value='${attr(f.value)}' placeholder='${attr(f.placeholder)}'${fk_required(f.help)}${fk_invalid(f.help)}${fk_described(f.id, f.help)}>$tail</div>${fk_notes(f.id, f.help)}</div>
+    """
+}
+
+/// Postal address as one fieldset of labeled native inputs with autocomplete
+/// tokens. Region and country become selects when options are supplied, with
+/// the matching current value pre-selected.
+pub struct AddressField {
+    pub id: str = "service-address"
+    pub label: str = "Service address"
+    pub street: str = ""
+    pub street2: str = ""
+    pub city: str = ""
+    pub state: str = ""
+    pub regions: Vec<str> = []
+    pub postal: str = ""
+    pub country: str = ""
+    pub countries: Vec<str> = []
+    pub help: FieldHelp = FieldHelp {}
+}
+
+priv fn fk_addr_select(cid: str, label: str, options: Vec<str>, current: str, token: str, req: str) -> str {
+    let opts = ""
+    let found = false
+    for o in options {
+        let selected = if o == current && !found { " selected" } else { "" }
+        if o == current { found = true }
+        opts.push("<option value='${attr(o)}'$selected>${text(o)}</option>")
+    }
+    if !found { opts.push("<option value='${attr(current)}' selected>${text(current)}</option>") }
+    "<div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='${attr(cid)}'>${text(label)}</label><select class='h-input h-fieldkit-input' autocomplete='$token' id='${attr(cid)}' name='${attr(cid)}'$req>$opts</select></div>"
+}
+
+priv fn fk_addr_text(cid: str, label: str, value: str, token: str, req: str) -> str {
+    "<div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='${attr(cid)}'>${text(label)}</label><input class='h-input h-fieldkit-input' type='text' autocomplete='$token' id='${attr(cid)}' name='${attr(cid)}' value='${attr(value)}'$req></div>"
+}
+
+pub fn address_field(f: AddressField) -> str {
+    let invalid = fk_validation(f.id, f.help)
+    let req = "${fk_required(f.help)}$invalid"
+    let sid = "${attr(f.id)}-street"
+    let s2id = "${attr(f.id)}-line2"
+    let city_id = "${attr(f.id)}-city"
+    let region_id = "${f.id}-region"
+    let postal_id = "${attr(f.id)}-postal"
+    let country_id = "${f.id}-country"
+    let region_cell = if f.regions.len() > 0u64 {
+        fk_addr_select(region_id, "State / province", f.regions, f.state, "address-level1", req)
+    } else {
+        fk_addr_text(region_id, "State / province", f.state, "address-level1", req)
+    }
+    let country_cell = if f.countries.len() > 0u64 {
+        fk_addr_select(country_id, "Country", f.countries, f.country, "country-name", invalid)
+    } else {
+        fk_addr_text(country_id, "Country", f.country, "country-name", invalid)
+    }
+    """
+    <fieldset class='h-fieldkit${fk_state(f.help)}'${fk_described(f.id, f.help)}>${fk_legend(f.label, f.help, "map-pin")}<div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='$sid'>Street address</label><input class='h-input h-fieldkit-input' type='text' autocomplete='address-line1' id='$sid' name='$sid' value='${attr(f.street)}'$req></div><div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='$s2id'>Apt / suite <span class='h-fieldkit-opt'>(optional)</span></label><input class='h-input h-fieldkit-input' type='text' autocomplete='address-line2' id='$s2id' name='$s2id' value='${attr(f.street2)}'$invalid></div><div class='h-fieldkit-pair'><div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='$city_id'>City</label><input class='h-input h-fieldkit-input' type='text' autocomplete='address-level2' id='$city_id' name='$city_id' value='${attr(f.city)}'$req></div>$region_cell</div><div class='h-fieldkit-pair'><div class='h-fieldkit-sub'><label class='h-fieldkit-sub-label' for='$postal_id'>ZIP / postal code</label><input class='h-input h-fieldkit-input' type='text' autocomplete='postal-code' id='$postal_id' name='$postal_id' value='${attr(f.postal)}'$req></div>$country_cell</div>${fk_notes(f.id, f.help)}</fieldset>
+    """
+}
+
+/// Invalid colors fall back to the Hudger violet so the native picker always
+/// opens on a real swatch. The hex readout is the server-rendered value.
+priv fn fk_hex(value: str) -> str {
+    if value.len() != 7u64 { return "#7342f4" }
+    if !value.starts_with("#") { return "#7342f4" }
+    for c in value.chars() {
+        let u: u32 = c
+        let ok = u == 35u32 || (u >= 48u32 && u <= 57u32) || (u >= 97u32 && u <= 102u32) || (u >= 65u32 && u <= 70u32)
+        if !ok { return "#7342f4" }
+    }
+    std.text.ascii_lower_str(value)
+}
+
+/// Native color picker with a mono hex readout.
+pub struct ColorField {
+    pub id: str = "brand-color"
+    pub label: str = "Brand color"
+    pub value: str = "#7342f4"
+    pub glyph: str = "palette"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn color_field(f: ColorField) -> str {
+    let hex = fk_hex(f.value)
+    """
+    <div class='h-fieldkit${fk_state(f.help)}'>${fk_label(f.id, f.label, f.help, f.glyph)}<div class='h-fieldkit-color-row'><input class='h-fieldkit-color' type='color' id='${attr(f.id)}' name='${attr(f.id)}' value='$hex'${fk_required(f.help)}${fk_invalid(f.help)}${fk_described(f.id, f.help)}><output class='h-fieldkit-color-out' for='${attr(f.id)}'>$hex</output></div>${fk_notes(f.id, f.help)}</div>
+    """
+}
+
+/// One budget tier for budget_choices. Detail is the price range, note the cue.
+pub struct BudgetOption {
+    pub value: str = ""
+    pub title: str = ""
+    pub detail: str = ""
+    pub note: str = ""
+    pub glyph: str = ""
+}
+
+/// Single-choice budget tiers as native radio cards: arrow keys move within
+/// the group and the checked card is drawn from the real radio state.
+pub struct BudgetField {
+    pub id: str = "budget"
+    pub label: str = "Budget range"
+    pub options: Vec<BudgetOption> = []
+    pub selected: u64 = 0
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn budget_choices(f: BudgetField) -> str {
+    let sel = fk_clamp_index(f.selected, f.options.len())
+    let cards: str = ""
+    for i in 0..f.options.len() {
+        let o = f.options.get_cloned(i) ?? BudgetOption {}
+        let oid = fk_opt_id(f.id, o.value, i)
+        let checked = if i == sel { " checked" } else { "" }
+        let req = if i == 0u64 { fk_required(f.help) } else { "" }
+        let g = fk_icon(o.glyph, 16, "h-fieldkit-card-ic")
+        let detail = if o.detail.is_empty() { "" } else { "<span class='h-fieldkit-card-detail'>${text(o.detail)}</span>" }
+        let note = if o.note.is_empty() { "" } else { "<span class='h-fieldkit-card-note'>${text(o.note)}</span>" }
+        cards.push("<label class='h-fieldkit-card'><input type='radio' id='$oid' name='${attr(f.id)}' value='${attr(o.value)}'$checked$req${fk_validation(f.id, f.help)}><span class='h-fieldkit-card-body'>$g<span class='h-fieldkit-card-title'>${text(o.title)}</span>$detail$note</span></label>")
+    }
+    """
+    <fieldset class='h-fieldkit${fk_state(f.help)}'${fk_described(f.id, f.help)}>${fk_legend(f.label, f.help, "wallet")}<div class='h-fieldkit-cards'>$cards</div>${fk_notes(f.id, f.help)}</fieldset>
+    """
+}
+
+/// One multi-select chip for chip_choices.
+pub struct ChipOption {
+    pub value: str = ""
+    pub label: str = ""
+    pub glyph: str = "check"
+    pub checked: bool = false
+}
+
+/// Multi-select extras as chip checkboxes. Checked state is the checkbox
+/// itself; CSS only paints it. Required marks the legend only, since native
+/// checkboxes cannot express "at least one" on their own.
+pub struct ChipField {
+    pub id: str = "extras"
+    pub label: str = "Add to this visit"
+    pub options: Vec<ChipOption> = []
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn chip_choices(f: ChipField) -> str {
+    let chips: str = ""
+    for i in 0..f.options.len() {
+        let o = f.options.get_cloned(i) ?? ChipOption {}
+        let oid = fk_opt_id(f.id, o.value, i)
+        let checked = if o.checked { " checked" } else { "" }
+        let gn = if o.glyph.is_empty() { "check" } else { o.glyph }
+        chips.push("<label class='h-fieldkit-chip'><input type='checkbox' id='$oid' name='${attr(f.id)}' value='${attr(o.value)}'$checked${fk_validation(f.id, f.help)}><span class='h-fieldkit-chip-ic' aria-hidden='true'>${icon(gn, 14)}</span><span>${text(o.label)}</span></label>")
+    }
+    """
+    <fieldset class='h-fieldkit${fk_state(f.help)}'${fk_described(f.id, f.help)}>${fk_legend(f.label, f.help, "")}<div class='h-fieldkit-chips'>$chips</div>${fk_notes(f.id, f.help)}</fieldset>
+    """
+}
+
+/// One weekday toggle for weekday_picker.
+pub struct DayOption {
+    pub value: str = "mon"
+    pub label: str = "Mon"
+    pub checked: bool = false
+}
+
+/// Weekly schedule on a seven-segment rail of checkboxes (multi-select, unlike
+/// the single-choice segmented radios in controls). Empty options render
+/// Mon-Sun with weekdays on.
+pub struct WeekdayField {
+    pub id: str = "schedule-days"
+    pub label: str = "Service days"
+    pub options: Vec<DayOption> = []
+    pub help: FieldHelp = FieldHelp {}
+}
+
+priv fn fk_default_days() -> Vec<DayOption> {
+    [
+        DayOption { value: "mon", label: "Mon", checked: true },
+        DayOption { value: "tue", label: "Tue", checked: true },
+        DayOption { value: "wed", label: "Wed", checked: true },
+        DayOption { value: "thu", label: "Thu", checked: true },
+        DayOption { value: "fri", label: "Fri", checked: true },
+        DayOption { value: "sat", label: "Sat", checked: false },
+        DayOption { value: "sun", label: "Sun", checked: false },
+    ]
+}
+
+pub fn weekday_picker(f: WeekdayField) -> str {
+    let defaults = fk_default_days()
+    let count = if f.options.is_empty() { defaults.len() } else { f.options.len() }
+    let days: str = ""
+    for i in 0..count {
+        let o = if f.options.is_empty() { defaults.get_cloned(i) ?? DayOption {} } else { f.options.get_cloned(i) ?? DayOption {} }
+        let oid = fk_opt_id(f.id, o.value, i)
+        let checked = if o.checked { " checked" } else { "" }
+        days.push("<label class='h-fieldkit-day'><input type='checkbox' id='$oid' name='${attr(f.id)}' value='${attr(o.value)}'$checked${fk_validation(f.id, f.help)}><span>${text(o.label)}</span></label>")
+    }
+    """
+    <fieldset class='h-fieldkit${fk_state(f.help)}'${fk_described(f.id, f.help)}>${fk_legend(f.label, f.help, "calendar")}<div class='h-fieldkit-days'>$days</div>${fk_notes(f.id, f.help)}</fieldset>
+    """
+}
+
+/// Dashed photo capture area around a native file input. The input stays
+/// visible so the browser shows the chosen filename; capture="environment"
+/// opens the rear camera on phones that support it.
+pub struct PhotoField {
+    pub id: str = "site-photos"
+    pub label: str = "Site photos"
+    pub note: str = ""
+    pub accept: str = "image/*"
+    pub capture: str = ""
+    pub multiple: bool = true
+    pub glyph: str = "camera"
+    pub help: FieldHelp = FieldHelp {}
+}
+
+pub fn photo_capture(f: PhotoField) -> str {
+    let multi = if f.multiple { " multiple" } else { "" }
+    let note = if f.note.is_empty() { "" } else { "<span class='h-fieldkit-drop-note'>${text(f.note)}</span>" }
+    let ic = fk_icon(f.glyph, 22, "h-fieldkit-drop-ic")
+    """
+    <div class='h-fieldkit${fk_state(f.help)}'>${fk_label(f.id, f.label, f.help, "")}<div class='h-fieldkit-drop'>$ic$note<input class='h-fieldkit-file' type='file' id='${attr(f.id)}' name='${attr(f.id)}'${fk_opt_attr("accept", f.accept)}${fk_opt_attr("capture", f.capture)}$multi${fk_required(f.help)}${fk_invalid(f.help)}${fk_described(f.id, f.help)}></div>${fk_notes(f.id, f.help)}</div>
+    """
+}

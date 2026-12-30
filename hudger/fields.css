@@ -1,0 +1,531 @@
+/* Hudger fieldkit: composite CRM form fields. Tokens live in base.css; no raw
+   colors here. Every block is scoped under .h-fieldkit so these rules never
+   leak into controls, plan or showroom chrome. Roots are inline-size
+   containers: pairs and grids widen from the field width, not the viewport,
+   so a field stays stacked at 310px and opens up when the column allows. */
+.h-fieldkit {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  container-type: inline-size;
+  font-size: 13px;
+}
+fieldset.h-fieldkit {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.h-fieldkit-label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 0;
+}
+.h-fieldkit-label-ic {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+.h-fieldkit-req {
+  color: var(--red);
+}
+.h-fieldkit-sub {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.h-fieldkit-sub-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.h-fieldkit-opt {
+  font-weight: 500;
+}
+.h-fieldkit-hint,
+.h-fieldkit-error,
+.h-fieldkit-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.h-fieldkit-hint {
+  font-weight: 500;
+  color: var(--muted);
+}
+.h-fieldkit-error {
+  font-weight: 700;
+  color: var(--red);
+}
+.h-fieldkit-success {
+  font-weight: 700;
+  color: var(--green);
+}
+.h-fieldkit-note-ic {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+}
+/* Visually hidden but still the accessible name of its control. */
+.h-fieldkit-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.h-fieldkit-input {
+  font-variant-numeric: tabular-nums;
+}
+/* Inline group: one bordered row owning prefix, icon, input and trailing
+   select or suffix. Focus ring rides :focus-within so it never doubles. */
+.h-fieldkit-group {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--field-edge);
+  border-radius: 9px;
+  overflow: hidden;
+  transition:
+    border-color var(--fast),
+    box-shadow var(--fast);
+}
+.h-fieldkit-group .h-fieldkit-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.h-fieldkit-group .h-fieldkit-input:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+.h-fieldkit.is-error .h-fieldkit-group {
+  border-color: var(--red);
+}
+.h-fieldkit.is-success .h-fieldkit-group {
+  border-color: var(--green);
+}
+.h-fieldkit-group:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 16%, transparent);
+}
+.h-fieldkit.is-error .h-input:not(:focus) {
+  border-color: var(--red);
+}
+.h-fieldkit.is-success .h-input:not(:focus) {
+  border-color: var(--green);
+}
+.h-fieldkit-prefix,
+.h-fieldkit-suffix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  flex: none;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--soft);
+}
+.h-fieldkit-prefix {
+  border-right: 1px solid var(--line);
+}
+.h-fieldkit-suffix {
+  border-left: 1px solid var(--line);
+}
+.h-fieldkit-icon {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0 0 11px;
+  flex: none;
+  color: var(--muted);
+}
+.h-fieldkit-icon + .h-fieldkit-input {
+  padding-left: 7px;
+}
+.h-fieldkit-select {
+  flex: none;
+  min-width: 0;
+  max-width: 48%;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 13.5px var(--font);
+  cursor: pointer;
+}
+.h-fieldkit-select:focus-visible {
+  outline-offset: -3px;
+}
+/* Pairs (time, dates, address halves) stack until the field itself is wide. */
+.h-fieldkit-pair {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.h-fieldkit-phone {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+@container (min-width: 26rem) {
+  .h-fieldkit-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .h-fieldkit-phone {
+    grid-template-columns: minmax(0, 1fr) 8.5rem;
+  }
+}
+/* Color picker: native swatch plus its hex readout. */
+.h-fieldkit-color-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.h-fieldkit-color {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 54px;
+  height: 42px;
+  padding: 3px;
+  border: 1px solid var(--field-edge);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--fast);
+}
+.h-fieldkit-color:hover {
+  border-color: var(--accent);
+}
+.h-fieldkit-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.h-fieldkit-color::-webkit-color-swatch {
+  border: 0;
+  border-radius: 7px;
+}
+.h-fieldkit-color::-moz-color-swatch {
+  border: 0;
+  border-radius: 7px;
+}
+.h-fieldkit-color-out {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+/* Budget radio cards. The radio stays focusable (opacity, never display)
+   and the card paints :checked and :focus-visible from that real state. */
+.h-fieldkit-cards {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  min-width: 0;
+}
+.h-fieldkit-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background var(--fast),
+    box-shadow var(--fast);
+}
+.h-fieldkit-card:hover {
+  border-color: var(--edge);
+}
+.h-fieldkit-card input {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.h-fieldkit-card:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--tint) 55%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.h-fieldkit-card:has(input:focus-visible) {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.h-fieldkit-card-body {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+  padding-left: 27px;
+}
+.h-fieldkit-card-body::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid var(--edge);
+  background: var(--surface);
+  transition:
+    border-color var(--fast),
+    background var(--fast),
+    box-shadow var(--fast);
+}
+.h-fieldkit-card:has(input:checked) .h-fieldkit-card-body::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--surface);
+}
+.h-fieldkit-card-ic {
+  display: inline-flex;
+  color: var(--accent-text);
+  margin-bottom: 2px;
+}
+.h-fieldkit-card-title {
+  font-weight: 750;
+  font-size: 13.5px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.h-fieldkit-card-detail {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+.h-fieldkit-card-note {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+/* Multi-select chips: the checkbox covers the chip so the whole pill is the
+   target; the check glyph reserves its space and fades in when checked. */
+.h-fieldkit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.h-fieldkit-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background var(--fast),
+    color var(--fast);
+}
+.h-fieldkit-chip:hover {
+  border-color: var(--edge);
+}
+.h-fieldkit-chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.h-fieldkit-chip:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent-text);
+}
+.h-fieldkit-chip:has(input:focus-visible) {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.h-fieldkit-chip-ic {
+  display: inline-flex;
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--fast);
+}
+.h-fieldkit-chip:has(input:checked) .h-fieldkit-chip-ic {
+  opacity: 1;
+}
+.h-fieldkit-chip > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Weekday rail: seven equal segments at any width. */
+.h-fieldkit-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  min-width: 0;
+}
+.h-fieldkit-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 5px 2px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background var(--fast),
+    color var(--fast),
+    box-shadow var(--fast);
+}
+.h-fieldkit-day:hover {
+  color: var(--ink);
+}
+.h-fieldkit-day input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.h-fieldkit-day > span {
+  pointer-events: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h-fieldkit-day:has(input:checked) {
+  background: var(--surface);
+  color: var(--accent-text);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.h-fieldkit-day:has(input:focus-visible) {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 1px;
+}
+/* Photo capture: dashed area, visible native input so the chosen filename
+   is the browser's own text. */
+.h-fieldkit-drop {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+  padding: 18px;
+  border: 1.5px dashed var(--field-edge);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--soft) 70%, var(--surface));
+  transition: border-color var(--fast);
+}
+.h-fieldkit-drop:focus-within {
+  border-color: var(--accent);
+}
+.h-fieldkit-drop-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--accent-text);
+  flex: none;
+}
+.h-fieldkit-drop-note {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.h-fieldkit-file {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.h-fieldkit-file::file-selector-button {
+  font: 700 13.5px var(--font);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  min-height: 38px;
+  padding: 8px 14px;
+  margin-right: 12px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.h-fieldkit-file::file-selector-button:hover {
+  background: var(--hover);
+}
+@media (pointer: coarse) {
+  .h-fieldkit-chip,
+  .h-fieldkit-day,
+  .h-fieldkit-card {
+    min-height: 44px;
+  }
+  .h-fieldkit-group .h-fieldkit-input,
+  .h-fieldkit-select {
+    font-size: 16px;
+  }
+  .h-fieldkit-color {
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-fieldkit,
+  .h-fieldkit *,
+  .h-fieldkit *::before,
+  .h-fieldkit *::after {
+    transition-duration: 0.001ms !important;
+  }
+}

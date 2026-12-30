@@ -1,84 +1,84 @@
-.h-metric {
-  padding: 18px 20px 0;
+.h-metric,
+.h-gauge {
+  padding: 18px 20px;
   overflow: hidden;
+  min-width: 0;
+  transition: transform var(--move) var(--ease), border-color var(--fast);
+}
+.h-metric:hover,
+.h-gauge:hover {
+  transform: translateY(-2px);
+  border-color: var(--edge);
+}
+.h-metric {
+  padding-bottom: 0;
+}
+.h-plot-number {
+  display: inline-block;
 }
 .h-metric strong,
+.h-gauge strong,
 .h-ring strong {
-  font: 650 28px var(--display);
-  letter-spacing: -0.025em;
+  font: 650 32px/1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  color: var(--ink);
 }
-.h-metric .h-row {
+.h-metric-heading {
   flex-wrap: wrap;
-  margin-top: 6px;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
 }
 .h-spark {
   color: var(--tone);
+  display: block;
   width: 100%;
-  margin: 12px 0 -5px;
+  margin: 16px 0 0;
   overflow: visible;
 }
+.h-spark polygon {
+  opacity: .45;
+  animation: h-fill 440ms 180ms backwards;
+}
 .h-spark polyline {
-  stroke-dasharray: 360;
+  stroke-dasharray: 1;
   stroke-dashoffset: 0;
   animation: h-line 0.75s var(--ease);
 }
 @keyframes h-line {
   from {
-    stroke-dashoffset: 360;
+    stroke-dashoffset: 1;
   }
 }
-.h-bars {
-  display: flex;
-  gap: clamp(8px, 2vw, 30px);
-  height: 170px;
-  align-items: end;
-  margin-top: 40px;
-  justify-content: space-around;
-}
-.h-bar {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  height: 100%;
-  align-items: end;
-  gap: 8px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
-  flex: 1;
-}
-.h-bar span {
-  position: relative;
-  height: var(--height);
-  background: var(--lilac);
-  border-radius: 6px 6px 0 0;
-  transition: background var(--fast);
-  animation: h-bar 0.45s var(--ease);
-}
-.h-bar:hover span {
-  background: var(--accent);
-}
-.h-bar b {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(100% + 5px);
-  color: var(--ink);
-}
-@keyframes h-bar {
+@keyframes h-fill {
   from {
-    height: 0;
+    opacity: 0;
   }
 }
 .h-ring {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(var(--accent) var(--value), var(--soft) 0);
   width: 154px;
   aspect-ratio: 1;
-  padding: 13px;
+  padding: 18px;
+}
+.h-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(var(--accent-text) var(--value), var(--line) 0);
+  mask-image: repeating-conic-gradient(black 0deg 2.6deg, transparent 2.6deg 4deg);
+  animation: h-dial .56s var(--ease);
 }
 .h-ring div {
+  position: relative;
   width: 100%;
   height: 100%;
   border-radius: 50%;
