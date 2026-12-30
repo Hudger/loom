@@ -63,7 +63,7 @@ export function initFinder(nav) {
       )
     }
     const actions = [
-      { title: 'Open saved components', aliases: ['saved', 'bookmarks', 'favorites'], icon: icon(bookmark), run: openSaved },
+      { title: 'Open saved components', aliases: ['saved', 'bookmarks', 'favorites', 'starter sets', 'assemble', 'download blood'], icon: icon(bookmark), run: openSaved },
       { title: dark ? 'Switch to light mode' : 'Switch to dark mode', text: 'theme color appearance', icon: icon(theme.querySelector(dark ? '.night-brand' : '.day-brand')), run: () => theme.click() },
     ].map((a) => ({ ...a, group: 'Actions' }))
     if (!query) {

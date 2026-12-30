@@ -1,5 +1,5 @@
 import { copy, toast } from './ui.js'
-import { componentRoute, composition, matches, normalize, searchRank } from './component-index.js'
+import { componentRoute, composition, matches, moveSaved, normalize, savedRoute, searchRank, starterModule, starterSets } from './component-index.js'
 
 const $ = (selector) => document.querySelector(selector)
 const families = {
@@ -46,6 +46,8 @@ let category = 'All'
 let visible = []
 let layout = 'grid'
 let returnCard
+let assemblyPanel = ''
+let lastAddition = []
 
 function describe(spec, nav) {
   const page = spec.closest('[data-page]')
@@ -233,6 +235,118 @@ function found(record, query) {
   return matches(record.text, query)
 }
 
+function persistShelf(added = []) {
+  lastAddition = added
+  try {
+    localStorage.setItem(key, JSON.stringify([...saved]))
+  } catch {
+    toast('Bookmarks are only available in this tab.')
+  }
+}
+
+function assembledSource() {
+  return composition(visible.map((r) => r.code), $('#assembly-gap').value)
+}
+
+function updateSource() {
+  const source = assembledSource()
+  $('.assembly-output code').textContent = source
+  $('.assembly-output a[download]').href = `data:text/plain;charset=utf-8,${encodeURIComponent(starterModule(source))}`
+  $('.assembly-output [data-needs]').textContent = visible.some((r) => r.code.startsWith('apps.'))
+    ? 'Requires hudger and apps with the Blood Web runtime.'
+    : 'Requires hudger. Run the asset pass for icons and styles.'
+}
+
+function renderShelf(query) {
+  const panel = $('#catalog-assembly')
+  panel.hidden = category !== 'Saved' || (!visible.length && !!query)
+  if (panel.hidden) return
+  const empty = !saved.size
+  const starters = empty || assemblyPanel === 'starters'
+  const arrange = !empty && assemblyPanel === 'arrange'
+  $('.assembly-head h2').textContent = empty ? 'Start with a set' : 'Saved components'
+  const undo = lastAddition.length && !query
+  $('.assembly-head [data-action=undo-set]').hidden = !undo
+  const hint = $('#assembly-hint')
+  if (undo) hint.textContent = `Added ${lastAddition.length} ${lastAddition.length === 1 ? 'component' : 'components'}.`
+  else if (empty) hint.textContent = 'Pick a starting point, or bookmark individual examples as you browse.'
+  else if (query) hint.textContent = `Using ${visible.length} of ${saved.size} saved components. Only matches are included.`
+  else hint.textContent = 'Saved on this device. Add a set without replacing your bookmarks.'
+  $('.assembly-actions').hidden = empty
+  $('#starter-choices').hidden = !starters
+  $('#assembly-source').hidden = !arrange
+  for (const action of ['starters', 'arrange']) {
+    $(`.assembly-actions [data-action=${action}]`).setAttribute('aria-expanded', String(assemblyPanel === action))
+  }
+  if (starters) {
+    for (const button of panel.querySelectorAll('[data-starter]')) {
+      const count = starterSets[button.dataset.starter].filter((id) => !saved.has(id)).length
+      button.disabled = !count
+      button.querySelector('.starter-add span').textContent = count ? `Add ${count}` : 'Added'
+    }
+  }
+  if (!arrange) {
+    $('#assembly-order').replaceChildren()
+    $('.assembly-output code').textContent = ''
+    $('.assembly-output a[download]').removeAttribute('href')
+    return
+  }
+  $('#assembly-order').replaceChildren(...visible.map((r, i) => {
+    const row = $('#assembly-item').content.firstElementChild.cloneNode(true)
+    row.dataset.item = r.route
+    row.querySelector('strong').textContent = r.title
+    for (const b of row.querySelectorAll('button')) {
+      const up = b.dataset.action === 'move-up'
+      b.setAttribute('aria-label', `Move ${r.title} ${up ? 'up' : 'down'}`)
+      b.disabled = up ? i === 0 : i === visible.length - 1
+    }
+    return row
+  }))
+  updateSource()
+}
+
+function addSet(button) {
+  const ids = starterSets[button.dataset.starter].filter((id) => !saved.has(id))
+  if (!ids.length) return
+  for (const id of ids) {
+    saved.add(id)
+    mark(records.get(id))
+  }
+  persistShelf(ids)
+  $('#catalog-query').value = ''
+  assemblyPanel = 'arrange'
+  filter()
+  $('.assembly-actions [data-action=arrange]').focus({ preventScroll: true })
+}
+
+function undoSet() {
+  if (!lastAddition.length) return
+  for (const id of lastAddition) {
+    saved.delete(id)
+    mark(records.get(id))
+  }
+  persistShelf()
+  filter()
+  $('#catalog-saved').focus()
+}
+
+function changeOrder(button) {
+  const route = button.closest('[data-item]').dataset.item
+  const offset = button.dataset.action === 'move-up' ? -1 : 1
+  const order = [...saved]
+  const next = moveSaved(order, visible.map((r) => r.route), route, offset)
+  if (next === order) return
+  saved = new Set(next)
+  persistShelf()
+  filter()
+  const index = visible.indexOf(records.get(route))
+  const row = $('#assembly-order').children[index]
+  const target = row.querySelector(`[data-action=${button.dataset.action}]`)
+  const nextFocus = target.disabled ? row.querySelector('button:enabled') : target
+  nextFocus.focus()
+  $('.catalog-result').textContent = `${records.get(route).title} moved to ${index + 1} of ${visible.length}`
+}
+
 function filter() {
   const query = $('#catalog-query').value.trim()
   const shelf = category === 'Saved'
@@ -248,21 +362,34 @@ function filter() {
   $('.catalog-gallery').classList.toggle('featured', featured)
   $('.catalog-gallery').replaceChildren(...visible.map((r) => r.card))
   makePreviews()
-  $('#catalog-assembly').hidden = !shelf || !visible.length
+  renderShelf(query)
   const count = visible.length
   const groups = new Set(visible.map((item) => item.group)).size
   const feedback = `${count} ${count === 1 ? 'example' : 'examples'} in ${groups} ${groups === 1 ? 'collection' : 'collections'}`
-  $('#catalog-lead').textContent = feedback
+  $('#catalog-lead').textContent = shelf && !saved.size && !query
+    ? 'Save examples here to build a Blood module.'
+    : feedback
   $('.catalog-result').textContent = feedback
   const empty = $('.catalog-empty')
-  empty.hidden = !!visible.length
+  empty.hidden = !!visible.length || (shelf && !saved.size && !query)
   if (!visible.length) {
-    const first = shelf && !saved.size
-    empty.querySelector('h2').textContent = first ? 'No saved components yet' : 'No matching components'
-    empty.querySelector('p').textContent = first
-      ? 'Use the bookmark on a component to keep its Blood snippet here.'
+    empty.querySelector('h2').textContent = shelf ? 'No saved matches' : 'No matching components'
+    empty.querySelector('p').textContent = shelf
+      ? 'Clear your search to see saved components and starter sets.'
       : 'Try a shorter name or a different category.'
+    empty.querySelector('button').textContent = shelf ? 'Clear search' : 'Show all components'
   }
+}
+
+// Saved has a stable destination. Keep local filters out of browser history,
+// including search terms and any information about the selected examples.
+function chooseCategory(value) {
+  if ((value === 'Saved') !== (category === 'Saved')) {
+    history.replaceState(history.state, '', value === 'Saved' ? savedRoute : '#components')
+    $('#catalog-query').value = ''
+  }
+  category = value
+  filter()
 }
 
 function setLayout(value) {
@@ -287,15 +414,29 @@ function handleClick(e) {
     try { localStorage.setItem('hudger.catalog.layout', layout) } catch {}
     return
   }
-  if (b.dataset.filter || action === 'clear-filter') {
-    category = b.dataset.filter === 'Saved' && category === 'Saved' ? 'All' : b.dataset.filter || 'All'
-    if (action === 'clear-filter') $('#catalog-query').value = ''
-    filter()
-    if (action === 'clear-filter') $('#catalog-query').focus()
+  if (action === 'clear-filter') {
+    $('#catalog-query').value = ''
+    chooseCategory(category === 'Saved' ? 'Saved' : 'All')
+    $('#catalog-query').focus()
+    return
+  }
+  if (b.dataset.filter && b.closest('.catalog-bar')) {
+    chooseCategory(b.dataset.filter === 'Saved' && category === 'Saved' ? 'All' : b.dataset.filter)
+    return
+  }
+  if (b.dataset.starter) return addSet(b)
+  if (action === 'undo-set') return undoSet()
+  if (action === 'move-up' || action === 'move-down') {
+    if (b.closest('#assembly-order')) changeOrder(b)
+    return
+  }
+  if (action === 'starters' || action === 'arrange') {
+    assemblyPanel = assemblyPanel === action ? '' : action
+    renderShelf($('#catalog-query').value.trim())
     return
   }
   if (action === 'copy-selection') {
-    copy(composition(visible.map((r) => r.code)))
+    copy(assembledSource())
     return
   }
   const record = records.get(b.closest('[data-route]')?.dataset.route)
@@ -306,11 +447,7 @@ function handleClick(e) {
   if (action === 'save-spec') {
     if (saved.has(route)) saved.delete(route)
     else saved.add(route)
-    try {
-      localStorage.setItem(key, JSON.stringify([...saved]))
-    } catch {
-      toast('Bookmarks are only available in this tab.')
-    }
+    persistShelf()
     mark(record)
     if (category === 'Saved') {
       const inList = b.closest('.catalog-card')
@@ -348,12 +485,10 @@ export function initCatalog(nav) {
     $('#catalog-filters').append(button)
     $('#catalog-select').add(new Option(label, label))
   }
-  $('#catalog-select').onchange = (e) => {
-    category = e.target.value
-    filter()
-  }
+  $('#catalog-select').onchange = (e) => chooseCategory(e.target.value)
   $('#catalog-select').add(new Option('Saved', 'Saved'))
   $('#catalog-saved').dataset.filter = 'Saved'
+  $('#assembly-gap').onchange = updateSource
   $('#catalog-query').addEventListener('input', filter)
   $('#catalog-query').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing && visible.length) location.hash = visible[0].route
@@ -387,11 +522,10 @@ export function componentInfo(route) {
 
 export function openSaved() {
   returnCard = undefined
-  category = 'Saved'
   $('#catalog-query').value = ''
-  filter()
-  if (location.hash !== '#components') location.hash = '#components'
+  if (location.hash !== savedRoute) location.hash = savedRoute
   else {
+    filter()
     window.scrollTo(0, 0)
     $('#catalog-saved').focus()
   }
@@ -410,6 +544,11 @@ export function restoreCatalog() {
 }
 
 export function showComponent() {
+  if (!$('#catalog').hidden && (location.hash === savedRoute) !== (category === 'Saved')) {
+    category = location.hash === savedRoute ? 'Saved' : 'All'
+    $('#catalog-query').value = ''
+    filter()
+  }
   makePreviews()
   const current = records.get(location.hash)
   const path = $('.component-path')
@@ -424,6 +563,9 @@ export function showComponent() {
   const all = [...records.values()].filter((r) => r.group === current.group)
   const index = all.indexOf(current)
   const back = path.querySelector('[data-collection]')
+  const gallery = path.querySelector('[data-gallery]')
+  gallery.href = category === 'Saved' ? savedRoute : '#components'
+  gallery.textContent = category === 'Saved' ? 'Saved' : 'Components'
   back.textContent = current.label
   back.href = `#${current.group}`
   for (const [selector, offset] of [

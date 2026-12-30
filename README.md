@@ -26,9 +26,9 @@ Use the first for application code, the second for runtime documents and the thi
 
 ### Assemble components quickly
 
-1. Bookmark examples in the order you need them. Try a [split intro](http://localhost:4418/#promo/split-intro), a [price table](http://localhost:4418/#promo/tier-pricing), then [FAQ](http://localhost:4418/#promo/faq-group).
-2. Open **Saved** and choose **Copy Blood**. This copies the visible selection as one `components()` function. The kit remembers routes, not customer data. Search within Saved to copy just part of your selection.
-3. Paste it into a Blood namespace with a `hudger` dependency. Calls to `apps.` also need the [Blood Web setup](BLOOD-WEB.md#reuse-a-component). Give your fields unique IDs and swap in your own images, text and destinations. Use [stack, split, bento and other layout functions](http://localhost:4418/#layout) around your rendered parts. Finish with the asset pass below.
+1. Open [Saved components](http://localhost:4418/#components/saved). Choose **Service page** or **New job form** for plain Blood, **Crew dispatch** or **Office desk** for Blood Web. A starter set adds only missing examples. You can also bookmark individual examples from the catalog.
+2. In **Order & code**, use the arrows to rearrange calls. A spacing choice wraps them in `hudger.stack`; **No wrapper** returns their combined markup. Search within Saved to work with a subset. Moving one match past another leaves hidden bookmarks in place. Only the ordered routes are saved on this device.
+3. **Copy Blood** copies the visible calls as one `components()` function. **Download .blood** adds a `namespace starter` header; change it to your package namespace. Include a `hudger` dependency and, for calls to `apps.`, the [Blood Web setup](BLOOD-WEB.md#reuse-a-component). Give fields unique IDs and swap in your own images, text and destinations. Finish with the [asset pass](#reuse-the-library).
 
 Plain snippets don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
 

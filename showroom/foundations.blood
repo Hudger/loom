@@ -252,7 +252,7 @@ priv fn motion() -> str {
 priv fn start() -> str {
     """
     <h2>Build from saved pieces</h2>
-    <p>Open <a href="#components">Components</a> and bookmark the pieces you want. In <strong>Saved</strong>, choose <strong>Copy Blood</strong> for one function in bookmark order. The <a href="#layout">layout helpers</a> wrap rendered components in rows, grids and responsive columns.</p>
+    <p>Open <a href="#components/saved">Saved components</a>. Start with a set or bookmark individual pieces. In <strong>Order &amp; code</strong>, arrange the calls, choose spacing and download a Blood module. Rename its namespace to match your package. <strong>Copy Blood</strong> copies just the function. For more layouts, try <a href="#layout">rows, grids and responsive columns</a>.</p>
     <h2>Run the showroom</h2>
     <p>Install Blood 0.0.26, Clang 16+, wasm-ld, Bun and Caddy. From the repository root:</p>
     ${code_block("bun install --frozen-lockfile\nblood pkg fetch\nbun run verify\nbun run preview")}

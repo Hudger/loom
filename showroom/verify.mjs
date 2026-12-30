@@ -3,7 +3,7 @@ import { $ } from 'bun'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { takeoff } from '../hudger/masonry.js'
-import { componentRoute, composition, matches, normalize, searchRank } from './component-index.js'
+import { componentRoute, composition, matches, moveSaved, normalize, savedRoute, searchRank, starterModule, starterSets } from './component-index.js'
 
 const pages = (await Bun.file('out/sites.txt').text()).trim().split('\n')
 assert.equal(new Set(pages).size, pages.length, 'duplicate Studio slug')
@@ -28,7 +28,7 @@ const element = (callback) => ({ element: callback })
 for (const slug of ['index', ...pages]) {
   const ids = new Set()
   const refs = new Set()
-  const routes = new Set(['overview'])
+  const routes = new Set(['overview', savedRoute.slice(1)])
   const navigation = new Set()
   let group
   const links = []
@@ -272,6 +272,19 @@ assert.ok(searchRank(metric, 'hudger.metric()') < searchRank(nested, 'hudger.met
 assert.equal(searchRank(metric, 'no such chart'), Infinity)
 const saved = { title: 'Open saved components', aliases: ['saved'] }
 assert.ok(searchRank(saved, 'saved') < searchRank({ title: 'Remove from saved' }, 'saved'))
+const order = ['address', 'phone', 'dates', 'notes']
+assert.deepEqual(moveSaved(order, ['address', 'dates'], 'dates', -1), ['dates', 'phone', 'address', 'notes'])
+assert.deepEqual(moveSaved(order, order, 'phone', 1), ['address', 'dates', 'phone', 'notes'])
+assert.equal(moveSaved(order, order, 'address', -1), order)
+assert.equal(moveSaved(order, order, 'missing', 1), order)
+assert.equal(composition(['hudger.icon("leaf")'], 'invalid'), composition(['hudger.icon("leaf")']))
+const starterCalls = Object.entries(starterSets).map(([id, list]) => {
+  assert.equal(new Set(list).size, list.length, `duplicate bookmark in ${id}`)
+  return list.map(route => {
+    assert.ok(routes.has(route), `missing ${id} example ${route}`)
+    return examples[components.findIndex(item => item.route === route)]
+  })
+})
 await Bun.write('out/components.json', JSON.stringify(components, null, 2))
 const plainCalls = examples.filter((expr) => expr.startsWith('hudger.'))
 const webCalls = examples.filter((expr) => expr.startsWith('apps.'))
@@ -303,6 +316,24 @@ await Bun.write(
 await $`blood pkg lock --offline`.cwd(dir)
 assert.ok(!(await Bun.file(`${dir}/package.lock`).text()).includes('blood-web'), 'core linked the framework')
 const checks = plainCalls.map((expr) => `    assert !${expr}.is_empty()`).join('\n')
+async function checkSets(web) {
+  for (const [i, calls] of starterCalls.entries()) {
+    if (calls.some(call => call.startsWith('apps.')) !== web) continue
+    const gap = ['Snug', 'Regular', 'Roomy', 'Wide'][i % 4]
+    const source = starterModule(composition(calls, gap))
+    assert.ok(source.startsWith('namespace starter\n'))
+    const parts = calls.map(call => `    assert html.contains(${call})`).join('\n')
+    await Bun.write(`${dir}/consumer/main.blood`, `${source.replace('namespace starter', 'namespace consumer')}
+pub fn main() {
+    let html = components()
+    assert html.contains("h-lay-gap-${gap.toLowerCase()}")
+${parts}
+}
+`)
+    await $`blood run consumer.main`.cwd(dir)
+  }
+}
+await checkSets(false)
 await Bun.write(
   `${dir}/consumer/main.blood`,
   `namespace consumer
@@ -332,6 +363,9 @@ await Bun.write(
   'Package { name: "consumer", deps: [Dep { name: "hudger" }, Dep { name: "apps" }] }\n',
 )
 const webChecks = webCalls.map((expr) => `    assert ${expr}.contains("data-bw-island=")`).join('\n')
+await $`blood pkg lock --offline`.cwd(dir)
+await checkSets(true)
+console.log(`Compiled and rendered ${starterCalls.length} starter sets with all their calls and spacing.`)
 await Bun.write(
   `${dir}/consumer/main.blood`,
   `namespace consumer
@@ -345,7 +379,6 @@ ${webChecks}
 }
 `,
 )
-await $`blood pkg lock --offline`.cwd(dir)
 await $`blood run consumer.main`.cwd(dir)
 console.log(
   `Compiled and rendered ${webCalls.length} Web examples and the mixed ${examples.length}-component selection.`,

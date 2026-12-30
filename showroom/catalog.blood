@@ -1,5 +1,68 @@
 namespace showroom
 
+priv fn starter_card(id: str, name: str, description: str, art: hudger.Clay) -> str {
+    """
+    <button class="starter-card" type="button" data-starter="$id">
+        ${hudger.clay(art, "")}
+        <span><strong>$name</strong><small>$description</small></span>
+        <span class="starter-add">${hudger.icon("plus", 16)}<span></span></span>
+    </button>
+    """
+}
+
+priv fn assembly_panel() -> str {
+    """
+    <section id="catalog-assembly" hidden aria-label="Saved components">
+        <div class="assembly-head">
+            <div>
+                <h2>Saved components</h2>
+                <p class="h-muted"><span id="assembly-hint" role="status"></span> <button type="button" data-action="undo-set" hidden>Undo</button></p>
+            </div>
+            <div class="assembly-actions">
+                <button type="button" class="h-btn h-outline" data-action="starters" aria-controls="starter-choices" aria-expanded="false">Starter sets</button>
+                <button type="button" class="h-btn h-outline" data-action="arrange" aria-controls="assembly-source" aria-expanded="false">${hudger.icon("rows-3", 16)}Order &amp; code</button>
+                ${hudger.button("Copy Blood", "copy-selection", hudger.Button { glyph: "copy" })}
+            </div>
+        </div>
+        <div id="starter-choices" hidden>
+            ${starter_card("service", "Service page", "Intro, trust, services, plans, FAQ and contact", .Garden)}
+            ${starter_card("intake", "New job form", "Address, phone, dates, arrival window and extras", .Map)}
+            ${starter_card("crew", "Crew dispatch", "Visit planner, day sheet and dispatch inbox", .Truck)}
+            ${starter_card("office", "Office desk", "Operations dashboard, pipeline and invoices", .Coins)}
+        </div>
+        <div id="assembly-source" hidden>
+            <div class="assembly-sequence">
+                <label class="assembly-spacing">Spacing
+                    <select class="h-input" id="assembly-gap">
+                        <option value="">No wrapper</option>
+                        <option value="Snug">Snug</option>
+                        <option value="Regular">Regular</option>
+                        <option value="Roomy">Roomy</option>
+                        <option value="Wide">Wide</option>
+                    </select>
+                </label>
+                <ol id="assembly-order" aria-label="Component order"></ol>
+                <template id="assembly-item">
+                    <li>
+                        <strong></strong>
+                        ${hudger.icon_button("Move up", "arrow-up", "move-up")}
+                        ${hudger.icon_button("Move down", "arrow-down", "move-down")}
+                    </li>
+                </template>
+            </div>
+            <div class="assembly-output">
+                <div>
+                    <strong>components()</strong>
+                    <a class="h-btn h-ghost h-sm" download="starter.blood">${hudger.icon("download", 16)}Download .blood</a>
+                </div>
+                <pre tabindex="0" aria-label="Blood source"><code></code></pre>
+                <p class="h-muted"><span data-needs></span> <a href="#start">Setup instructions</a></p>
+            </div>
+        </div>
+    </section>
+    """
+}
+
 priv fn component_index() -> str {
     """
     <article data-page="components" id="catalog" hidden>
@@ -22,13 +85,7 @@ priv fn component_index() -> str {
               <button type="button" data-layout="list" title="List view" aria-label="List view" aria-pressed="false">${hudger.icon("list", 18)}</button>
             </div>
         </div>
-        <div id="catalog-assembly" hidden>
-            <div class="spread">
-                <h2>Saved on this device</h2>
-                ${hudger.button("Copy Blood", "copy-selection", hudger.Button { kind: .Outline, small: true, glyph: "copy" })}
-            </div>
-            <p class="h-muted">Copy in saved order. Calls starting with <code>apps.</code> need the Blood Web modules from this kit.</p>
-        </div>
+        ${assembly_panel()}
         <p role="status" class="catalog-result"></p>
         <div class="catalog-gallery" data-layout="grid"></div>
         <div class="catalog-empty" hidden>
@@ -53,7 +110,7 @@ priv fn component_index() -> str {
 priv fn component_path() -> str {
     """
     <nav class="component-path spread" aria-label="Component navigation" hidden>
-        <div class="h-row"><a href="#components">Components</a>${hudger.icon("chevron-right", 15)}<a data-collection></a></div>
+        <div class="h-row"><a data-gallery href="#components">Components</a>${hudger.icon("chevron-right", 15)}<a data-collection></a></div>
         <div class="h-row"><a class="h-btn h-square h-ghost" data-prev aria-label="Previous component">${hudger.icon("chevron-left")}</a>
         <a class="h-btn h-square h-ghost" data-next aria-label="Next component">${hudger.icon("chevron-right")}</a></div>
     </nav>
