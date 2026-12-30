@@ -32,3 +32,4 @@ for name in dispatch customers estimates landing; do
   cp "showroom/$name.blood" "dist/assets/$name.blood"
 done
 bun build showroom/picker.js --target browser --minify --outfile dist/assets/picker.js
+bun showroom/revisions.mjs

@@ -3,7 +3,7 @@ import { initCare } from './care.js'
 const root = document.querySelector('.h-care')
 root.inert = true
 try {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch('assets/hudger.wasm'), {})
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(import.meta.resolve('./hudger.wasm')), {})
   instance.exports.__wasm_call_ctors?.()
   initCare(root, instance.exports)
 } catch (error) {

@@ -69,6 +69,8 @@ bun run preview
 
 Open [localhost:4418](http://localhost:4418/). The preview binds to `0.0.0.0:4418` and serves only `dist/`. For a local-only server, use `caddy file-server --listen 127.0.0.1:4418 --root dist` instead. Rebuild and refresh after edits. Serve `.wasm` as `application/wasm`, not via `file://`.
 
+Showroom pages use content hashes in asset URLs and an import map for nested modules. Keep query strings in cache keys. After a rebuild, reload the document rather than just changing the `#` route. When hosting elsewhere, serve HTML with `Cache-Control: no-cache` so browsers revalidate it.
+
 ### Try these routes
 
 - [Dispatch](http://localhost:4418/#dispatch): select a job to edit crew, time or duration. Drag a tag on desktop or edit it using the same form on mobile. The board rejects overlapping visits and offers undo. Times are half-hour slots from 8 AM to 6 PM.
