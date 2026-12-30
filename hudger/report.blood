@@ -1,0 +1,149 @@
+namespace hudger
+
+// Units and samples stay independent of the browser. A previous point is the
+// comparable day in the previous window, not the value one day earlier.
+@derive(Copy, Eq, Show)
+pub enum ReadingUnit { Count, Dollars, Hours }
+
+pub struct Reading {
+    pub label: str
+    pub value: u32
+    pub previous: u32 = 0
+    pub previous_label: str = ""
+}
+
+pub struct Trend {
+    pub title: str
+    pub unit: ReadingUnit
+    pub readings: Vec<Reading>
+    pub compare: bool = true
+}
+
+pub fn reading_label(n: u64, unit: ReadingUnit) -> str {
+    match unit {
+        .Count => grouped(n),
+        .Dollars => whole_price(n),
+        .Hours => "${grouped(n)} h",
+    }
+}
+
+/// Show one decimal place when needed. Don't invent growth from a zero baseline.
+pub fn relative_change(value: u32, previous: u32) -> str {
+    if value == previous { return "0%" }
+    if previous == 0 { return "New" }
+    let sign = if value > previous { "+" } else { "−" }
+    let diff = if value > previous { value - previous } else { previous - value }
+    let base = previous.to_u64()
+    let tenths = (diff.to_u64() * 1000 + base / 2) / base
+    if tenths == 0 { return "${sign}<0.1%" }
+    let tail = if tenths % 10 == 0 { "" } else { ".${tenths % 10}" }
+    "${sign}${tenths / 10}${tail}%"
+}
+
+/// Four equal, whole-number intervals with enough room for both series.
+/// u64 headroom keeps the next grid line valid even at u32.MAX.
+pub fn trend_limit(t: Trend) -> u64 {
+    let peak: u64 = 0
+    for reading in t.readings {
+        peak = std.num.max(peak, reading.value.to_u64())
+        if t.compare { peak = std.num.max(peak, reading.previous.to_u64()) }
+    }
+    let unit: u64 = 1
+    while unit * 40 < peak { unit *= 10 }
+    for step in [4u64, 8, 12, 16, 20, 24, 32, 40] {
+        if unit * step >= peak { return unit * step }
+    }
+    unit * 40
+}
+
+priv fn plot_x(i: u64, count: u64) -> u64 {
+    (2 * i + 1) * 5000 / count
+}
+
+/// A single decorative SVG with number-only geometry. Pair it with an exact
+/// text alternative (see comparison_chart) or with the selectable Web readings.
+pub fn comparison_ink(t: Trend) -> str {
+    let count = t.readings.len()
+    if count < 2 { return "" }
+    let high = trend_limit(t)
+    let points = ""
+    let previous = ""
+    for i in 0..count {
+        let x = plot_x(i, count)
+        let y = 10000u64 - t.readings[i].value.to_u64() * 10000 / high
+        points.push("$x,$y ")
+        if t.compare {
+            let py = 10000u64 - t.readings[i].previous.to_u64() * 10000 / high
+            previous.push("$x,$py ")
+        }
+    }
+    let first = plot_x(0, count)
+    let last = plot_x(count - 1, count)
+    let prior = if t.compare {
+        "<polyline class='h-trace-prior' vector-effect='non-scaling-stroke' points='$previous'/>"
+    } else { "" }
+    """
+    <svg class="h-comparison-ink" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="h-ink-dither" points="$first,10000 $points $last,10000"/>
+        $prior
+        <polyline class="h-trace-current" vector-effect="non-scaling-stroke" points="$points"/>
+    </svg>
+    """
+}
+
+priv fn axis_value(n: u64, unit: ReadingUnit) -> str {
+    if n < 10000 { return reading_label(n, unit) }
+    // Only abbreviate exact grid intervals; the table always keeps full values.
+    let divisor = if n % 1000000 == 0 { 1000000u64 } else { 1000u64 }
+    let prefix = if unit == .Dollars { "$" } else { "" }
+    let suffix = if divisor == 1000 { "k" } else { "M" }
+    let hours = if unit == .Hours { " h" } else { "" }
+    "$prefix${n / divisor}$suffix$hours"
+}
+
+pub fn comparison_axis(t: Trend) -> str {
+    let high = trend_limit(t)
+    let axis = ""
+    for i in 0..5 {
+        let value = axis_value((4 - i) * high / 4, t.unit)
+        axis.push("<span><b>${text(value)}</b></span>")
+    }
+    "<div class='h-comparison-axis' aria-hidden='true'>$axis</div>"
+}
+
+pub fn comparison_chart(t: Trend) -> str {
+    let n = t.readings.len()
+    if n < 2 { return ins_empty(t.title, "Add at least two readings to compare.") }
+    let dates = ""
+    let rows = ""
+    for i in 0..n {
+        let label = text(t.readings[i].label)
+        if i == 0 || i == n - 1 || i == n / 2 {
+            dates.push("<span>$label</span>")
+        }
+        let current = reading_label(t.readings[i].value.to_u64(), t.unit)
+        let prev = if t.compare {
+            let date = text(t.readings[i].previous_label)
+            let price = reading_label(t.readings[i].previous.to_u64(), t.unit)
+            "<td>$date</td><td>$price</td>"
+        } else { "" }
+        rows.push("<tr><th scope='row'>$label</th><td>$current</td>$prev</tr>")
+    }
+    let prior = if t.compare { "<th scope='col'>Previous date</th><th scope='col'>Previous</th>" } else { "" }
+    let key = if t.compare { "<span class='h-previous-key'>Previous</span>" } else { "" }
+    """
+    <figure class="h-comparison">
+        <figcaption class="h-comparison-heading"><strong>${text(t.title)}</strong>
+            <span class="h-comparison-key"><span>Current</span>$key</span>
+        </figcaption>
+        <div class="h-comparison-chart">
+            ${comparison_axis(t)}
+            <div class="h-comparison-canvas">${comparison_ink(t)}</div>
+        </div>
+        <div class="h-comparison-labels" aria-hidden="true">$dates</div>
+        <details class="h-readings"><summary>View values</summary>
+            <table class="h-table"><thead><tr><th scope="col">Date</th><th scope="col">Current</th>$prior</tr></thead><tbody>$rows</tbody></table>
+        </details>
+    </figure>
+    """
+}

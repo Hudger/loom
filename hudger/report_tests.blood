@@ -1,0 +1,44 @@
+namespace hudger
+
+test "period changes describe zero, negative and large baselines" {
+    assert relative_change(8, 0) == "New"
+    assert relative_change(0, 0) == "0%"
+    assert relative_change(1, 3) == "−66.7%"
+    assert relative_change(4294967295, 1) == "+429496729400%"
+    assert relative_change(110, 100) == "+10%"
+    assert relative_change(4000, 4001) == "−<0.1%"
+}
+
+test "comparison uses one axis, drops previous data on request and escapes all labels" {
+    let t = Trend { title: "<cash>", unit: .Dollars, readings: [
+        Reading { label: "<1>", value: 0, previous: 800, previous_label: "<prior>" },
+        Reading { label: "2", value: 400, previous: 0, previous_label: "Sunday" },
+    ] }
+    let html = comparison_chart(t)
+    assert trend_limit(t) == 800
+    assert html.contains("2500,0 7500,10000 ")
+    assert html.contains("2500,10000 7500,5000 ")
+    assert html.contains("&lt;cash&gt;")
+    assert html.contains("&lt;1&gt;")
+    assert html.contains("&lt;prior&gt;")
+    assert html.contains("$$800")
+    t.compare = false
+    assert trend_limit(t) == 400
+    let single = comparison_chart(t)
+    assert single.contains("2500,10000 7500,0 ")
+    assert !single.contains("h-trace-prior")
+    assert !single.contains("Sunday")
+}
+
+test "empty and all-zero trends do not fabricate readings or divide by zero" {
+    let t = Trend { title: "Time", unit: .Hours, readings: [] }
+    assert comparison_chart(t).contains("No data yet")
+    t.readings.push(Reading { label: "A", value: 0 })
+    assert comparison_ink(t).is_empty()
+    t.readings.push(Reading { label: "B", value: 0 })
+    assert trend_limit(t) == 4
+    assert comparison_chart(t).contains("2500,10000 7500,10000 ")
+    t.readings[1].value = 4294967295u32
+    assert trend_limit(t) >= 4294967295u64
+    assert comparison_chart(t).contains("4,294,967,295 h")
+}

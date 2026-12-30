@@ -23,6 +23,7 @@ priv fn rail() -> str {
             ${link("integrations", "Blood Web", "code")}
             <details open>
             <summary>Workflows ${hudger.icon("chevron-down", 14)}</summary>
+            ${link("reports", "Dashboards", "chart-column-big")}
             ${link("generative", "Generative UI", "braces")}
             ${link("crm", "CRM widgets", "kanban")}
             ${link("web-controls", "Web controls", "blocks")}
@@ -158,6 +159,7 @@ priv fn page(slug: str, title: str, desc: str, body: str) -> str {
 priv fn catalog() -> str {
     """
     ${component_index()}
+    ${page("reports", "Dashboards", "Explore a month of work, then copy individual controls and charts for your own reports.", report_examples())}
     ${page("generative", "Hudger Canvas", "Edit an agent’s JSON to render working Hudger components in Blood.", canvas_examples())}
     ${page("clay", "Clay workshop", "Choose an illustration or prepare a new one with OpenCode.", clay_lab())}
     ${page("illustrations", "Illustrations", "Give a single message room to stand out. Download the artwork or design your own in the <a href='#clay'>clay workshop</a>.", illustration_examples())}
