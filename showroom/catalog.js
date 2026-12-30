@@ -8,7 +8,7 @@ const families = {
   Forms: ['forms', 'fields'],
   Data: ['data', 'charts', 'insights'],
   'Site blocks': ['promo', 'layout', 'media', 'illustrations'],
-  'Field work': ['garden', 'masonry', 'snow'],
+  'Field work': ['scheduling', 'garden', 'masonry', 'snow'],
 }
 const connected = new Set(['garden', 'masonry', 'snow'])
 const workflowAliases = {
@@ -16,6 +16,7 @@ const workflowAliases = {
   '#crm/dispatch-inbox': ['inbox', 'messages'],
   '#crm/crew-day-sheet': ['day sheet', 'daysheet'],
   '#reports/operations-dashboard': ['dashboard', 'reports', 'analytics'],
+  '#scheduling/visit-planner': ['schedule', 'planner', 'booking', 'appointments'],
 }
 const featured = [
   'reports/operations-dashboard',
@@ -23,6 +24,7 @@ const featured = [
   'buttons/button-variants',
   'charts/metrics-sparklines',
   'illustrations/weather-notice',
+  'scheduling/crew-availability',
   'web-controls/opportunity-card',
   'reports/service-breakdown',
   'promo/split-intro',
@@ -180,7 +182,7 @@ function makePreviews() {
       }
     }
     const compact = /\/(metrics-sparklines|specimen-card|opportunity-card|button-variants)$/.test(route)
-    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports'].includes(group)
+    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports', 'scheduling'].includes(group)
       && route !== '#reports/service-breakdown'
     frame.style.setProperty('--width', (compact ? 305 : wide ? 600 : 420) + 'px')
     frame.append(sample)

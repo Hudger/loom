@@ -6,7 +6,7 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 [**Try the Hudger CRM landing page**](http://localhost:4418/flex.html). Call a sample landscaper as Maya, change her quote, print it, and schedule the work. The [page](showroom/flex.blood) combines a [Blood Web island](apps/flex.blood) with the kit’s photo comparison and FAQ controls. The script can be read aloud when the browser has a local English voice. There’s no microphone, call service or CRM write. Sample data resets on reload. Link directly to [the estimate](http://localhost:4418/flex.html#estimate) or [the work order](http://localhost:4418/flex.html#crew) to skip the call.
 
-Start in the [component library](http://localhost:4418/#components). Browse 147 examples in a grid or list. Press `/` to filter by name or Blood function. Use `⌘ K` / `Ctrl K` to jump to workflows, revisit recent examples, open saved components or switch themes. Recent routes stay in this tab's session. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
+Start in the [component library](http://localhost:4418/#components). Browse 153 examples in a grid or list. Press `/` to filter by name or Blood function. Use `⌘ K` / `Ctrl K` to jump to workflows, revisit recent examples, open saved components or switch themes. Recent routes stay in this tab's session. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
 
 ### Work with an agent
 
@@ -33,6 +33,8 @@ Use the first for application code, the second for runtime documents and the thi
 Plain snippets don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
 
 Open the [operations dashboard](http://localhost:4418/#reports/operations-dashboard) to trace a revenue total to the visits that earned it. Select a figure, choose a service, then use the chart or the day buttons to open the matching work. The [dashboard collection](http://localhost:4418/#reports) also has a plain Blood comparison plot and four smaller Blood Web examples.
+
+Try the [visit planner](http://localhost:4418/#scheduling/visit-planner). Select Friday to see a full day, accept the suggested Saturday opening, add it to the sample schedule and undo the change. The [scheduling collection](http://localhost:4418/#scheduling) breaks that flow into a request queue, week picker, crew rows, start times and a plain Blood shift strip.
 
 For interactive Blood Web examples, browse [16 controls](http://localhost:4418/#web-controls), including [stage totals](http://localhost:4418/#web-controls/stage-money-line) and [handoffs](http://localhost:4418/#web-controls/stage-handoff), or try a [sales pipeline, dispatch inbox and crew day sheet](http://localhost:4418/#crm). The Blood tab includes the view function and a link to its full module. The examples use fictional records and independent, in-memory state. Changes last until reload.
 

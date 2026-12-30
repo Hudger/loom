@@ -1,0 +1,22 @@
+namespace showroom
+
+priv fn planner_examples() -> str {
+    let out = spec("Visit planner", "Choose a request, crew and start time. Changes stay in this sample schedule until reload. No customers are notified.", apps.planner(), "apps.planner()", "planner_board", "planner")
+    out.push(spec("Request queue", "Select an unscheduled visit to read its address and access instructions.", apps.planner(.Requests), "apps.planner(.Requests)", "planner_requests", "planner"))
+    out.push(spec("Week picker", "Each day lists crews with enough consecutive time for a visit and the drive afterward.", apps.planner(.Week), "apps.planner(.Week)", "planner_week", "planner"))
+    out.push(spec("Crew availability", "Select a crew to preview the earliest 90-minute visit with 30 minutes of travel. A few free hours may not add up to one opening.", apps.planner(.Crews), "apps.planner(.Crews)", "planner_crews", "planner"))
+    out.push(spec("Start times", "Only show times that fit the shift. The selected time gives the full on-site window.", apps.planner(.Times), "apps.planner(.Times)", "planner_times", "planner"))
+    let shift = hudger.Shift { busy: hudger.slot_mask(0, 4) | hudger.slot_mask(12, 5), work: 4, travel: 1 }
+    let band = """
+    <div class="h-stack">
+        <div class="spread"><strong>8 AM – 6 PM</strong>${hudger.shift_key()}</div>
+        ${hudger.shift_strip(shift, .Some(6))}
+        <p class="h-muted">11:00 AM – 1:00 PM · Travel until 1:30 PM</p>
+    </div>
+    """
+    out.push(spec("Day strip", "A plain Blood timeline with one mark per half hour. Busy time, proposed work and travel each have their own pattern.", band, r#"hudger.shift_strip(hudger.Shift {
+    busy: hudger.slot_mask(0, 4) | hudger.slot_mask(12, 5),
+    work: 4, travel: 1,
+}, .Some(6))"#))
+    out
+}

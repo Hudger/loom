@@ -1,0 +1,99 @@
+namespace apps
+
+test "planner only offers times for the entire job and onward travel" {
+    let s = Planner {}
+    assert hudger.shift_starts(plan_shift(s, 0, 0)) == [4u32, 5, 6, 13]
+    let first = VisitSlot { start: 4 }
+    assert plan_proposal(s) == .Some(first)
+    update_planner(mut s, .Start(7))
+    assert plan_proposal(s) == .Some(first)
+    update_planner(mut s, .Start(13))
+    assert plan_proposal(s) == .Some(VisitSlot { start: 13 })
+    update_planner(mut s, .Schedule(first, 0))
+    assert s.placed.is_empty()
+    update_planner(mut s, .Job(2))
+    assert s.start == .Some(4)
+    assert hudger.shift_starts(plan_shift(s, 0, 0)) == [4u32, 5]
+    update_planner(mut s, .Crew(1))
+    assert s.start == .None && plan_proposal(s) == .None
+    update_planner(mut s, .Find)
+    assert s.start == .Some(4) && s.day == 0 && s.crew == 0 && s.request == 2
+}
+
+test "a full day offers another date without booking and Sunday can look back" {
+    let s = Planner {}
+    update_planner(mut s, .Day(4))
+    assert plan_proposal(s) == .None
+    update_planner(mut s, .Find)
+    assert plan_proposal(s) == .Some(VisitSlot { day: 5, crew: 0, start: 0 })
+    assert s.placed.is_empty()
+    update_planner(mut s, .Day(6))
+    assert plan_proposal(s) == .None
+    update_planner(mut s, .Find)
+    assert s == Planner {}
+}
+
+test "booking and undo revalidate the selected job, crew, window and revision" {
+    let s = Planner {}
+    let first = VisitSlot { start: 4 }
+    let before = plan_shift(s, 0, 0).busy
+    update_planner(mut s, .Schedule(first, 0))
+    assert s.placed.len() == 1 && s.request == 0 && s.revision == 1
+    assert plan_proposal(s) == .None
+    update_planner(mut s, .Job(1))
+    assert plan_shift(s, 0, 0).busy == (before | hudger.slot_mask(4, 4))
+    assert hudger.shift_starts(plan_shift(s, 0, 0)) == [13u32, 14]
+    update_planner(mut s, .Job(0))
+    update_planner(mut s, .Schedule(first, 0))
+    update_planner(mut s, .Undo(0))
+    assert s.placed.len() == 1 && s.request == 1
+    let second = VisitSlot { request: 1, start: 13 }
+    update_planner(mut s, .Schedule(second, 1))
+    assert s.placed.len() == 2 && s.request == 1
+    update_planner(mut s, .Schedule(second, 2))
+    update_planner(mut s, .Find)
+    update_planner(mut s, .Start(14))
+    assert s.placed.len() == 2 && s.start == .None
+    update_planner(mut s, .Job(2))
+    assert s.request == 2
+    update_planner(mut s, .Undo(1))
+    assert s.placed.len() == 2
+    update_planner(mut s, .Undo(2))
+    assert s.placed == [first] && !s.undoable && plan_proposal(s) == .Some(second)
+    update_planner(mut s, .Schedule(second, 1))
+    update_planner(mut s, .Undo(3))
+    assert s.placed == [first]
+}
+
+test "invalid picks are inert, a completed queue permits only a deliberate undo" {
+    let s = Planner {}
+    for msg in [PlannerMsg.Day(7), .Job(3), .Crew(3), .Start(20), .Undo(0)] { update_planner(mut s, msg) }
+    assert s == Planner {}
+    update_planner(mut s, .Schedule(VisitSlot { start: 4 }, 0))
+    update_planner(mut s, .Job(1))
+    update_planner(mut s, .Schedule(VisitSlot { request: 1, start: 13 }, 1))
+    update_planner(mut s, .Job(2))
+    update_planner(mut s, .Crew(2))
+    let third = VisitSlot { request: 2, crew: 2, start: 7 }
+    update_planner(mut s, .Schedule(third, 2))
+    assert s.placed.len() == 3 && plan_proposal(s) == .None
+    update_planner(mut s, .Schedule(third, 3))
+    assert s.placed.len() == 3
+    update_planner(mut s, .Undo(3))
+    assert plan_proposal(s) == .Some(third)
+}
+
+test "planner SSR shows the selected range, schedule context and standalone crew rows" {
+    let all = planner()
+    assert all.contains("Garden cleanup")
+    assert all.contains("10:00 AM – 11:30 AM")
+    assert all.contains("Travel until 12:00 PM")
+    assert all.contains("Fri, Jun 26, Full")
+    assert all.contains("h-plan-band")
+    assert all.contains("h-shift-strip")
+    assert all.contains("Add to schedule")
+    assert !all.contains("<main")
+    let crews = planner(.Crews)
+    assert crews.contains("Noah Dixon") && crews.contains("No fit")
+    assert !crews.contains("Add to schedule") && !crews.contains("h-plan-dates")
+}

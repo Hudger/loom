@@ -1,0 +1,94 @@
+namespace hudger
+
+/// Half-hour blocks from 8 AM to 6 PM. Each low bit in busy represents
+/// unavailable time, including any travel reserved by existing work.
+@derive(Copy, Eq, Show)
+pub struct Shift {
+    pub busy: u32
+    pub work: u32
+    pub travel: u32 = 0
+}
+
+/// The travel allowance comes after work and must fit in the same shift.
+pub fn occupied_length(shift: Shift) -> u32 {
+    if shift.work == 0 || shift.work > 20 || shift.travel > 20 - shift.work { return 0 }
+    shift.work + shift.travel
+}
+
+pub fn fits_shift(shift: Shift, start: u32) -> bool {
+    can_place(shift.busy, start, occupied_length(shift))
+}
+
+pub fn shift_starts(shift: Shift) -> Vec<u32> {
+    let starts: Vec<u32> = []
+    let length = occupied_length(shift)
+    for i in 0..20 {
+        if can_place(shift.busy, i.to_u32(), length) { starts.push(i.to_u32()) }
+    }
+    starts
+}
+
+pub fn first_start(shift: Shift) -> Option<u32> {
+    let first = next_slot(shift.busy, occupied_length(shift))
+    if first < 20 { .Some(first) } else { .None }
+}
+
+pub fn open_blocks(busy: u32) -> u32 {
+    let n = 0u32
+    for i in 0..20 {
+        if can_place(busy, i.to_u32(), 1) { n += 1 }
+    }
+    n
+}
+
+pub fn block_duration(length: u32) -> str {
+    if length == 0 { return "0 min" }
+    if length == 1 { return "30 min" }
+    if length % 2 == 0 { return "${length / 2} hr" }
+    "${length / 2} hr 30 min"
+}
+
+pub fn shift_time(slot: u32) -> str {
+    if slot > 20 { return "Outside shift" }
+    let hour = 8 + slot / 2
+    let display = if hour > 12 { hour - 12 } else { hour }
+    let minutes = if slot % 2 == 0 { "00" } else { "30" }
+    let half = if hour < 12 { "AM" } else { "PM" }
+    "$display:$minutes $half"
+}
+
+/// A text equivalent groups adjacent marks, including fragmented gaps.
+pub fn shift_strip(shift: Shift, proposed: Option<u32> = .None) -> str {
+    let work = 0u32
+    let travel = 0u32
+    if proposed is .Some(start) && fits_shift(shift, start) {
+        work = slot_mask(start, shift.work)
+        travel = slot_mask(start + shift.work, shift.travel)
+    }
+    let marks = ""
+    let description = ""
+    let previous = ""
+    for i in 0..20 {
+        let bit = slot_mask(i.to_u32(), 1)
+        let kind = if (bit & shift.busy) != 0 { "busy" }
+            else if (bit & work) != 0 { "visit" }
+            else if (bit & travel) != 0 { "travel" }
+            else { "free" }
+        marks.push("<i data-slot='$kind'></i>")
+        if previous != kind {
+            if i > 0u64 { description.push(", ") }
+            description.push("${shift_time(i.to_u32())} $kind")
+            previous = kind
+        }
+    }
+    "<span class='h-shift-strip' role='img' aria-label='$description, 6:00 PM end of shift'>$marks</span>"
+}
+
+pub fn shift_key() -> str {
+    """
+    <span class="h-shift-key">
+        <span><i data-slot="busy"></i>Busy</span><span><i data-slot="free"></i>Free</span>
+        <span><i data-slot="visit"></i>Visit</span><span><i data-slot="travel"></i>Travel</span>
+    </span>
+    """
+}

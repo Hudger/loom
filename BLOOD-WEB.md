@@ -39,6 +39,12 @@ Use [the report example](apps/reports.blood) when a selected date should drive m
 
 For static output, pass `hudger.Trend` to [hudger.comparison_chart](hudger/report.blood). It includes a table of exact values. For a controlled chart, pass that trend and a zero-based selected index to [hudger_web.daily_trace](hudger_web/report.blood). The view emits an index. Update state and restore focus to `trace/point-N` as in `report_event`. Scope the IDs under a keyed parent when composing several charts. Keep the date buttons available on touch screens. Amounts here are whole dollars, not invoice cents.
 
+## Fit a visit into a shift
+
+The [visit planner](apps/planner.blood) has three sample requests and a week of existing work. Start with `hudger.Shift { busy: hudger.slot_mask(0, 4), work: 3, travel: 1 }`. Bit zero starts at 8 AM and bit 19 ends at 6 PM. This crew is busy until 10 AM. A 90-minute visit followed by a 30-minute drive requires **four consecutive free half hours**. `hudger.shift_starts` returns only those start offsets. `hudger.shift_strip` renders the same shift with a text equivalent, without the Web runtime.
+
+Use [the controlled picker views](hudger_web/planner.blood) inside your own part. The example keeps a single selection, derives availability from the base schedule plus accepted visits, and checks the exact proposal and revision again on submit. An alternative opening changes only the preview. Saving replaces the submit button with a receipt and Undo. In production, authorize the change and recheck the slot atomically against the server's calendar before confirming a booking.
+
 ## Add a component
 
 1. Put pricing, permissions-independent business rules and unit tests in `hudger/`. Add any reusable CSS next to the Blood functions. For a normal consumer, `hudger` alone is sufficient. The verification command renders the catalog snippets in a separate workspace with only that package.

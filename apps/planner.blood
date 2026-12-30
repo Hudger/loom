@@ -1,0 +1,388 @@
+namespace apps
+
+// Local scheduling example. Starts and durations use the same half-hour
+// units as the plain Blood dispatch sheet. Monday is June 22, 2026.
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum PlannerExample {
+    @std.Default(default)
+    Overview
+    Requests
+    Week
+    Crews
+    Times
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub struct VisitSlot {
+    pub request: u32 = 0
+    pub day: u32 = 0
+    pub crew: u32 = 0
+    pub start: u32 = 0
+}
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct Planner {
+    pub example: PlannerExample = .Overview
+    pub request: u32 = 0
+    pub day: u32 = 0
+    pub crew: u32 = 0
+    pub start: Option<u32> = .Some(4)
+    pub placed: Vec<VisitSlot> = []
+    pub revision: u32 = 0
+    pub undoable: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub enum PlannerMsg {
+    Job(u32)
+    Day(u32)
+    Crew(u32)
+    Start(u32)
+    Find
+    Schedule(VisitSlot, u32)
+    Undo(u32)
+}
+
+priv struct SiteVisit {
+    account: str
+    service: str
+    address: str
+    photo: str
+    instruction: str
+    blocks: u32
+}
+
+priv fn request_info(id: u32) -> SiteVisit {
+    match id {
+        0 => SiteVisit {
+            account: "Maple House", service: "Garden cleanup", address: "424 Mason St",
+            photo: "afterlight-dusk", instruction: "Use the side gate. Leave the green bin by the shed.", blocks: 3,
+        },
+        1 => SiteVisit {
+            account: "Avery Lane", service: "Drip line repair", address: "287 Pond Dr",
+            photo: "garden", instruction: "The shutoff is behind the fence. Bring spare couplers.", blocks: 2,
+        },
+        _ => SiteVisit {
+            account: "Willow Creek", service: "Hedge pruning", address: "4718 Lake Rd",
+            photo: "path-after", instruction: "Trim the street side first. Keep the driveway clear.", blocks: 4,
+        },
+    }
+}
+
+priv fn crew_name(crew: u32) -> str {
+    match crew { 0 => "Mae Foster", 1 => "Noah Dixon", _ => "Leila Park" }
+}
+
+priv fn plan_day(day: u32) -> str {
+    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][day.to_u64()].clone()
+}
+
+priv fn plan_date(day: u32) -> str {
+    "${plan_day(day)}, Jun ${22 + day}"
+}
+
+priv fn plan_base(day: u32, crew: u32) -> u32 {
+    if day == 6 { return hudger.slot_mask(0, 20) }
+    if day == 5 { return hudger.slot_mask(12, 8) | hudger.slot_mask(0, 2 * crew) }
+    if day == 4 { return hudger.slot_mask(2, 5) | hudger.slot_mask(9, 4) | hudger.slot_mask(15, 5) }
+    match (crew + day) % 4 {
+        0 => hudger.slot_mask(0, 4) | hudger.slot_mask(10, 3) | hudger.slot_mask(17, 3),
+        1 => hudger.slot_mask(0, 6) | hudger.slot_mask(9, 3) | hudger.slot_mask(15, 5),
+        2 => hudger.slot_mask(3, 4) | hudger.slot_mask(12, 5),
+        _ => hudger.slot_mask(5, 3) | hudger.slot_mask(13, 5),
+    }
+}
+
+priv fn plan_shift(s: Planner, day: u32, crew: u32) -> hudger.Shift {
+    let busy = plan_base(day, crew)
+    for visit in s.placed {
+        if visit.day == day && visit.crew == crew {
+            busy = busy | hudger.slot_mask(visit.start, request_info(visit.request).blocks + 1)
+        }
+    }
+    hudger.Shift { busy: busy, work: request_info(s.request).blocks, travel: 1 }
+}
+
+priv fn placed_visit(s: Planner, request: u32) -> Option<VisitSlot> {
+    for item in s.placed {
+        if item.request == request { return .Some(item) }
+    }
+    .None
+}
+
+priv fn plan_proposal(s: Planner) -> Option<VisitSlot> {
+    if s.request >= 3 || s.day >= 7 || s.crew >= 3 || placed_visit(s, s.request) is .Some(_) { return .None }
+    if s.start is .Some(start) && hudger.fits_shift(plan_shift(s, s.day, s.crew), start) {
+        return .Some(VisitSlot { request: s.request, day: s.day, crew: s.crew, start: start })
+    }
+    .None
+}
+
+// Search forward first, then offer an earlier day if this week is out of room.
+// Keep the result explicit: a suggestion does not schedule the appointment.
+priv fn plan_alternate(s: Planner) -> Option<VisitSlot> {
+    for offset in 0..7 {
+        let day = (s.day + offset.to_u32()) % 7
+        let earliest: Option<VisitSlot> = .None
+        for i in 0..3 {
+            let crew = i.to_u32()
+            if hudger.first_start(plan_shift(s, day, crew)) is .Some(start) {
+                if earliest is .Some(best) && best.start <= start { continue }
+                earliest = .Some(VisitSlot { request: s.request, day: day, crew: crew, start: start })
+            }
+        }
+        if earliest is .Some(_) { return earliest }
+    }
+    .None
+}
+
+priv fn plan_first(mut s: Planner) {
+    s.start = hudger.first_start(plan_shift(s, s.day, s.crew))
+}
+
+pub fn update_planner(mut s: Planner, msg: PlannerMsg) {
+    // A receipt replaces the picker until the dispatcher chooses another job.
+    // A second press or late selection must not book the next request.
+    if placed_visit(s, s.request) is .Some(_) {
+        match msg {
+            .Job(_) => {},
+            .Undo(_) => {},
+            _ => return,
+        }
+    }
+    match msg {
+        .Job(id) => {
+            if id >= 3 || placed_visit(s, id) is .Some(_) || id == s.request { return }
+            s.request = id
+            plan_first(mut s)
+        },
+        .Day(day) => {
+            if day >= 7 || day == s.day { return }
+            s.day = day
+            plan_first(mut s)
+        },
+        .Crew(crew) => {
+            if crew >= 3 || crew == s.crew { return }
+            s.crew = crew
+            plan_first(mut s)
+        },
+        .Start(start) => if hudger.fits_shift(plan_shift(s, s.day, s.crew), start) { s.start = .Some(start) },
+        .Find => if plan_alternate(s) is .Some(visit) {
+            s.day = visit.day
+            s.crew = visit.crew
+            s.start = .Some(visit.start)
+        },
+        .Schedule(visit, revision) => {
+            if revision != s.revision || plan_proposal(s) != .Some(visit) { return }
+            s.placed.push(visit)
+            s.revision += 1
+            s.undoable = true
+            s.start = .None
+        },
+        .Undo(revision) => {
+            if !s.undoable || revision != s.revision || s.placed.is_empty() { return }
+            let visit = s.placed.pop() ?? VisitSlot {}
+            s.request = visit.request
+            s.day = visit.day
+            s.crew = visit.crew
+            s.start = .Some(visit.start)
+            s.revision += 1
+            s.undoable = false
+        },
+    }
+}
+
+priv fn plan_window(visit: VisitSlot) -> str {
+    let end = visit.start + request_info(visit.request).blocks
+    "${hudger.shift_time(visit.start)} – ${hudger.shift_time(end)}"
+}
+
+priv fn planner_requests(s: Planner, mut v: web.View<PlannerMsg>) {
+    let current = request_info(s.request)
+    v.section(class: "h-plan-queue", label: "Visit requests") { v =>
+        v.header { v =>
+            v.el("strong") { v => v.text("Requests") }
+            v.span { v => v.text("${3u64 - s.placed.len()} left") }
+        }
+        for i in 0..3 {
+            let id = i.to_u32()
+            let job = request_info(id)
+            let assignment = match placed_visit(s, id) {
+                .Some(visit) => "${plan_day(visit.day)} · ${hudger.shift_time(visit.start)} · ${crew_name(visit.crew)}",
+                .None => "",
+            }
+            let item = hudger_web.RequestOption {
+                key: "job-$id", account: job.account, service: job.service, photo: job.photo,
+                duration: hudger.block_duration(job.blocks), assignment: assignment, selected: id == s.request,
+            }
+            hudger_web.request_row(mut v, item) { => .Job(id) }
+        }
+        v.div(class: "h-request-note") { v =>
+            v.el("strong") { v => hudger_web.icon(mut v, "map-pin"); v.text(current.address) }
+            v.p { v => v.text(current.instruction) }
+        }
+        if s.undoable && placed_visit(s, s.request) == .None {
+            hudger_web.tool(mut v, hudger_web.Tool { key: "undo-last", title: "Undo last visit", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
+        }
+    }
+}
+
+priv fn planner_week(s: Planner, mut v: web.View<PlannerMsg>) {
+    let week: Vec<hudger_web.ScheduleDay> = []
+    for i in 0..7 {
+        let day = i.to_u32()
+        let available = 0u32
+        for team in 0..3 {
+            if hudger.first_start(plan_shift(s, day, team.to_u32())) is .Some(_) { available += 1 }
+        }
+        week.push(hudger_web.ScheduleDay {
+            key: "day-$day", name: plan_day(day), date: "${day + 22}", label: plan_date(day), crews: available,
+        })
+    }
+    v.div(class: "h-plan-week") { v =>
+        v.header { v =>
+            v.el("strong") { v => v.text("June 22–28, 2026") }
+            v.span { v => v.text("Crews with an opening") }
+        }
+        hudger_web.day_picker(mut v, week, s.day) { id => .Day(id) }
+    }
+}
+
+priv fn planner_crews(s: Planner, mut v: web.View<PlannerMsg>) {
+    let photos = ["p2", "p1", "p3"]
+    v.section(class: "h-plan-crews", label: "Select a crew") { v =>
+        v.header { v =>
+            v.el("strong") { v => v.text("Crew availability") }
+            v.html(web.Html.trusted(hudger.shift_key()))
+        }
+        v.div(class: "h-plan-axis", decorative: true) { v =>
+            for label in ["8 AM", "10", "12 PM", "2", "4", "6 PM"] { v.span { v => v.text(label) } }
+        }
+        for i in 0..3 {
+            let id = i.to_u32()
+            let row = hudger_web.CrewShift {
+                key: "crew-$id", lead: crew_name(id), portrait: photos[i].clone(),
+                shift: plan_shift(s, s.day, id), selected: s.crew == id, proposed: s.start,
+            }
+            hudger_web.crew_shift(mut v, row) { => .Crew(id) }
+        }
+    }
+}
+
+priv fn planner_times(s: Planner, mut v: web.View<PlannerMsg>) {
+    let shift = plan_shift(s, s.day, s.crew)
+    v.div(class: "h-plan-timebox") { v =>
+        v.header { v =>
+            v.el("strong") { v => v.text("Start time") }
+            v.span { v => v.text("${hudger.block_duration(shift.work)} on site + 30 min travel") }
+        }
+        hudger_web.start_times(mut v, shift, s.start) { id => .Start(id) }
+        if s.start == .None && plan_alternate(s) is .Some(visit) {
+            let title = "Try ${plan_day(visit.day)} at ${hudger.shift_time(visit.start)} with ${crew_name(visit.crew)}"
+            hudger_web.tool(mut v, hudger_web.Tool { key: "alternate", title: title, glyph: "arrow-right" }) { => .Find }
+        }
+    }
+}
+
+priv fn planner_review(s: Planner, mut v: web.View<PlannerMsg>) {
+    if plan_proposal(s) is .Some(visit) {
+        let job = request_info(visit.request)
+        let next = hudger.shift_time(visit.start + job.blocks + 1)
+        v.div(class: "h-plan-review") { v =>
+            v.div(role: "status") { v =>
+                v.el("strong") { v => v.text("${job.account} · ${plan_date(visit.day)}") }
+                v.span { v => v.text("${plan_window(visit)} · ${crew_name(visit.crew)} · Travel until $next") }
+            }
+            hudger_web.button(mut v, hudger_web.Action { key: "add", title: "Add to schedule" }, .Schedule(visit, s.revision))
+        }
+    }
+}
+
+priv fn planner_receipt(s: Planner, visit: VisitSlot, mut v: web.View<PlannerMsg>) {
+    let job = request_info(visit.request)
+    let remaining = 3u64 - s.placed.len()
+    v.div(class: "h-plan-receipt") { v =>
+        hudger_web.icon(mut v, "circle-check")
+        v.div(role: "status") { v =>
+            v.el("h3") { v => v.text(if remaining == 0 { "All visits scheduled" } else { "${job.account} scheduled" }) }
+            v.p { v => v.text("${job.service} · ${job.address}") }
+        }
+        v.div(class: "h-plan-ticket") { v =>
+            v.el("strong") { v => v.text("${plan_date(visit.day)} · ${plan_window(visit)}") }
+            v.span { v => v.text("${crew_name(visit.crew)} · 30 min travel after the visit") }
+        }
+        v.div(class: "h-row") { v =>
+            hudger_web.tool(mut v, hudger_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
+            for i in 0..3 {
+                let id = i.to_u32()
+                if placed_visit(s, id) == .None {
+                    hudger_web.button(mut v, hudger_web.Action { key: "next", title: "Next request" }, .Job(id))
+                    break
+                }
+            }
+        }
+    }
+}
+
+priv fn planner_board(s: Planner, mut v: web.View<PlannerMsg>) {
+    v.div(class: "h-plan-board") { v =>
+        planner_requests(s, mut v)
+        v.div(class: "h-plan-sheet") { v =>
+            if placed_visit(s, s.request) is .Some(visit) {
+                planner_receipt(s, visit, mut v)
+            } else {
+                planner_week(s, mut v)
+                planner_crews(s, mut v)
+                planner_times(s, mut v)
+                planner_review(s, mut v)
+            }
+        }
+    }
+}
+
+priv fn planner_draw(s: Planner, mut v: web.View<PlannerMsg>) {
+    v.div(class: "h-planner") { v =>
+        match s.example {
+            .Overview => planner_board(s, mut v),
+            .Requests => planner_requests(s, mut v),
+            .Week => {
+                planner_week(s, mut v)
+                v.p(class: "h-plan-readout", role: "status") { v => v.text("${plan_date(s.day)} selected · Garden cleanup") }
+            },
+            .Crews => {
+                planner_crews(s, mut v)
+                let time = match s.start { .Some(at) => "First opening at ${hudger.shift_time(at)}", .None => "No two-hour opening" }
+                v.p(class: "h-plan-readout", role: "status") { v => v.text("${crew_name(s.crew)} · $time") }
+            },
+            .Times => {
+                planner_times(s, mut v)
+                if plan_proposal(s) is .Some(visit) {
+                    v.p(class: "h-plan-readout", role: "status") { v => v.text("${plan_date(visit.day)} · ${plan_window(visit)}") }
+                }
+            },
+        }
+    }
+}
+
+priv fn planner_event(mut s: Planner, move msg: PlannerMsg, mut cmds: web.Cmds<PlannerMsg>) {
+    let previous = s.revision
+    let receipt = placed_visit(s, s.request) != .None
+    update_planner(mut s, msg)
+    if s.example != .Overview { return }
+    if msg is .Schedule(_, _) && s.revision != previous {
+        cmds.focus(web.Id.root().child("undo"))
+    } else if receipt || msg == .Find || s.revision != previous {
+        if s.start is .Some(start) { cmds.focus(web.Id.root().child("slot-$start")) }
+        else { cmds.focus(web.Id.root().child("day-${s.day}")) }
+    }
+}
+
+pub fn planner_part() -> web.Part<Planner, PlannerMsg, PlannerExample> {
+    web.Part.from("hudger-planner", { move example => Planner { example: example } }, planner_draw, planner_event)
+}
+
+pub fn planner(example: PlannerExample = .Overview) -> str {
+    web.render_html() { v =>
+        v.island(planner_part().with(example), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}
