@@ -79,7 +79,7 @@ priv fn toolbar() -> str {
         ${component_path()}
         <button data-action="search" aria-label="Search the kit" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-controls="finder">${hudger.icon("search", 17)}<span>Jump to…</span><kbd>⌘ K</kbd></button>
         <span class="divider"></span>
-        <a href="https://github.com/hffmnnj/hudger-ui-kit" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${hudger.icon("github-logo", 20)}</a>
+        <a href="https://github.com/Hudger/hudger-ui-kit" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${hudger.icon("github-logo", 20)}</a>
         <button class="h-btn h-square h-ghost" data-action="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
             <span class="day-brand">${hudger.icon("moon", 20)}</span><span class="night-brand">${hudger.icon("sun", 20)}</span>
         </button>
