@@ -1,0 +1,518 @@
+namespace apps
+
+// Dispatch inbox. All activity is local to this instance, including undo.
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct PunchTicket {
+    pub id: str = ""
+    pub title: str = ""
+    pub site: str = ""
+    pub reporter: str = ""
+    pub time: str = ""
+    pub trade: str = ""
+    pub priority: str = "Normal"
+    pub assignee: str = "Unassigned"
+    pub open: bool = true
+    pub body: str = ""
+    pub history: Vec<str> = []
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum PunchLane {
+    @std.Default(default)
+    Open
+    Closed
+    All
+}
+
+@derive(Eq, Show)
+pub enum PunchMsg {
+    PunchSelect(str)
+    PunchNext
+    PunchPrev
+    PunchFilter(PunchLane)
+    PunchToggleAssign
+    PunchAssign(str, str)
+    PunchResolve(str)
+    PunchUndo
+    PunchDismissUndo
+}
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct PunchState {
+    pub tickets: Vec<PunchTicket> = []
+    pub selected: str = ""
+    pub filter: PunchLane = .Open
+    pub assign_open: bool = false
+    pub last_closed: str = ""
+}
+pub fn punch_seed() -> Vec<PunchTicket> {
+    [
+        PunchTicket {
+            id: "pl-1042", title: "No-heat call, furnace short-cycling", site: "1420 Alder St Unit 4, Portland", reporter: "Dana W. (tenant)", time: "Today 6:42 AM", trade: "HVAC", priority: "Urgent", assignee: "Unassigned", open: true,
+            body: "Furnace fires for two minutes then drops. House at 58F with two kids home. Filter changed in fall. Park in the rear alley, dog on site.",
+            history: ["6:42 AM, logged by dispatch", "6:55 AM, marked Urgent, house below 60F"],
+        },
+        PunchTicket {
+            id: "pl-1041", title: "Kitchen faucet leak, shutoff seized", site: "88 Cedar Ct, Lake Oswego", reporter: "M. Okafor (owner)", time: "Today 5:18 AM", trade: "Plumbing", priority: "High", assignee: "Priya N.", open: true,
+            body: "Angle stop under the sink is frozen with a slow drip onto particleboard. Owner placed a bucket and wants a morning window. Bring half-inch compression stop and supply lines.",
+            history: ["5:18 AM, logged by dispatch", "5:40 AM, assigned to Priya N."],
+        },
+        PunchTicket {
+            id: "pl-1039", title: "Side gate will not latch, panel sagging", site: "310 Ridge Dr, West Linn", reporter: "T. Marsh", time: "Yesterday 4:02 PM", trade: "Carpentry", priority: "Normal", assignee: "J. Lindqvist", open: true,
+            body: "Six-foot cedar panel racked after the wind. Re-hang with three-inch screws and check the post for plumb. Photos are in the job folder.",
+            history: ["Yesterday 4:02 PM, logged by dispatch", "Yesterday 4:20 PM, assigned to J. Lindqvist"],
+        },
+        PunchTicket {
+            id: "pl-1038", title: "Bathroom GFCI trips under load", site: "15 Foundry Ave Apt 2B", reporter: "S. Delgado", time: "Yesterday 1:47 PM", trade: "Electrical", priority: "High", assignee: "Unassigned", open: true,
+            body: "Hair dryer trips the GFCI and the reset holds until load. Likely a worn 15A outlet. Bring a tester and a replacement WR TR outlet.",
+            history: ["Yesterday 1:47 PM, logged by dispatch"],
+        },
+        PunchTicket {
+            id: "pl-1036", title: "Dryer vent blocked, birds nesting", site: "472 Mill Rd, Oregon City", reporter: "R. Calloway", time: "Yesterday 9:15 AM", trade: "HVAC", priority: "Normal", assignee: "Priya N.", open: true,
+            body: "Dryer takes two cycles with chirping at the exterior hood. Clear the nest, fit a pest guard and check the flex for lint. Ladder needed for the second story.",
+            history: ["Yesterday 9:15 AM, logged by dispatch", "Yesterday 9:30 AM, assigned to Priya N."],
+        },
+        PunchTicket {
+            id: "pl-1031", title: "Water heater pilot would not stay lit", site: "9 Depot St, Milwaukie", reporter: "A. Berg (owner)", time: "Mon 3:20 PM", trade: "Plumbing", priority: "Normal", assignee: "Maya R.", open: false,
+            body: "Thermocouple replaced, relit and held through two cycles. Advised a spring flush.",
+            history: ["Mon 3:20 PM, logged by dispatch", "Mon 5:05 PM, resolved by Maya R."],
+        },
+        PunchTicket {
+            id: "pl-1028", title: "Porch light and doorbell dead", site: "77 Lakeshore Dr", reporter: "J. Lindqvist", time: "Mon 10:05 AM", trade: "Electrical", priority: "Normal", assignee: "Maya R.", open: false,
+            body: "Sixteen-volt transformer failed. Replaced and tested the chime three times.",
+            history: ["Mon 10:05 AM, logged by dispatch", "Mon 11:40 AM, resolved by Maya R."],
+        },
+    ]
+}
+pub fn punch_open_count(tickets: Vec<PunchTicket>) -> u64 {
+    let n: u64 = 0
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if t.open {
+            n += 1
+        }
+    }
+    n
+}
+
+pub fn punch_closed_count(tickets: Vec<PunchTicket>) -> u64 {
+    tickets.len() - punch_open_count(tickets)
+}
+
+pub fn punch_should_show(t: PunchTicket, filter: PunchLane) -> bool {
+    if filter == .Closed {
+        return !t.open
+    }
+    if filter == .All {
+        return true
+    }
+    t.open
+}
+
+pub fn punch_is_visible_id(tickets: Vec<PunchTicket>, filter: PunchLane, id: str) -> bool {
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if t.id == id {
+            return punch_should_show(t, filter)
+        }
+    }
+    false
+}
+
+pub fn punch_first_visible(tickets: Vec<PunchTicket>, filter: PunchLane) -> str {
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if punch_should_show(t, filter) {
+            return t.id
+        }
+    }
+    ""
+}
+
+pub fn punch_next_id(tickets: Vec<PunchTicket>, filter: PunchLane, current: str) -> str {
+    let ids: Vec<str> = []
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if punch_should_show(t, filter) {
+            ids.push(t.id)
+        }
+    }
+    if ids.is_empty() {
+        return ""
+    }
+    for i in 0..ids.len() {
+        let id = ids.get_cloned(i) ?? ""
+        if id == current {
+            let nxt = if i + 1 == ids.len() { 0 } else { i + 1 }
+            return ids.get_cloned(nxt) ?? ""
+        }
+    }
+    ids.get_cloned(0) ?? ""
+}
+
+pub fn punch_prev_id(tickets: Vec<PunchTicket>, filter: PunchLane, current: str) -> str {
+    let ids: Vec<str> = []
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if punch_should_show(t, filter) {
+            ids.push(t.id)
+        }
+    }
+    if ids.is_empty() {
+        return ""
+    }
+    for i in 0..ids.len() {
+        let id = ids.get_cloned(i) ?? ""
+        if id == current {
+            let prv = if i == 0 { ids.len() - 1 } else { i - 1 }
+            return ids.get_cloned(prv) ?? ""
+        }
+    }
+    ids.get_cloned(0) ?? ""
+}
+
+pub fn punch_next_open_after(tickets: Vec<PunchTicket>, resolved_id: str) -> str {
+    let at: u64 = 0
+    let found = false
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if t.id == resolved_id {
+            at = i
+            found = true
+        }
+    }
+    if !found {
+        return punch_first_visible(tickets, .Open)
+    }
+    for i in at + 1..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if t.open {
+            return t.id
+        }
+    }
+    for i in 0..at {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if t.open {
+            return t.id
+        }
+    }
+    ""
+}
+
+pub fn punch_selected_ticket(tickets: Vec<PunchTicket>, selected: str, filter: PunchLane) -> PunchTicket {
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if t.id == selected && punch_should_show(t, filter) {
+            return t
+        }
+    }
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if punch_should_show(t, filter) {
+            return t
+        }
+    }
+    PunchTicket {}
+}
+
+priv fn punch_initial() -> PunchState {
+    let tickets = punch_seed()
+    let first = punch_first_visible(tickets, .Open)
+    PunchState { tickets: move tickets, selected: first, filter: .Open }
+}
+pub fn punch_apply(mut s: PunchState, move msg: PunchMsg) {
+    match msg {
+        .PunchSelect(id) => {
+            if !punch_is_visible_id(s.tickets, s.filter, id) { return }
+            s.selected = move id
+            s.assign_open = false
+        },
+        .PunchNext => {
+            let nid = punch_next_id(s.tickets, s.filter, s.selected)
+            if !nid.is_empty() {
+                s.selected = move nid
+                s.assign_open = false
+            }
+        },
+        .PunchPrev => {
+            let pid = punch_prev_id(s.tickets, s.filter, s.selected)
+            if !pid.is_empty() {
+                s.selected = move pid
+                s.assign_open = false
+            }
+        },
+        .PunchFilter(lane) => {
+            s.filter = lane
+            s.assign_open = false
+            if !punch_is_visible_id(s.tickets, lane, s.selected) {
+                s.selected = punch_first_visible(s.tickets, lane)
+            }
+        },
+        .PunchToggleAssign => s.assign_open = !s.assign_open,
+        .PunchAssign(id, name) => {
+            if id != s.selected || !punch_is_visible_id(s.tickets, s.filter, id) { return }
+            let known = false
+            for person in hudger.punch_assignees() {
+                if person == name { known = true }
+            }
+            if !known { return }
+            s.assign_open = false
+            for t in mut s.tickets {
+                if t.id == id && t.assignee != name {
+                    t.assignee = name.clone()
+                    t.history.push("Assigned to $name")
+                }
+            }
+        },
+        .PunchResolve(id) => {
+            if id != s.selected || !punch_is_visible_id(s.tickets, s.filter, id) { return }
+            let changed = false
+            for t in mut s.tickets {
+                if t.id == id && t.open {
+                    t.open = false
+                    t.history.push("Marked resolved by dispatcher")
+                    changed = true
+                }
+            }
+            if !changed { return }
+            s.last_closed = id.clone()
+            s.assign_open = false
+            let next = punch_next_open_after(s.tickets, id)
+            if !next.is_empty() || s.filter == .Open { s.selected = move next }
+        },
+        .PunchUndo => {
+            if s.last_closed.is_empty() { return }
+            for t in mut s.tickets {
+                if t.id == s.last_closed && !t.open {
+                    t.open = true
+                    t.history.push("Reopened, undo resolve")
+                    if s.filter == .Closed { s.filter = .Open }
+                    s.selected = t.id.clone()
+                    s.assign_open = false
+                }
+            }
+            s.last_closed = ""
+        },
+        .PunchDismissUndo => s.last_closed = "",
+    }
+}
+
+priv fn punch_event(mut s: PunchState, move msg: PunchMsg, mut _cmds: web.Cmds<PunchMsg>) {
+    punch_apply(mut s, msg)
+}
+pub struct PunchRow {
+    pub ticket: PunchTicket
+    pub selected: bool
+}
+
+pub struct PunchHist {
+    pub idx: u64
+    pub line: str
+}
+
+pub fn punch_visible_rows(tickets: Vec<PunchTicket>, filter: PunchLane, selected: str) -> Vec<PunchRow> {
+    let out: Vec<PunchRow> = []
+    for i in 0..tickets.len() {
+        let t = tickets.get_cloned(i) ?? PunchTicket {}
+        if punch_should_show(t, filter) {
+            let sel = t.id == selected
+            out.push(PunchRow { ticket: move t, selected: sel })
+        }
+    }
+    out
+}
+
+pub fn punch_hist_items(t: PunchTicket) -> Vec<PunchHist> {
+    let out: Vec<PunchHist> = []
+    for i in 0..t.history.len() {
+        out.push(PunchHist { idx: i, line: t.history.get_cloned(i) ?? "" })
+    }
+    out
+}
+
+priv fn punch_row_key(r: PunchRow) -> str {
+    r.ticket.id.clone()
+}
+
+priv fn punch_row_body(r: PunchRow, mut v: web.View<PunchMsg>) {
+    let row_cls = if r.selected { "pli-row is-on" } else { "pli-row" }
+    let now = if r.selected { "true" } else { "false" }
+    v.el("button", class: row_cls) { v =>
+        v.attr("type", "button")
+        v.attr("aria-current", now)
+        v.on_click(.PunchSelect(r.ticket.id.clone()))
+        v.span(class: "pli-row-main") { v =>
+            v.span(class: "pli-row-title") { v =>
+                v.text(r.ticket.title)
+            }
+            v.span(class: "pli-row-site") { v =>
+                v.text(r.ticket.site)
+            }
+        }
+        v.span(class: "pli-row-meta") { v =>
+            hudger_web.pli_badge(mut v, r.ticket.priority, hudger.punch_priority_kind(r.ticket.priority))
+            hudger_web.pli_badge(mut v, r.ticket.trade, "trade")
+            v.span(class: "pli-row-time") { v =>
+                v.text(r.ticket.time)
+            }
+        }
+    }
+}
+
+priv fn punch_hist_key(h: PunchHist) -> str {
+    "h-${h.idx}"
+}
+
+priv fn punch_hist_body(h: PunchHist, mut v: web.View<PunchMsg>) {
+    v.li(class: "pli-event") { v =>
+        v.text(h.line)
+    }
+}
+
+priv fn punch_rows(s: PunchState, mut v: web.View<PunchMsg>) {
+    v.each(punch_visible_rows(s.tickets, s.filter, s.selected), punch_row_key, punch_row_body)
+}
+
+priv fn punch_detail(s: PunchState, mut v: web.View<PunchMsg>) {
+    let cur = punch_selected_ticket(s.tickets, s.selected, s.filter)
+    if cur.id.is_empty() {
+        hudger_web.pli_empty(mut v, "All clear", "No tickets in this lane. Switch filters to see the rest.")
+    } else {
+        v.p(class: "pli-detail-kicker") { v =>
+            v.text("${cur.trade} priority ${cur.priority}")
+        }
+        v.el("h4") { v =>
+            v.text(cur.title)
+        }
+        v.p(class: "pli-detail-site") { v =>
+            v.text(cur.site)
+        }
+        v.p(class: "pli-detail-meta") { v =>
+            v.text("${cur.reporter} at ${cur.time}")
+        }
+        v.p(class: "pli-detail-body") { v =>
+            v.text(cur.body)
+        }
+        v.div(class: "pli-assign") { v =>
+            v.span(class: "pli-assign-now") { v =>
+                v.text("Assigned to ${cur.assignee}")
+            }
+            v.el("button", key: "pli-assign-toggle", class: "pli-btn") { v =>
+                v.attr("type", "button")
+                v.attr("aria-expanded", if s.assign_open { "true" } else { "false" })
+                v.on_click(.PunchToggleAssign)
+                v.text(if s.assign_open { "Close" } else { "Assign" })
+            }
+        }
+        if s.assign_open {
+            v.div(class: "pli-menu", role: "group", label: "Assign crew") { v =>
+                for name in hudger.punch_assignees() {
+                    let active = cur.assignee == name
+                    let key = hudger.punch_initials(name)
+                    v.el("button", key: key, class: if active { "pli-menu-item is-on" } else { "pli-menu-item" }) { v =>
+                        v.attr("type", "button")
+                        v.attr("aria-pressed", if active { "true" } else { "false" })
+                        v.on_click(.PunchAssign(cur.id.clone(), name.clone()))
+                        v.text(name)
+                    }
+                }
+            }
+        }
+        if cur.open {
+            v.el("button", key: "pli-resolve", class: "pli-resolve") { v =>
+                v.attr("type", "button")
+                v.on_click(.PunchResolve(cur.id.clone()))
+                v.text("Resolve ticket")
+            }
+        } else {
+            hudger_web.pli_badge(mut v, "Resolved", "closed")
+        }
+        v.el("h5") { v =>
+            v.text("History")
+        }
+        v.ul(class: "pli-history") { v =>
+            v.each(punch_hist_items(cur), punch_hist_key, punch_hist_body)
+        }
+    }
+}
+priv fn punch_draw(s: PunchState, mut v: web.View<PunchMsg>) {
+    let open_n = punch_open_count(s.tickets)
+    let closed_n = punch_closed_count(s.tickets)
+    let total_n = s.tickets.len()
+    v.section(class: "pli-wrap", label: "Dispatch inbox") { v =>
+        v.header(class: "pli-top") { v =>
+            v.div(class: "pli-brand") { v =>
+                v.p(class: "pli-kicker") { v =>
+                    v.text("Field dispatch")
+                }
+                v.h3 { v =>
+                    v.text("Inbox")
+                }
+            }
+            v.p(class: "pli-sub") { v =>
+                v.text("Sample tickets reset on reload.")
+            }
+        }
+        v.div(class: "pli-toolbar") { v =>
+            v.attr("aria-live", "polite")
+            v.div(class: "pli-filters", role: "group", label: "Filter tickets") { v =>
+                let lanes: Vec<PunchLane> = [.Open, .Closed, .All]
+                for lane in lanes {
+                    let active = s.filter == lane
+                    let label = match lane {
+                        .Open => hudger.punch_filter_label(0),
+                        .Closed => hudger.punch_filter_label(1),
+                        .All => hudger.punch_filter_label(2),
+                    }
+                    let count = match lane { .Open => open_n, .Closed => closed_n, .All => total_n }
+                    v.el("button", key: label, class: if active { "pli-filter is-on" } else { "pli-filter" }) { v =>
+                        v.attr("type", "button")
+                        v.attr("aria-pressed", if active { "true" } else { "false" })
+                        v.on_click(.PunchFilter(lane))
+                        v.text("$label $count")
+                    }
+                }
+            }
+            v.div(class: "pli-step") { v =>
+                v.el("button", key: "pli-prev", class: "pli-btn") { v =>
+                    v.attr("type", "button")
+                    v.attr("aria-label", "Previous ticket")
+                    v.on_click(.PunchPrev)
+                    v.text("Prev")
+                }
+                v.el("button", key: "pli-next", class: "pli-btn") { v =>
+                    v.attr("type", "button")
+                    v.attr("aria-label", "Next ticket")
+                    v.on_click(.PunchNext)
+                    v.text("Next")
+                }
+            }
+        }
+        if !s.last_closed.is_empty() {
+            hudger_web.pli_undo(mut v, "Resolved ${s.last_closed}", .PunchUndo, .PunchDismissUndo)
+        }
+        v.div(class: "pli-cols") { v =>
+            v.div(class: "pli-list", role: "group", label: "Tickets") { v =>
+                if punch_first_visible(s.tickets, s.filter).is_empty() {
+                    hudger_web.pli_empty(mut v, "All clear", "No tickets in this lane. Switch filters to see the rest.")
+                } else {
+                    punch_rows(s, mut v)
+                }
+            }
+            v.aside(class: "pli-detail", label: "Ticket detail") { v =>
+                punch_detail(s, mut v)
+            }
+        }
+    }
+}
+
+pub fn punchlist_part() -> web.Part<PunchState, PunchMsg, web.Empty> {
+    web.Part.from("punchlist", { move _p => punch_initial() }, punch_draw, punch_event)
+}
+
+pub fn punchlist() -> str {
+    web.render_html() { v =>
+        v.island(punchlist_part(), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}

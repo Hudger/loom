@@ -1,0 +1,107 @@
+namespace hudger_web
+
+/// The build adapter generates a small CSS mask set for these Kineticons.
+/// No DOM is swapped during hydration. Supply the icon names in your build's list.
+pub fn icon<M: Storable>(mut v: web.View<M>, name: str) {
+    v.span(class: "h-wicon", decorative: true) { v => v.attr("data-wicon", name) }
+}
+
+pub struct Tool {
+    pub key: str
+    pub title: str
+    pub glyph: str = ""
+    pub active: bool = false
+    pub icon_only: bool = false
+    pub toggle: bool = false
+    pub primary: bool = false
+    pub disabled: bool = false
+}
+
+/// Compact labeled action, including an optional controlled pressed state.
+pub fn tool<M: Storable>(mut v: web.View<M>, item: Tool, send: () -> M) {
+    let cls = if item.primary { "h-tool h-tool-primary" } else { "h-tool" }
+    v.el("button", key: item.key, class: cls, label: item.title, title: item.title) { v =>
+        v.attr("type", "button")
+        if item.disabled { v.attr("disabled", "") }
+        if item.toggle { v.attr("aria-pressed", if item.active { "true" } else { "false" }) }
+        v.on_click(send())
+        if !item.glyph.is_empty() { icon(mut v, item.glyph) }
+        if !item.icon_only { v.text(item.title) }
+    }
+}
+
+pub struct LaneHead {
+    pub label: str
+    pub count: u64
+    pub stage: u32
+    pub amount: str
+    pub full: bool = false
+}
+
+pub fn lane_head<M: Storable>(mut v: web.View<M>, item: LaneHead, send: () -> M) {
+    let add = "New opportunity in ${item.label}"
+    v.header(class: "h-lane-head") { v =>
+        v.attr("data-stage", "${item.stage}")
+        v.div { v =>
+            v.el("h4") { v =>
+                v.text(item.label)
+                v.span { v => v.text("${item.count}") }
+            }
+            v.p { v => v.text(item.amount) }
+        }
+        tool(mut v, Tool { key: "add", glyph: "plus", title: add.clone(), icon_only: true, disabled: item.full }, send)
+    }
+}
+
+pub struct SalesItem {
+    pub id: u64
+    pub title: str
+    pub client: str
+    pub amount: str
+    pub stage: str
+    pub photo: str = ""
+    pub owner: str
+    pub portrait: str
+    pub activity: str
+    pub late: bool = false
+    pub expanded: Option<bool> = .None
+}
+
+/// The same item is a card or a compact row; the parent controls density.
+pub fn sales_item<M: Storable>(mut v: web.View<M>, item: SalesItem, send: () -> M) {
+    let key = "deal-${item.id}"
+    let label = "${item.title}, ${item.client}, ${item.amount}, ${item.stage}, ${item.owner}, ${item.activity}"
+    let photo = "assets/${item.photo}.webp"
+    let owner = "assets/${item.portrait}.webp"
+    let stamp = if item.late { "h-deal-date is-late" } else { "h-deal-date" }
+    v.el("button", key: key, class: "h-deal", label: label) { v =>
+        v.attr("type", "button")
+        if item.expanded is .Some(open) { v.attr("aria-expanded", if open { "true" } else { "false" }) }
+        v.on_click(send())
+        if !item.photo.is_empty() {
+            v.el("img", class: "h-deal-cover") { v => v.attr("alt", ""); v.attr("src", photo) }
+        }
+        v.span(class: "h-deal-title") { v =>
+            v.el("strong") { v => v.text(item.title) }
+            v.el("small") { v => v.text(item.client) }
+        }
+        v.span(class: "h-deal-phase") { v => v.text(item.stage) }
+        v.el("strong", class: "h-deal-value") { v => v.text(item.amount) }
+        v.span(class: stamp) { v =>
+            icon(mut v, if item.late { "clock" } else { "history" })
+            v.text(item.activity)
+        }
+        v.span(class: "h-deal-owner", title: item.owner) { v =>
+            v.el("img") { v => v.attr("alt", item.owner); v.attr("src", owner) }
+            v.span { v => v.text(item.owner) }
+        }
+    }
+}
+
+/// Small status and value pair for pipelines, estimates and reports.
+pub fn stat<M: Storable>(mut v: web.View<M>, label: str, value: str) {
+    v.div(class: "h-sstat") { v =>
+        v.el("small") { v => v.text(label) }
+        v.el("strong") { v => v.text(value) }
+    }
+}

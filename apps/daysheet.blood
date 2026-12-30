@@ -1,0 +1,268 @@
+namespace apps
+
+// Pearson walk day sheet: a Notion-like field document for a landscaping
+// crew. Route access note, reorderable blocks with keyboard-accessible move
+// up and down, editable notes, checklist and material counts with progress,
+// before and after photos, and a finish and reopen shift summary. Local
+// only: no share, copy-file or network actions. No hand-authored JS; the
+// island below hydrates from assets/apps.wasm with Blood Web v4.
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct DshBlock {
+    pub id: u64 = 0
+    pub title: str = ""
+    pub note: str = ""
+    pub done: bool = false
+    pub qty: u64 = 0
+    pub unit: str = "bag"
+}
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct DshState {
+    pub gate: str = ""
+    pub blocks: Vec<DshBlock> = []
+    pub finished: bool = false
+    pub done: u64 = 0
+    pub total: u64 = 0
+    pub materials: u64 = 0
+    pub pct: u64 = 0
+}
+
+@derive(Eq, Show)
+pub enum DshMsg {
+    Gate(str)
+    Note(u64, str)
+    Toggle(u64, bool)
+    Less(u64)
+    More(u64)
+    Up(u64)
+    Down(u64)
+    Finish
+    Reopen
+}
+
+priv fn dsh_seed_blocks() -> Vec<DshBlock> {
+    let blocks: Vec<DshBlock> = []
+    blocks.push(DshBlock { id: 1, title: "Cut back the path edge", note: "Trim turf 50 mm off both slab edges. Barrow arisings to the compost bay.", done: false, qty: 2, unit: "bag" })
+    blocks.push(DshBlock { id: 2, title: "Lift and re-lay loose slabs", note: "Re-bed the three rocking slabs on sharp sand. Keep the fall away from the house.", done: false, qty: 3, unit: "bag" })
+    blocks.push(DshBlock { id: 3, title: "Top up the gravel joints", note: "Brush 6 mm gravel into the open joints. Leave no piles on the lawn.", done: false, qty: 4, unit: "bag" })
+    blocks.push(DshBlock { id: 4, title: "Photograph before and after", note: "Stand at the gate marker for both shots. Keep the downspout in frame.", done: false, qty: 2, unit: "shot" })
+    blocks
+}
+
+priv fn dsh_recount(mut s: DshState) {
+    let done: u64 = 0
+    let materials: u64 = 0
+    for b in s.blocks {
+        if b.done {
+            done += 1u64
+        }
+        materials += b.qty
+    }
+    s.done = done
+    s.materials = materials
+    s.total = s.blocks.len()
+    s.pct = hudger.dsh_progress_pct(done, s.blocks.len())
+}
+
+priv fn dsh_init(move _p: web.Empty) -> DshState {
+    let s = DshState { gate: "Side gate on Pearson Lane, code 4410. Park on the verge, never the drive.", blocks: dsh_seed_blocks(), finished: false }
+    dsh_recount(mut s)
+    s
+}
+
+priv fn dsh_index(s: DshState, id: u64) -> u64 {
+    for i in 0..s.blocks.len() {
+        let seen = s.blocks.get_view(i)
+        if seen is .Some(b) {
+            if b.id == id {
+                return i
+            }
+        }
+    }
+    s.blocks.len()
+}
+
+priv fn dsh_set_gate(mut s: DshState, move gate: str) {
+    s.gate = gate
+}
+
+priv fn dsh_set_note(mut s: DshState, id: u64, move text: str) {
+    for b in mut s.blocks {
+        if b.id == id {
+            b.note = text.clone()
+        }
+    }
+}
+
+priv fn dsh_toggle(mut s: DshState, id: u64, on: bool) {
+    for b in mut s.blocks {
+        if b.id == id {
+            b.done = on
+        }
+    }
+    dsh_recount(mut s)
+}
+
+priv fn dsh_bump(mut s: DshState, id: u64, up: bool) {
+    for b in mut s.blocks {
+        if b.id == id {
+            let delta = if up { 1i64 } else { -1i64 }
+            b.qty = hudger.dsh_clamp_qty(b.qty.to_i64() + delta)
+        }
+    }
+    dsh_recount(mut s)
+}
+
+priv fn dsh_move(mut s: DshState, id: u64, up: bool) {
+    let at = dsh_index(s, id)
+    if at >= s.blocks.len() {
+        return
+    }
+    let other = if up {
+        if at == 0u64 {
+            return
+        } else {
+            at - 1u64
+        }
+    } else {
+        if at + 1u64 >= s.blocks.len() {
+            return
+        } else {
+            at + 1u64
+        }
+    }
+    let fresh: Vec<DshBlock> = []
+    for i in 0..s.blocks.len() {
+        let pick = if i == at { other } else if i == other { at } else { i }
+        let seen = s.blocks.get_view(pick)
+        if seen is .Some(b) {
+            fresh.push(b.to_owned())
+        } else {
+            fresh.push(DshBlock {})
+        }
+    }
+    s.blocks = fresh
+}
+
+priv fn dsh_apply(mut s: DshState, move msg: DshMsg) {
+    s.finished = false
+    match msg {
+        .Gate(g) => dsh_set_gate(mut s, move g),
+        .Note(id, text) => dsh_set_note(mut s, id, move text),
+        .Toggle(id, on) => dsh_toggle(mut s, id, on),
+        .Less(id) => dsh_bump(mut s, id, false),
+        .More(id) => dsh_bump(mut s, id, true),
+        .Up(id) => dsh_move(mut s, id, true),
+        .Down(id) => dsh_move(mut s, id, false),
+        .Finish => s.finished = true,
+        .Reopen => s.finished = false,
+    }
+}
+
+priv fn dsh_event(mut s: DshState, move msg: DshMsg, mut cmds: web.Cmds<DshMsg>) {
+    // Reordering a focused element may detach it; restore its keyed control.
+    if msg is .Up(id) {
+        cmds.focus(web.Id.root().child("dsh-b-$id").child("dsh-move-$id").child("up"))
+    }
+    if msg is .Down(id) {
+        cmds.focus(web.Id.root().child("dsh-b-$id").child("dsh-move-$id").child("down"))
+    }
+    dsh_apply(mut s, move msg)
+}
+
+priv fn dsh_block_check(mut v: web.View<DshMsg>, bid: u64, title: str, on: bool) {
+    v.label(class: "dsh-check") { v =>
+        v.checkbox("dsh-done-$bid", title, on) { done => .Toggle(bid, done) }
+        v.span(class: "dsh-check-text") { v => v.text(title) }
+    }
+}
+
+priv fn dsh_block_note(mut v: web.View<DshMsg>, bid: u64, title: str, value: str) {
+    v.field("dsh-note-$bid", "Note for $title", value, kind: .Area, placeholder: "What did the crew find?", class: "dsh-note") { move t => .Note(bid, t) }
+}
+
+priv fn dsh_draw(s: DshState, mut v: web.View<DshMsg>) {
+    let caption = hudger.dsh_progress_label(s.done, s.total)
+    let fill = hudger.dsh_fill_style(s.done, s.total)
+    let summary = hudger.dsh_shift_line(s.done, s.total, s.materials)
+    v.div(class: "dsh-doc") { v =>
+        v.header(class: "dsh-head") { v =>
+            v.p(class: "dsh-kicker") { v => v.text("Day sheet · Hardscape") }
+            v.h3(class: "dsh-title") { v => v.text("Pearson walk") }
+            v.p(class: "dsh-sub") { v => v.text("Work from the front gate toward the house. Sample notes and counts reset on reload.") }
+        }
+        v.div(class: "dsh-grid") { v =>
+            v.div(class: "dsh-main") { v =>
+                v.section(class: "dsh-gate", label: "Route access") { v =>
+                    v.el("h4", class: "dsh-h") { v => v.text("Route access") }
+                    v.field("dsh-gate-note", "Gate and parking note", s.gate, kind: .Area, placeholder: "Side gate, code, where to park…", class: "dsh-note") { move t => .Gate(t) }
+                    v.p(class: "dsh-pencil") { v => v.text("The side gate sticks after rain. Lift it before pulling.") }
+                }
+                v.section(class: "dsh-blocks", label: "Job blocks") { v =>
+                    v.el("h4", class: "dsh-h") { v => v.text("Job blocks") }
+                    v.p(class: "dsh-hint") { v => v.text("Work top to bottom. Nudge a block with its up and down buttons, tick it when done.") }
+                    let total = s.blocks.len()
+                    let pos: u64 = 0
+                    for b in s.blocks {
+                        let bid = b.id
+                        let first = pos == 0u64
+                        let last = pos + 1u64 == total
+                        hudger_web.dsh_block(mut v, "dsh-b-$bid", b.title, b.done) { v =>
+                            dsh_block_check(mut v, bid, b.title, b.done)
+                            dsh_block_note(mut v, bid, b.title, b.note)
+                            hudger_web.dsh_stepper(mut v, hudger.CountDisplay { key: "dsh-qty-$bid", label: "${b.unit} count: ${b.title}", value: hudger.dsh_qty_label(b.qty, b.unit), at_min: b.qty == 0u64, at_max: b.qty >= 99u64 }, .Less(bid), .More(bid))
+                            hudger_web.dsh_movers(mut v, "dsh-move-$bid", b.title, .Up(bid), .Down(bid), hudger_web.DshEnds { first, last })
+                        }
+                        pos += 1u64
+                    }
+                }
+                v.section(class: "dsh-photos", label: "Before and after photos") { v =>
+                    v.el("h4", class: "dsh-h") { v => v.text("Before and after") }
+                    v.p(class: "dsh-hint") { v => v.text("Same marker, same frame. The downspout stays in view.") }
+                    v.div(class: "dsh-photo-pair") { v =>
+                        hudger_web.dsh_photo(mut v, "assets/path-before.webp", "Path before the crew started: uneven slabs with weeds along both edges", "Before · from the gate marker")
+                        hudger_web.dsh_photo(mut v, "assets/path-after.webp", "Path after re-laying: even slabs with brushed gravel joints", "After · from the gate marker")
+                    }
+                }
+            }
+            v.aside(class: "dsh-side", label: "Shift progress") { v =>
+                v.el("h4", class: "dsh-h") { v => v.text("Shift") }
+                hudger_web.dsh_progress(mut v, caption, fill)
+                v.p(class: "dsh-materials") { v =>
+                    v.attr("aria-live", "polite")
+                    v.text("Materials counted: ${s.materials} items")
+                }
+                if s.finished {
+                    v.div(key: "summary", class: "dsh-summary") { v =>
+                        v.attr("role", "status")
+                        v.el("h5") { v => v.text("Shift finished") }
+                        v.p { v => v.text(summary) }
+                        v.p(class: "dsh-kept") { v => v.text("Editing reopens the shift. Nothing was submitted.") }
+                        hudger_web.button(mut v, hudger_web.Action { key: "dsh-reopen", title: "Reopen shift", kind: .Outline }, .Reopen)
+                    }
+                } else {
+                    v.div(key: "finish", class: "dsh-finish") { v =>
+                        v.p(class: "dsh-hint") { v => v.text("Check the counts against the barrows before finishing.") }
+                        hudger_web.button(mut v, hudger_web.Action { key: "dsh-finish", title: "Finish shift" }, .Finish)
+                    }
+                }
+            }
+        }
+        v.footer(class: "dsh-foot") { v =>
+            v.p { v => v.text("Sample field document. Gate code and counts are invented.") }
+        }
+    }
+}
+
+pub fn daysheet_part() -> web.Part<DshState, DshMsg, web.Empty> {
+    web.Part.from("daysheet", dsh_init, dsh_draw, dsh_event)
+}
+
+pub fn daysheet() -> str {
+    web.render_html() { v =>
+        v.section(class: "dsh-fragment", label: "Crew work sheet") { v =>
+            v.island(daysheet_part(), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+        }
+    }
+}

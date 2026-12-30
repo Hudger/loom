@@ -1,0 +1,281 @@
+namespace apps
+
+// Demo records remain in the current island only. No booking or email is sent.
+@derive(Eq, Show, Default, web.Wire)
+pub struct Opportunity {
+    pub id: u64 = 0
+    pub customer: str = ""
+    pub title: str = ""
+    pub value: u64 = 0
+    pub stage: u32 = 0
+    pub owner: u32 = 0
+    pub days: u32 = 0
+    pub image: str = ""
+    pub history: Vec<str> = []
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum SalesFilter {
+    @std.Default(default)
+    All
+    Mine
+    Follow
+    Large
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum SalesPage {
+    @std.Default(default)
+    Results
+    Create
+    Record(u64)
+}
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct PipelineState {
+    pub deals: Vec<Opportunity> = []
+    pub page: SalesPage = .Results
+    pub filter: SalesFilter = .All
+    pub listing: bool = false
+    pub by_price: bool = false
+    pub query: str = ""
+    pub before: Opportunity = Opportunity {}
+    pub note: str = ""
+    pub job: str = ""
+    pub customer: str = ""
+    pub price: str = ""
+    pub new_stage: u32 = 0
+    pub error: str = ""
+    pub notice: str = ""
+    pub next: u64 = 121
+}
+
+pub enum PipelineMsg {
+    Filter(SalesFilter)
+    Search(str)
+    List(bool)
+    ByPrice
+    Clear
+    Pick(u64)
+    Back
+    New(u32)
+    Create
+    Job(str)
+    Customer(str)
+    Price(str)
+    Note(str)
+    SaveNote
+    Advance(u32)
+    Owner(u32)
+    Undo
+}
+
+pub fn sample_pipeline() -> PipelineState {
+    PipelineState {
+        deals: [
+            Opportunity { id: 109, title: "Entry courtyard", customer: "Maple House", value: 12800, stage: 0, owner: 0, days: 1, image: "entry", history: ["Referred by North Shore Architects.", "A dog-friendly path with low lighting."] },
+            Opportunity { id: 110, title: "Spring cleanup", customer: "Mika Brooks", value: 980, stage: 0, owner: 1, days: 2, history: ["Web inquiry. Include the rear garden."] },
+            Opportunity { id: 111, title: "Side-yard fence", customer: "Cedar Lane HOA", value: 6450, stage: 0, owner: 2, days: 8, history: ["Board approval needed before survey."] },
+            Opportunity { id: 112, title: "Terrace wall", customer: "Jon Bell", value: 8750, stage: 1, owner: 1, days: 6, history: ["Check truck access for stone delivery.", "Sketch received from client."] },
+            Opportunity { id: 113, title: "Drip irrigation", customer: "Fernwood School", value: 3150, stage: 1, owner: 0, days: 3, history: ["Meet the site manager at the west entrance."] },
+            Opportunity { id: 114, title: "Rear garden", customer: "Avery Lane", value: 16400, stage: 1, owner: 2, days: 4, image: "garden", history: ["Native perennials, play space, no lawn."] },
+            Opportunity { id: 115, title: "Path lighting", customer: "Helen Wong", value: 5290, stage: 2, owner: 2, days: 7, history: ["Requested dusk mock-up.", "Allow 12 path lights and one transformer."] },
+            Opportunity { id: 116, title: "Flagstone approach", customer: "The Spruce Hotel", value: 22600, stage: 2, owner: 0, days: 2, image: "stone", history: ["Stone samples presented in the lobby."] },
+            Opportunity { id: 117, title: "Maple pruning", customer: "Kelly Page", value: 1450, stage: 2, owner: 1, days: 1, history: ["Crew has confirmed lift access."] },
+            Opportunity { id: 118, title: "Courtyard lighting", customer: "Reed & Finch", value: 6700, stage: 3, owner: 0, days: 1, image: "lights", history: ["Approved courtyard layout.", "Reserve amber fixtures for May."] },
+            Opportunity { id: 119, title: "Lawn maintenance", customer: "Eastbank Lofts", value: 18600, stage: 3, owner: 1, days: 3, history: ["Annual mowing and edging agreement approved."] },
+            Opportunity { id: 120, title: "Patio extension", customer: "Sam Rivera", value: 9450, stage: 3, owner: 2, days: 5, history: ["Client approved the updated footprint."] },
+        ]
+    }
+}
+
+pub fn sales_stage(stage: u32) -> str {
+    match stage {
+        0 => "New inquiry",
+        1 => "Site visit",
+        2 => "Estimate sent",
+        _ => "Approved",
+    }
+}
+
+pub fn sales_owner(owner: u32) -> str {
+    match owner {
+        0 => "Mae Foster",
+        1 => "Noah Dixon",
+        _ => "Leila Park",
+    }
+}
+
+pub fn sales_late(item: Opportunity) -> bool { item.days >= 5 && item.stage != 3 }
+
+priv fn sales_fold(value: str) -> str {
+    let bytes = std.bytes.Bytes.with_capacity(value.len())
+    for i in 0..value.len() {
+        bytes.push_byte(web.to_lower_ascii(value.byte(i)))
+    }
+    std.text.from_utf8_lossy(bytes.view_of())
+}
+
+pub fn sales_matches(item: Opportunity, filter: SalesFilter, query: str) -> bool {
+    let matches = match filter {
+        .All => true,
+        .Mine => item.owner == 0,
+        .Follow => sales_late(item),
+        .Large => item.value >= 10000,
+    }
+    if !matches { return false }
+    if query.trim().is_empty() { return true }
+    let keywords = "${item.customer} ${item.title} ${sales_owner(item.owner)} ${sales_stage(item.stage)} ${item.id}"
+    sales_fold(keywords).contains(sales_fold(query.trim()))
+}
+
+/// Stable sorted indices keep identities and undo snapshots independent of presentation.
+pub fn sales_rows(s: PipelineState) -> Vec<u64> {
+    let indices: Vec<u64> = []
+    for i in 0..s.deals.len() {
+        if !sales_matches(s.deals[i], s.filter, s.query) { continue }
+        indices.push(i)
+        if s.by_price {
+            let j = indices.len() - 1
+            while j > 0 {
+                let prev = indices[j - 1]
+                if s.deals[prev].value >= s.deals[i].value { break }
+                indices[j] = prev
+                j -= 1
+            }
+            indices[j] = i
+        }
+    }
+    indices
+}
+
+pub fn sales_amount(s: PipelineState, rows: Vec<u64>, stage: u32) -> u64 {
+    let dollars: u64 = 0
+    for i in rows {
+        if s.deals[i].stage == stage { dollars += s.deals[i].value }
+    }
+    dollars
+}
+
+priv fn sales_open(mut s: PipelineState, page: SalesPage) {
+    s.page = page
+    s.error = ""
+    s.note = ""
+}
+
+priv fn sales_create(mut s: PipelineState) {
+    let title = s.job.trim()
+    let customer = s.customer.trim()
+    let price = std.num.parse_u64(s.price.trim()) ?? 0u64
+    if title.is_empty() || customer.is_empty() {
+        s.error = "Enter a project and customer."
+        return
+    }
+    if title.len() > 96 || customer.len() > 96 {
+        s.error = "Shorten the project and customer names."
+        return
+    }
+    if price == 0 || price > 9999999 {
+        s.error = "Enter a whole dollar value from 1 to 9,999,999."
+        return
+    }
+    let id = s.next
+    s.next += 1
+    let stage = s.new_stage
+    let deal = Opportunity {
+        id, title, customer, value: price, stage,
+        history: ["Added to ${sales_stage(stage)} by Mae Foster."],
+    }
+    s.deals.push(move deal)
+    s.filter = .All
+    s.query = ""
+    s.before = Opportunity {}
+    s.notice = "Opportunity created."
+    sales_open(mut s, .Record(id))
+}
+
+priv fn sales_mutate(mut s: PipelineState, id: u64, move msg: PipelineMsg) {
+    for i in 0..s.deals.len() {
+        if s.deals[i].id != id { continue }
+        let event = ""
+        let old = s.deals[i].clone()
+        match move msg {
+            .Advance(to) => {
+                if to > 3 || old.stage == to { return }
+                event = "Moved from ${sales_stage(old.stage)} to ${sales_stage(to)}."
+                s.deals[i].stage = to
+            },
+            .Owner(to) => {
+                if to > 2 || old.owner == to { return }
+                event = "Assigned to ${sales_owner(to)}."
+                s.deals[i].owner = to
+            },
+            .SaveNote => {
+                let note = s.note.trim()
+                if note.is_empty() || note.len() > 800 {
+                    s.error = "Add a short note before saving."
+                    return
+                }
+                event = "Mae Foster: $note"
+                s.note = ""
+            },
+            _ => return,
+        }
+        s.error = ""
+        s.before = move old
+        s.deals[i].history.push(move event)
+        s.deals[i].days = 0
+        s.notice = "Updated ${s.deals[i].title}."
+        return
+    }
+}
+
+pub fn pipeline_reduce(mut s: PipelineState, move msg: PipelineMsg) {
+    match move msg {
+        .Filter(filter) => s.filter = filter,
+        .List(list) => s.listing = list,
+        .Search(query) => s.query = move query,
+        .ByPrice => s.by_price = !s.by_price,
+        .Clear => { s.filter = .All; s.query = "" },
+        .Back => sales_open(mut s, .Results),
+        .Pick(id) => {
+            for deal in s.deals {
+                if deal.id == id {
+                    if s.before.id != id {
+                        s.notice = ""
+                        s.before = Opportunity {}
+                    }
+                    sales_open(mut s, .Record(id))
+                    return
+                }
+            }
+        },
+        .New(stage) => {
+            if stage > 3 { return }
+            s.new_stage = stage
+            s.job = ""
+            s.customer = ""
+            s.price = ""
+            sales_open(mut s, .Create)
+        },
+        .Customer(raw) => s.customer = move raw,
+        .Job(raw) => s.job = move raw,
+        .Price(raw) => s.price = move raw,
+        .Note(raw) => s.note = move raw,
+        .Create => if s.page is .Create { sales_create(mut s) },
+        .Undo => {
+            if s.before.id == 0 { return }
+            for i in 0..s.deals.len() {
+                if s.deals[i].id == s.before.id {
+                    s.deals[i] = s.before.clone()
+                    s.before = Opportunity {}
+                    s.notice = "Last change undone."
+                    return
+                }
+            }
+        },
+        .Advance(stage) => if s.page is .Record(id) { sales_mutate(mut s, id, .Advance(stage)) },
+        .Owner(owner) => if s.page is .Record(id) { sales_mutate(mut s, id, .Owner(owner)) },
+        .SaveNote => if s.page is .Record(id) { sales_mutate(mut s, id, .SaveNote) },
+    }
+}

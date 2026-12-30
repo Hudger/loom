@@ -3,6 +3,20 @@ import { stringify, render, stylesheet, VARIANTS } from '@kineticons/core'
 
 const catalog = new Map(ICONS.map((icon) => [icon.name, icon]))
 
+// Blood Web owns its DOM. Paint Kineticons without replacing nodes the
+// reconciler tracks, including symbols that only appear after interaction.
+export function islandIcons(names) {
+  return [...new Set(names)]
+    .map((name) => {
+      const icon = catalog.get(name)
+      if (!icon) throw Error(`Unknown Blood Web icon: ${name}`)
+      const svg = stringify(render(icon, { size: 20, variant: 'outline' }))
+      const mask = Buffer.from(svg).toString('base64')
+      return `[data-wicon="${name}"]{--wicon:url("data:image/svg+xml;base64,${mask}")}`
+    })
+    .join('\n')
+}
+
 function resolveIcons(html, used) {
   const missing = new Set()
   const content = html.replace(
@@ -70,7 +84,11 @@ if (import.meta.main) {
     fonts.push('literata', 'archivo', 'schibsted-grotesk')
   }
   const html = resolveIcons(await Bun.file(input).text(), used)
-  const css = stylesheet([...used])
+  let css = stylesheet([...used])
+  if (manifest) {
+    const names = (await Bun.file('hudger_web/icons.txt').text()).trim().split(/\s+/)
+    css += '\n' + islandIcons(names)
+  }
   const files = Array.from(new Bun.Glob('*.css').scanSync(import.meta.dir)).sort()
   const kit = await Promise.all(files.map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
   const masks = `:root{--hudger-dither:url("data:image/svg+xml,${encodeURIComponent(ditherTile())}")}`

@@ -1,0 +1,52 @@
+namespace apps
+
+test "changing one example does not affect sibling instances" {
+    let stage = PieceState { example: .Stage }
+    let count = PieceState { example: .Counter }
+    for _ in 0..12 { update_piece(mut stage, .More) }
+    assert stage.count == 10
+    assert count.count == 2
+    update_piece(mut stage, .Reset)
+    assert stage.example == .Stage
+    assert stage.count == 2
+    for _ in 0..4 { update_piece(mut count, .Less) }
+    assert count.count == 0
+    assert stage.count == 2
+}
+
+test "start over clears stop progress" {
+    let s = PieceState { example: .Progress, count: 10 }
+    update_piece(mut s, .Reset)
+    assert s.count == 0
+}
+
+test "reorder controls stop at the top and bottom" {
+    let s = PieceState { example: .Reorder }
+    for _ in 0..4 { update_piece(mut s, .Up) }
+    assert s.position == 0
+    for _ in 0..4 { update_piece(mut s, .Down) }
+    assert s.position == 2
+}
+
+test "one registered part renders different initial views from props" {
+    let card = piece(.Opportunity)
+    let choice = piece(.Choice)
+    assert card.contains("hudger-piece")
+    assert card.contains("Maple House")
+    assert card.contains("aria-expanded")
+    assert card.contains("data-wicon")
+    assert !card.contains("data-ki=")
+    assert choice.contains("Every other week")
+    assert !choice.contains("Maple House")
+    assert !choice.contains("<main")
+}
+
+test "sales widget embeds a real board without nesting page landmarks" {
+    let html = pipeline()
+    assert html.contains("data-bw-island")
+    assert html.contains("Entry courtyard")
+    assert html.contains("Find opportunities")
+    assert html.contains("data-wicon")
+    assert !html.contains("<main")
+    assert !html.contains("pipeline.html")
+}

@@ -1,5 +1,14 @@
 import { expect, test } from 'bun:test'
-import { ditherTile, inlineIcons } from './assets.mjs'
+import { ditherTile, inlineIcons, islandIcons } from './assets.mjs'
+
+test('islands get a single local mask per registered icon, including icons used after hydration', () => {
+  const css = islandIcons(['leaf', 'leaf', 'plus'])
+  expect(css.match(/data-wicon=/g)).toHaveLength(2)
+  expect(css).toContain('data-wicon="plus"')
+  const svg = Buffer.from(css.split('base64,')[1].split('"')[0], 'base64').toString()
+  expect(svg).toContain('data-icon="leaf"')
+  expect(() => islandIcons(['unknown-glyph'])).toThrow('unknown-glyph')
+})
 
 test('the dither mask fades from solid to sparse without clipping the shortest columns', () => {
   const dots = [...ditherTile().matchAll(/M(\d+),(\d+)h1v1h-1z/g)]

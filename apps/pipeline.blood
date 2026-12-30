@@ -1,0 +1,241 @@
+namespace apps
+
+priv fn sales_initial(move _props: web.Empty) -> PipelineState { sample_pipeline() }
+
+priv fn sales_event(mut s: PipelineState, move msg: PipelineMsg, mut _cmds: web.Cmds<PipelineMsg>) {
+    pipeline_reduce(mut s, move msg)
+}
+
+priv fn sales_mode(mut v: web.View<PipelineMsg>, s: PipelineState) {
+    v.div(class: "sl-mode", role: "group", label: "Pipeline layout") { v =>
+        hudger_web.tool(mut v, hudger_web.Tool { key: "board", title: "Board", glyph: "kanban", toggle: true, active: !s.listing }) { => .List(false) }
+        hudger_web.tool(mut v, hudger_web.Tool { key: "list", title: "List", glyph: "list", toggle: true, active: s.listing }) { => .List(true) }
+    }
+}
+
+priv fn sales_filter(mut v: web.View<PipelineMsg>, label: str, current: SalesFilter, target: SalesFilter) {
+    let item = hudger_web.Tool { key: label.clone(), title: label.clone(), toggle: true, active: current == target }
+    hudger_web.tool(mut v, item) { => .Filter(target) }
+}
+
+priv fn sales_tools(s: PipelineState, mut v: web.View<PipelineMsg>) {
+    v.div(class: "sl-tools") { v =>
+        v.div(class: "sl-filters", role: "group", label: "Saved filters") { v =>
+            sales_filter(mut v, "All work", s.filter, .All)
+            sales_filter(mut v, "Mine", s.filter, .Mine)
+            sales_filter(mut v, "Needs follow-up", s.filter, .Follow)
+            sales_filter(mut v, "$$10k+", s.filter, .Large)
+        }
+        v.div(class: "sl-find") { v =>
+            hudger_web.icon(mut v, "search")
+            v.field("search", "Find opportunities", s.query, kind: .Search, placeholder: "Search projects…") { move q => .Search(move q) }
+        }
+        hudger_web.tool(mut v, hudger_web.Tool { key: "order", title: "Value ↓", toggle: true, active: s.by_price }) { => .ByPrice }
+    }
+}
+
+priv fn sales_card(d: Opportunity, mut v: web.View<PipelineMsg>) {
+    let late = sales_late(d)
+    let age = if late { "Follow up · ${d.days}d" } else if d.days == 0 { "Just now" } else { "${d.days}d ago" }
+    let id = d.id
+    let item = hudger_web.SalesItem {
+        id, title: d.title.clone(), client: d.customer.clone(), stage: sales_stage(d.stage),
+        amount: hudger.whole_price(d.value), owner: sales_owner(d.owner),
+        portrait: "p${d.owner + 1}", photo: d.image.clone(), activity: age, late,
+    }
+    hudger_web.sales_item(mut v, item) { => .Pick(id) }
+}
+
+priv fn sales_lane(s: PipelineState, indices: Vec<u64>, stage: u32, mut v: web.View<PipelineMsg>) {
+    let count: u64 = 0
+    for i in indices {
+        if s.deals[i].stage == stage { count += 1 }
+    }
+    let name = sales_stage(stage)
+    let total = sales_amount(s, indices, stage)
+    let key = "lane-$stage"
+    v.section(key: key, class: "sl-lane", label: name) { v =>
+        hudger_web.lane_head(mut v, hudger_web.LaneHead {
+            label: name.clone(), count, stage, amount: hudger.whole_price(total),
+        }) { => .New(stage) }
+        v.div(class: "sl-pile") { v =>
+            for i in indices {
+                if s.deals[i].stage == stage { sales_card(s.deals[i], mut v) }
+            }
+            if count == 0 { v.p(class: "sl-empty-lane") { v => v.text("No projects") } }
+        }
+    }
+}
+
+priv fn sales_notice(s: PipelineState, mut v: web.View<PipelineMsg>) {
+    v.div(key: "notice", class: "sl-alert", role: "status", hidden: s.notice.is_empty()) { v =>
+        v.span { v => v.text(s.notice) }
+        if s.before.id != 0 {
+            hudger_web.tool(mut v, hudger_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo }
+        }
+    }
+}
+
+priv fn sales_overview(s: PipelineState, mut v: web.View<PipelineMsg>) {
+    let rows = sales_rows(s)
+    let open = sales_amount(s, rows, 0) + sales_amount(s, rows, 1) + sales_amount(s, rows, 2)
+    let won = sales_amount(s, rows, 3)
+    let noun = if rows.len() == 1 { "project" } else { "projects" }
+    v.div(key: "results", class: "sl-home") { v =>
+        v.header(class: "sl-head") { v =>
+            v.div { v =>
+                v.h3(class: "sl-title") { v => v.text("Opportunities") }
+                v.p { v => v.text("${rows.len()} $noun · ${hudger.whole_price(open)} open · ${hudger.whole_price(won)} approved") }
+            }
+            sales_mode(mut v, s)
+            hudger_web.tool(mut v, hudger_web.Tool { key: "add", title: "New opportunity", glyph: "plus", primary: true }) { => .New(0) }
+        }
+        sales_tools(s, mut v)
+        sales_notice(s, mut v)
+        if rows.is_empty() {
+            v.div(key: "empty", class: "sl-empty") { v =>
+                hudger_web.icon(mut v, "search")
+                v.el("h4") { v => v.text("No matching projects") }
+                v.p { v => v.text("Try a different name or widen your filters.") }
+                hudger_web.button(mut v, hudger_web.Action { key: "clear", title: "Clear filters", kind: .Outline }, .Clear)
+            }
+        } else if s.listing {
+            v.div(key: "list", class: "h-deals-list") { v =>
+                v.div(class: "sl-list-head", decorative: true) { v =>
+                    v.span { v => v.text("Project / customer") }
+                    v.span { v => v.text("Stage") }
+                    v.span { v => v.text("Value") }
+                    v.span { v => v.text("Last activity") }
+                    v.span { v => v.text("Owner") }
+                }
+                for i in rows { sales_card(s.deals[i], mut v) }
+            }
+        } else {
+            v.div(key: "board", class: "sl-board") { v =>
+                for col in 0..4 { sales_lane(s, rows, col.to_u32(), mut v) }
+            }
+        }
+        v.p(class: "sl-foot") { v => v.text("Follow-up flags appear after five days without activity. These sample records reset on reload.") }
+    }
+}
+
+priv fn sales_back(mut v: web.View<PipelineMsg>) {
+    hudger_web.tool(mut v, hudger_web.Tool { key: "back", title: "All opportunities", glyph: "arrow-left" }) { => .Back }
+}
+
+priv fn sales_error(s: PipelineState, mut v: web.View<PipelineMsg>) {
+    v.p(key: "error", class: "sl-error", role: "alert", hidden: s.error.is_empty()) { v => v.text(s.error) }
+}
+
+priv fn sales_add_form(s: PipelineState, mut v: web.View<PipelineMsg>) {
+    v.div(key: "new", class: "sl-create") { v =>
+        sales_back(mut v)
+        v.h3(class: "sl-title") { v => v.text("New opportunity") }
+        v.p { v => v.text("Start in ${sales_stage(s.new_stage)}. Use fictional details for this demo.") }
+        v.form("new", "#crm/sales-pipeline", { move _form => .Create }) { v =>
+            v.attr("class", "sl-form")
+            v.label { v =>
+                v.text("Project")
+                v.field("project", "Project", s.job, class: "h-input", placeholder: "Front walkway", required: true) { move text => .Job(move text) }
+            }
+            v.label { v =>
+                v.text("Customer")
+                v.field("customer", "Customer", s.customer, class: "h-input", placeholder: "Sam Reed", required: true) { move text => .Customer(move text) }
+            }
+            v.label { v =>
+                v.text("Value (whole dollars)")
+                v.field("price", "Value in whole dollars", s.price, kind: .Number, class: "h-input", placeholder: "7500", required: true) { move text => .Price(move text) }
+            }
+            sales_error(s, mut v)
+            v.div(class: "sl-form-actions") { v =>
+                v.submit("Create opportunity", class: "h-btn h-primary")
+                hudger_web.button(mut v, hudger_web.Action { key: "cancel", title: "Cancel", kind: .Ghost }, .Back)
+            }
+        }
+    }
+}
+
+priv fn sales_record(s: PipelineState, item: Opportunity, mut v: web.View<PipelineMsg>) {
+    let key = "details-${item.id}"
+    v.div(key: key, class: "sl-record") { v =>
+        sales_back(mut v)
+        v.header(class: "sl-subject") { v =>
+            v.p { v => v.text("OP-${item.id} · ${item.customer}") }
+            v.h3(class: "sl-title") { v => v.text(item.title) }
+        }
+        sales_notice(s, mut v)
+        v.div(class: "sl-record-grid") { v =>
+            v.div(class: "sl-sheet") { v =>
+                v.div(class: "sl-facts") { v =>
+                    hudger_web.stat(mut v, "Project value", hudger.whole_price(item.value))
+                    hudger_web.stat(mut v, "Stage", sales_stage(item.stage))
+                    hudger_web.stat(mut v, "Owner", sales_owner(item.owner))
+                }
+                v.el("h4") { v => v.text("Move to stage") }
+                v.div(class: "sl-stages", role: "group", label: "Move to stage") { v =>
+                    for col in 0..4 {
+                        let stage = col.to_u32()
+                        let label = sales_stage(stage)
+                        hudger_web.tool(mut v, hudger_web.Tool { key: "stage-$stage", title: label, toggle: true, active: item.stage == stage }) { => .Advance(stage) }
+                    }
+                }
+                v.el("h4") { v => v.text("Assign owner") }
+                v.div(class: "sl-owners", role: "group", label: "Assign owner") { v =>
+                    for row in 0..3 {
+                        let person = row.to_u32()
+                        let label = sales_owner(person)
+                        hudger_web.tool(mut v, hudger_web.Tool { key: "owner-$person", title: label, toggle: true, active: item.owner == person }) { => .Owner(person) }
+                    }
+                }
+                if !item.image.is_empty() {
+                    v.el("img", class: "sl-property") { v =>
+                        v.attr("alt", "Site reference for ${item.title}")
+                        v.attr("src", "assets/${item.image}.webp")
+                    }
+                }
+            }
+            v.aside(class: "sl-log", label: "Project activity") { v =>
+                v.el("h4") { v => v.text("Activity") }
+                v.form("note-form", "#crm/sales-pipeline", { move _form => .SaveNote }) { v =>
+                    v.field("note", "New project note", s.note, kind: .Area, class: "h-input", placeholder: "Record a call or add a site note…") { move text => .Note(move text) }
+                    sales_error(s, mut v)
+                    v.submit("Add note", class: "h-btn h-outline h-sm")
+                }
+                v.el("ol", class: "sl-history") { v =>
+                    for ix in 0..item.history.len() {
+                        let idx = item.history.len() - ix - 1
+                        let row_key = "event-$idx"
+                        v.li(key: row_key) { v =>
+                            hudger_web.icon(mut v, "history")
+                            v.span { v => v.text(item.history[idx]) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn sales_draw(s: PipelineState, mut v: web.View<PipelineMsg>) {
+    v.section(class: "sl-main", label: "Opportunity manager") { v =>
+        match s.page {
+            .Results => sales_overview(s, mut v),
+            .Create => sales_add_form(s, mut v),
+            .Record(id) => {
+                for i in 0..s.deals.len() {
+                    if s.deals[i].id == id { sales_record(s, s.deals[i], mut v) }
+                }
+            },
+        }
+    }
+}
+
+pub fn pipeline_part() -> web.Part<PipelineState, PipelineMsg, web.Empty> {
+    web.Part.from("pipeline", sales_initial, sales_draw, sales_event)
+}
+
+pub fn pipeline() -> str {
+    web.render_html() { v =>
+        v.island(pipeline_part(), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}
