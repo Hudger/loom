@@ -5,6 +5,7 @@ import { normalize, searchRank } from './component-index.js'
 const suggestions = [
   '#reports/operations-dashboard',
   '#crm/sales-pipeline',
+  '#scheduling/visit-planner',
   '#crm/dispatch-inbox',
   '#crm/crew-day-sheet',
 ]

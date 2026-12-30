@@ -1,0 +1,381 @@
+/* A shift is twenty half-hour marks. The text equivalent lives on the band. */
+.h-shift-strip {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 2px;
+  height: 26px;
+  min-width: 0;
+}
+.h-shift-key,
+.h-shift-key > span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.h-shift-key > span { gap: 5px; }
+.h-shift-key i { width: 13px; height: 13px; }
+:is(.h-shift-strip, .h-shift-key) [data-slot] {
+  display: block;
+  border-radius: 2px;
+}
+:is(.h-shift-strip, .h-shift-key) [data-slot='free'] {
+  background: color-mix(in srgb, var(--edge) 47%, var(--surface));
+  mask-image: var(--chart-dense);
+  mask-size: 5px 5px;
+}
+:is(.h-shift-strip, .h-shift-key) [data-slot='busy'] {
+  background: var(--muted);
+  mask-image: var(--chart-slash);
+}
+:is(.h-shift-strip, .h-shift-key) [data-slot='visit'] {
+  background: var(--accent-text);
+  mask-image: var(--chart-dense);
+  mask-size: 4px 4px;
+}
+:is(.h-shift-strip, .h-shift-key) [data-slot='travel'] {
+  background: var(--amber);
+  mask-image: var(--chart-check);
+  mask-size: 5px 5px;
+}
+.h-planner {
+  container: planner / inline-size;
+  color: var(--ink);
+  font: var(--type-body);
+  letter-spacing: -.008em;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  --plan-border: 1px solid var(--line);
+}
+.h-plan-board {
+  display: grid;
+  grid-template-columns: minmax(252px, 27%) minmax(0, 1fr);
+  background: var(--surface);
+  border: var(--plan-border);
+  border-radius: var(--lg);
+}
+.h-plan-board > .h-plan-queue {
+  border-right: var(--plan-border);
+  padding: var(--space-5) var(--space-4);
+}
+.h-plan-sheet {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+  padding: var(--space-5) clamp(16px, 2.5cqi, 36px) var(--space-6);
+}
+.h-planner header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  min-height: 24px;
+}
+.h-planner header strong {
+  font: 680 15px/1.4 var(--font);
+  letter-spacing: -.02em;
+}
+.h-planner header > span,
+.h-plan-crew small,
+.h-plan-readout,
+.h-no-times,
+.h-plan-review span,
+.h-plan-ticket span,
+.h-plan-receipt p {
+  color: var(--muted);
+  font: var(--type-caption);
+}
+.h-plan-readout { margin-top: var(--space-3); }
+.h-plan-queue {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.h-plan-queue header { margin: 0 4px 4px; }
+.h-planner > .h-plan-queue { max-width: 420px; }
+.h-request-row,
+.h-plan-crew,
+.h-plan-day,
+.h-plan-time {
+  border-radius: var(--md);
+  border: 1px solid transparent;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  transition: background var(--fast), border-color var(--fast), color var(--fast);
+}
+:is(.h-request-row, .h-plan-crew, .h-plan-day, .h-plan-time):hover:not(:disabled, [aria-pressed=true]) {
+  background: var(--soft);
+  border-color: var(--edge);
+}
+:is(.h-request-row, .h-plan-crew, .h-plan-day, .h-plan-time)[aria-pressed=true] {
+  border-color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-text) 4%, var(--surface));
+}
+.h-request-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--space-3) 10px;
+  gap: var(--space-3);
+  text-align: left;
+}
+.h-request-row img {
+  width: clamp(42px, 5cqi, 58px);
+  height: 58px;
+  border-radius: var(--sm);
+  object-fit: cover;
+}
+.h-request-row > span:not(.h-wicon),
+.h-plan-review > div,
+.h-plan-ticket {
+  display: grid;
+  gap: 2px;
+}
+.h-request-row strong,
+.h-plan-review strong,
+.h-plan-ticket strong {
+  font: 675 14px/1.4 var(--font);
+  letter-spacing: -.015em;
+}
+.h-request-row small {
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.h-request-row .h-wicon { color: var(--accent-text); }
+.h-request-row:disabled {
+  cursor: default;
+  opacity: 1;
+  background: var(--soft);
+}
+.h-request-row:disabled .h-wicon { color: var(--green); }
+.h-request-note {
+  margin: var(--space-3) var(--space-1) 0;
+  padding-block: var(--space-4);
+  border-top: var(--plan-border);
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font: 500 13px/1.55 var(--font);
+}
+.h-request-note strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font: var(--type-label);
+  color: var(--ink);
+}
+.h-plan-dates {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.h-plan-day {
+  display: grid;
+  justify-items: center;
+  padding: 8px 2px;
+  gap: 2px;
+  border: var(--plan-border, 1px solid var(--line));
+}
+.h-plan-day span,
+.h-plan-day small {
+  color: var(--muted);
+  font: var(--type-caption);
+}
+.h-plan-day strong {
+  font: 630 18px/1.25 var(--font);
+  letter-spacing: -.03em;
+}
+.h-plan-day small,
+.h-plan-day small span { font-size: 11px; }
+.h-plan-day[aria-pressed=true] :is(span, strong),
+.h-plan-crew[aria-pressed=true] .h-plan-person { color: var(--accent-text); }
+.h-plan-crews {
+  --lead: 142px;
+  --balance: 110px;
+  --gutter: 12px;
+  --row-pad: 11px;
+  display: grid;
+  gap: var(--space-1);
+}
+.h-plan-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-left: calc(var(--lead) + var(--gutter) + var(--row-pad));
+  margin-right: calc(var(--balance) + var(--gutter) + var(--row-pad));
+  margin-bottom: 1px;
+  color: var(--muted);
+  font: 550 11px/1.3 var(--font);
+}
+.h-plan-axis span {
+  width: 0;
+  display: flex;
+  white-space: nowrap;
+  justify-content: center;
+}
+.h-plan-axis span:first-child { justify-content: flex-start; }
+.h-plan-axis span:last-child { justify-content: flex-end; }
+.h-plan-crew {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--lead) minmax(0, 1fr) var(--balance);
+  gap: var(--gutter);
+  min-height: 51px;
+  padding: 8px calc(var(--row-pad) - 1px);
+  font: var(--type-label);
+  text-align: right;
+}
+.h-plan-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+}
+.h-plan-person img {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.h-plan-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.h-plan-time {
+  padding: 8px 12px;
+  min-width: 98px;
+  min-height: 38px;
+  font: var(--type-label);
+  border: 1px solid var(--edge);
+}
+.h-plan-time[aria-pressed=true],
+.h-plan-time[aria-pressed=true]:hover {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.h-plan-timebox .h-tool {
+  margin-top: var(--space-2);
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  text-align: left;
+  padding-block: var(--space-2);
+}
+.h-plan-review {
+  border-top: var(--plan-border);
+  padding-top: var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.h-plan-receipt {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  align-self: center;
+  gap: var(--space-5);
+  padding: clamp(12px, 5cqi, 64px) 0;
+  animation: h-rise var(--move) var(--ease);
+}
+.h-plan-receipt > .h-wicon {
+  color: var(--green);
+  --wicon-size: 36px;
+}
+.h-plan-receipt h3 {
+  font: var(--type-heading);
+  letter-spacing: -.023em;
+  margin-bottom: 6px;
+}
+.h-plan-receipt .h-row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.h-plan-ticket {
+  padding: var(--space-4) var(--space-6);
+  background: var(--soft);
+  border-radius: var(--md);
+}
+@container planner (max-width: 885px) {
+  .h-plan-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .h-plan-board > .h-plan-queue {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: var(--space-4);
+    border-right: 0;
+    border-bottom: var(--plan-border);
+  }
+  .h-plan-queue > :not(button) { grid-column: 1 / -1; }
+  .h-plan-board .h-request-row { grid-template-columns: minmax(0, 1fr); }
+  .h-plan-board .h-plan-queue > .h-tool { grid-column: 1/-1; justify-self: start; }
+  .h-plan-board .h-request-row .h-wicon { display: none; }
+  .h-plan-board .h-request-row img { width: 100%; height: 60px; }
+  .h-plan-board .h-request-note { padding: var(--space-3) 0 0; }
+}
+@container planner (max-width: 610px) {
+  .h-plan-board { border: 0; }
+  .h-plan-board > .h-plan-queue {
+    display: flex;
+    gap: 3px;
+    padding: 0 0 var(--space-3);
+  }
+  .h-plan-board .h-request-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 6px 8px;
+  }
+  .h-plan-board .h-request-row > span:not(.h-wicon) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 6px;
+  }
+  .h-plan-board .h-request-row strong { width: 100%; }
+  .h-plan-board .h-request-row small + small::before { content: '·  '; }
+  .h-plan-board .h-request-row img { width: 40px; height: 40px; }
+  .h-plan-board .h-request-row .h-wicon { display: inline-block; }
+  .h-plan-board .h-request-note {
+    margin-top: 4px;
+    padding: 8px 4px;
+    border: 0;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .h-plan-sheet { padding: var(--space-4) 0 0; gap: var(--space-5); }
+  .h-planner header { margin-bottom: 8px; }
+  .h-plan-crews { --row-pad: 6px; }
+  .h-plan-crew {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1);
+    padding-block: 5px;
+  }
+  .h-plan-person img { width: 23px; height: 23px; }
+  .h-plan-crew .h-plan-band {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .h-plan-crew .h-shift-strip { height: 17px; }
+  .h-plan-axis { margin-inline: var(--row-pad); }
+  .h-plan-review .h-btn { width: 100%; }
+  .h-plan-starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); }
+  .h-plan-time { min-width: 0; min-height: 44px; padding-inline: 4px; }
+  .h-plan-dates { gap: 3px; }
+  .h-plan-day small span { display: none; }
+  .h-plan-day span { font-size: 11px; }
+  .h-plan-day strong { font-size: 16px; }
+  .h-plan-week header > span { font-size: 11px; }
+}
+@media (pointer: coarse) {
+  .h-plan-time { min-height: 44px; }
+}
