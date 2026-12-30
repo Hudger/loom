@@ -1,0 +1,97 @@
+namespace apps
+
+test "report reconciles the plotted days, service rows and completed visits" {
+    let s = ReportState {}
+    let month = report_total(29, 57, .None)
+    assert month.visits == 108
+    assert month.revenue == 40685
+    assert report_value(month, .Average) == 377
+    let split: u32 = 0
+    for i in 0..5 {
+        split += report_total(29, 57, .Some(i.to_u32())).revenue
+    }
+    assert split == month.revenue
+    for days in [7u32, 14, 28] {
+        update_report(mut s, .Span(days))
+        for metric in [Measure.Revenue, Measure.Visits, Measure.Labor] {
+            update_report(mut s, .Metric(metric))
+            let series = report_series(s)
+            let current: u32 = 0
+            let previous: u32 = 0
+            for point in series.readings {
+                current += point.value
+                previous += point.previous
+            }
+            assert current == report_value(report_total(57 - days, 57, .None), metric)
+            assert previous == report_value(report_total(57 - 2 * days, 57 - days, .None), metric)
+        }
+    }
+}
+
+test "service filters affect both periods, clear the inspector and toggle off" {
+    let s = ReportState {}
+    update_report(mut s, .Visit(540))
+    assert s.expanded == .Some(540)
+    update_report(mut s, .Service(1))
+    assert s.expanded == .None
+    assert report_total(29, 57, s.service).revenue == 7140
+    let trend = report_series(s)
+    assert trend.readings[25].value == 730
+    assert trend.readings[25].previous == report_total(26, 27, .Some(1)).revenue
+    update_report(mut s, .Visit(540))
+    assert s.expanded == .None
+    update_report(mut s, .Visit(542))
+    assert s.expanded == .Some(542)
+    update_report(mut s, .Service(1))
+    assert s.service == .None && s.expanded == .None
+}
+
+test "a change of period can never leave a stale day or an open visit elsewhere" {
+    let s = ReportState {}
+    update_report(mut s, .Inspect(0))
+    assert report_date(s.day) == "Jun 1"
+    update_report(mut s, .Visit(290))
+    assert s.expanded == .Some(290)
+    update_report(mut s, .Span(7))
+    assert s.expanded == .None && s.day == 56
+    update_report(mut s, .Later)
+    update_report(mut s, .Inspect(7))
+    update_report(mut s, .Span(0))
+    update_report(mut s, .Service(5))
+    assert s == ReportState { day: 56, days: 7 }
+    update_report(mut s, .Inspect(0))
+    update_report(mut s, .Earlier)
+    assert report_date(s.day) == "Jun 22"
+    update_report(mut s, .Compare)
+    let trend = report_series(s)
+    assert !trend.compare
+    assert trend.readings[0].previous_label == "Jun 15"
+}
+
+test "inspection follows changes in the measured value but not another day" {
+    let s = ReportState {}
+    update_report(mut s, .Visit(540))
+    update_report(mut s, .Metric(.Labor))
+    assert s.expanded == .Some(540)
+    assert report_series(s).readings[25].value == 12
+    update_report(mut s, .Earlier)
+    assert s.expanded == .None
+    update_report(mut s, .Visit(540))
+    assert s.expanded == .None
+}
+
+test "report is server rendered with a real trace, ledger and independent small components" {
+    let overview = report()
+    assert overview.contains("h-comparison-ink")
+    assert overview.contains("$$40,685")
+    assert overview.contains("Work on Jun 26")
+    assert overview.contains("Cedar Lane HOA")
+    assert !overview.contains("<main")
+    let mix = report(.Mix)
+    assert mix.contains("Stonework")
+    assert !mix.contains("Work on")
+    assert !mix.contains("h-comparison-ink")
+    let ledger = report(.Ledger)
+    assert ledger.contains("Cedar Lane HOA")
+    assert !ledger.contains("h-indicators")
+}

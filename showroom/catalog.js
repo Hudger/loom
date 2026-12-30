@@ -3,7 +3,7 @@ import { componentRoute, composition, matches, normalize } from './component-ind
 
 const $ = (selector) => document.querySelector(selector)
 const families = {
-  CRM: ['crm', 'web-controls'],
+  CRM: ['crm', 'web-controls', 'reports'],
   Controls: ['buttons', 'navigation', 'feedback', 'overlays'],
   Forms: ['forms', 'fields'],
   Data: ['data', 'charts', 'insights'],
@@ -12,12 +12,13 @@ const families = {
 }
 const connected = new Set(['garden', 'masonry', 'snow'])
 const featured = [
+  'reports/daily-comparison',
   'charts/metrics-sparklines',
   'media/before-and-after',
   'buttons/button-variants',
   'illustrations/weather-notice',
   'web-controls/opportunity-card',
-  'charts/column-chart',
+  'reports/service-breakdown',
   'insights/contribution-donut',
   'promo/split-intro',
   'forms/switches',
@@ -123,7 +124,7 @@ function makePreviews() {
       }
     }
     const compact = /\/(metrics-sparklines|specimen-card|opportunity-card|button-variants)$/.test(route)
-    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm'].includes(group)
+    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports'].includes(group) && route !== '#reports/service-breakdown'
     frame.style.setProperty('--width', (compact ? 305 : wide ? 600 : 420) + 'px')
     frame.append(sample)
     root.append(frame)

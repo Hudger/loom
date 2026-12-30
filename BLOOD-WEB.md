@@ -33,6 +33,12 @@ Open [Crew counter](http://localhost:4418/#web-controls/crew-counter) and choose
 
 For the demos, use this workspace with `Dep { name: "apps" }` in your page package. In another workspace include `hudger`, `hudger_web`, `apps`, `browser` and the matching `runtime/` assets. Use the same `web` pin in packages that call it directly. Follow `build.sh` for the browser target, asset pass and photo files. `hudger_web/icons.txt` lists the icons used by the interactive views, including ones that first appear after a click. Update that list when adding new glyphs. A plain consumer does not need any of these Web dependencies.
 
+## Connect a chart to a list
+
+Use [the report example](apps/reports.blood) when a selected date should drive more than a tooltip. Its model stores a window, metric, service, day and expanded visit. The plot and ledger use the same completed visits. The comparison is the preceding window of equal length, with each date paired by position. The service list always shows the full window so a filter can be changed or cleared.
+
+For static output, pass `hudger.Trend` to [hudger.comparison_chart](hudger/report.blood). It includes a table of exact values. For a controlled chart, pass that trend and a zero-based selected index to [hudger_web.daily_trace](hudger_web/report.blood). The view emits an index. Update state and restore focus to `trace/point-N` as in `report_event`. Scope the IDs under a keyed parent when composing several charts. Keep the date buttons available on touch screens. Amounts here are whole dollars, not invoice cents.
+
 ## Add a component
 
 1. Put pricing, permissions-independent business rules and unit tests in `hudger/`. Add any reusable CSS next to the Blood functions. For a normal consumer, `hudger` alone is sufficient. The verification command renders the catalog snippets in a separate workspace with only that package.

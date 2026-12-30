@@ -118,6 +118,8 @@ Show each piece with a live example and copyable Blood. Keep connected examples 
 
 Data displays follow [DitherUI’s chart direction](https://ditherui.dev/docs/components/chart). Draw a crisp edge over ordered pixels for continuous trends, use stripes against solid ink for comparison, and use fine ticks for goals and status history. Keep text outside masks. Preserve units, zero baselines and a readable value for every mark, including when motion is off. Never texture a label or the entire application canvas.
 
+Let a selected figure change a shared chart. Distinguish the preceding period by a dashed line and a named date range. Hover is for inspection; a click or arrow key keeps a reading selected. Offer day buttons for touch and a route from the total to the records behind it. The [Stripe analytics](https://docs.stripe.com/payments/analytics) comparison and [Attio reporting](https://attio.com/help/reference/managing-your-data/dashboard-and-reports/build-a-sales-reporting-dashboard) views are useful references for this pattern.
+
 ## Illustration
 
 Use [Hudger Clay](clay/README.md) where one friendly object helps someone understand a state or remember a service. A calendar can confirm a visit, a truck can introduce dispatch, and a miniature garden can carry a welcome banner. Pick one focal point. Keep Kineticons for navigation, dense tables, row actions and small buttons. Never make someone decode an image to understand a status.
