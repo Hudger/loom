@@ -1,0 +1,129 @@
+namespace hudger_web
+
+/// An amount doubles as a filter. The parent supplies the corresponding rows.
+pub struct AgingOption {
+    pub key: str
+    pub title: str
+    pub cents: u64
+    pub count: u64
+    pub selected: bool
+    pub tone: hudger.Tone = .Neutral
+}
+
+pub fn aging_option<M: Storable>(mut v: web.View<M>, item: AgingOption, pick: () -> M) {
+    let amount = hudger.amount_text(item.cents)
+    let noun = if item.count == 1 { "invoice" } else { "invoices" }
+    let label = "${item.title}: $amount, ${item.count} $noun"
+    let css = "h-aging-option h-${hudger.tone(item.tone)}"
+    v.el("button", key: item.key, class: css, label: label) { v =>
+        v.attr("type", "button")
+        v.attr("aria-pressed", if item.selected { "true" } else { "false" })
+        v.on_click(pick())
+        v.span { v =>
+            v.text(item.title)
+            v.el("small") { v => v.text("${item.count}") }
+        }
+        v.el("strong") { v => v.text(amount) }
+    }
+}
+
+@derive(Copy, Eq, Show)
+pub enum SelectionState {
+    None
+    Some
+    All
+}
+
+pub struct RowSelection {
+    pub key: str
+    pub label: str
+    pub checked: SelectionState
+    pub disabled: bool = false
+}
+
+/// The native button handles Space and Enter. Expose partial selection to
+/// assistive technology rather than treating a partially selected set as All.
+pub fn selection_mark<M: Storable>(mut v: web.View<M>, item: RowSelection, toggle: () -> M) {
+    let checked = match item.checked { .None => "false", .Some => "mixed", .All => "true" }
+    v.el("button", key: item.key, class: "h-selection", role: "checkbox", label: item.label, title: item.label) { v =>
+        v.attr("type", "button")
+        v.attr("aria-checked", checked)
+        if item.disabled { v.attr("disabled", "") }
+        else { v.on_click(toggle()) }
+        v.span(decorative: true) { v =>
+            if item.checked == .All { icon(mut v, "check") }
+            if item.checked == .Some { icon(mut v, "minus") }
+        }
+    }
+}
+
+pub struct BatchSummary {
+    pub count: u64
+    pub total: str
+    pub action: str
+}
+
+/// Keep a running total next to the batch action. No side effects until the
+/// host accepts the selection. Scope sibling instances under their own keys.
+pub fn selection_bar<M: Storable>(mut v: web.View<M>, summary: BatchSummary, clear: () -> M, review: () -> M) {
+    v.div(class: "h-selection-bar") { v =>
+        v.span(role: "status") { v =>
+            v.text("${summary.count} selected")
+            v.el("strong") { v => v.text(summary.total) }
+        }
+        tool(mut v, Tool { key: "clear", title: "Clear selection", glyph: "x", icon_only: true }, clear)
+        tool(mut v, Tool { key: "review", title: summary.action.clone(), primary: true, disabled: summary.count == 0 }, review)
+    }
+}
+
+pub struct BillLine {
+    pub key: str
+    pub customer: str
+    pub service: str
+    pub number: str
+    pub due: str
+    pub days_late: i32
+    pub balance: str
+    pub selected: bool
+    pub expanded: bool
+    pub draft: bool
+    pub eligible: bool
+}
+
+pub fn invoice_line<M: Storable>(mut v: web.View<M>, line: BillLine, toggle: () -> M, inspect: () -> M) {
+    let status = hudger.due_status(line.days_late)
+    let tone = if line.days_late > 30 { "old" } else if line.days_late > 0 { "late" } else { "current" }
+    let name = "Open ${line.number} for ${line.customer}"
+    let choice = if line.draft { "Draft ready" } else if line.eligible { "Select" } else { "Not past due" }
+    v.el("tr", key: line.key) { v =>
+        v.attr("data-selected", if line.selected { "true" } else { "false" })
+        v.attr("data-open", if line.expanded { "true" } else { "false" })
+        v.attr("data-age", tone)
+        v.el("td") { v =>
+            selection_mark(mut v, RowSelection {
+                key: "pick", label: "$choice ${line.number}",
+                checked: if line.selected { .All } else { .None }, disabled: !line.eligible,
+            }, toggle)
+        }
+        v.el("th") { v =>
+            v.attr("scope", "row")
+            v.el("button", key: "inspect", class: "h-invoice-open", label: name) { v =>
+                v.attr("type", "button")
+                v.attr("aria-expanded", if line.expanded { "true" } else { "false" })
+                v.on_click(inspect())
+                v.el("strong") { v => v.text(line.customer) }
+                v.span { v =>
+                    v.text(line.number)
+                    if line.draft { v.el("small") { v => icon(mut v, "mail"); v.text("Draft") } }
+                }
+            }
+        }
+        v.el("td", class: "h-bill-service") { v => v.text(line.service) }
+        v.el("td", class: "h-bill-date") { v => v.text(line.due) }
+        v.el("td", class: "h-bill-state") { v => v.span(class: "h-bill-age") { v => v.text(status) } }
+        v.el("td", class: "h-bill-balance") { v =>
+            v.el("strong") { v => v.text(line.balance) }
+            v.el("small", class: "h-bill-age") { v => v.text(status) }
+        }
+    }
+}

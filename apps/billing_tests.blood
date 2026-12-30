@@ -1,0 +1,112 @@
+namespace apps
+
+test "invoice age boundaries distinguish due today from 30 days and over 30" {
+    assert invoice_age(62) == .Current
+    assert invoice_age(61) == .Current
+    assert invoice_age(60) == .Recent
+    assert invoice_age(31) == .Recent
+    assert invoice_age(30) == .Older
+    let s = Billing {}
+    assert invoice_rows(s, invoices()).len() == 8
+    assert invoice_targets(s) == [1048u32, 1045, 1044, 1042, 1041]
+    assert invoice_total(invoice_targets(s)) == 554550
+    update_billing(mut s, .Filter(.Current))
+    assert invoice_rows(s, invoices()).len() == 3
+    assert invoice_targets(s).is_empty()
+    update_billing(mut s, .All)
+    update_billing(mut s, .Review)
+    assert !s.reviewing && s.selected.is_empty()
+}
+
+test "selection follows identity on sort, ignores hidden or current bills and clears on filter" {
+    let s = Billing {}
+    for id in [1048u32, 1047, 1046, 99999] { update_billing(mut s, .Pick(id)) }
+    assert s.selected == [1048u32]
+    update_billing(mut s, .Order(.Largest))
+    assert s.selected == [1048u32] && invoice_rows(s, invoices())[0] == 1
+    update_billing(mut s, .Search("  GaRdEn "))
+    assert s.selected.is_empty()
+    assert invoice_rows(s, invoices()) == [0u64, 5]
+    update_billing(mut s, .Pick(1045))
+    update_billing(mut s, .Inspect(1045))
+    assert s.selected.is_empty() && s.expanded == .None
+    update_billing(mut s, .All)
+    assert s.selected == [1048u32]
+    update_billing(mut s, .Filter(.Older))
+    assert s.selected.is_empty() && s.query.is_empty()
+    update_billing(mut s, .All)
+    assert invoice_total(s.selected) == 283550
+    update_billing(mut s, .All)
+    assert s.selected.is_empty()
+}
+
+test "reminder review freezes recipients, rejects stale saves and never changes balances" {
+    let s = Billing {}
+    update_billing(mut s, .Pick(1048))
+    update_billing(mut s, .Review)
+    assert s.reviewing
+    update_billing(mut s, .Filter(.Older))
+    update_billing(mut s, .All)
+    update_billing(mut s, .Pick(1045))
+    update_billing(mut s, .Search("nothing"))
+    update_billing(mut s, .Save(0))
+    assert s.reviewing && s.selected == [1048u32] && s.filter == .Open && s.drafts.is_empty()
+    update_billing(mut s, .Edit)
+    update_billing(mut s, .Pick(1045))
+    update_billing(mut s, .Review)
+    update_billing(mut s, .Save(1))
+    assert s.reviewing && s.drafts.is_empty()
+    update_billing(mut s, .Save(2))
+    update_billing(mut s, .Save(2))
+    assert !s.reviewing && s.drafts == [1048u32, 1045] && s.selected.is_empty()
+    assert invoice_total(s.drafts) == 132550
+    assert invoice_rows(s, invoices()).len() == 8
+    assert invoice_targets(s) == [1044u32, 1042, 1041]
+    update_billing(mut s, .Pick(1048))
+    assert s.selected.is_empty()
+}
+
+test "only the latest reminder batch can be undone" {
+    let s = billing_initial(.Review)
+    update_billing(mut s, .Save(0))
+    update_billing(mut s, .All)
+    update_billing(mut s, .Review)
+    update_billing(mut s, .Save(2))
+    assert s.drafts.len() == 5
+    update_billing(mut s, .Undo(1))
+    update_billing(mut s, .Filter(.Drafts))
+    assert invoice_rows(s, invoices()).len() == 5
+    update_billing(mut s, .Undo(3))
+    update_billing(mut s, .Undo(4))
+    assert s.drafts == [1048u32, 1045] && s.last_batch == 0
+    assert invoice_rows(s, invoices()).len() == 2
+}
+
+test "malformed review IDs, duplicate IDs and a hidden target block the whole save" {
+    let s = billing_initial(.Review)
+    s.selected = [1048, 1048]
+    update_billing(mut s, .Save(0))
+    s.selected = [1048, 999]
+    update_billing(mut s, .Save(0))
+    s.selected = [1048, 1047]
+    update_billing(mut s, .Save(0))
+    s.selected = [1048, 1045]
+    s.filter = .Older
+    update_billing(mut s, .Save(0))
+    assert s.drafts.is_empty() && s.reviewing && s.revision == 0
+}
+
+test "the worklist, inspector and review render their actual amounts before hydration" {
+    let desk = billing()
+    assert desk.contains("$$13,561.50") && desk.contains("$$8,016.00")
+    assert desk.contains("$$2,710.00") && desk.contains("$$2,835.50")
+    assert desk.contains("INV-1048") && desk.contains("Not past due INV-1047")
+    assert !desk.contains("Save 2 drafts")
+    let detail = billing(.Details)
+    assert detail.contains("$$1,040.00") && detail.contains("Payments applied")
+    assert !detail.contains("INV-1041")
+    let review = billing(.Review)
+    assert review.contains("mia@example.com") && review.contains("avery@example.com")
+    assert !review.contains("office@example.com") && !review.contains("h-aging-option")
+    assert review.contains("$$1,325.50") && review.contains("Save 2 drafts")
+}

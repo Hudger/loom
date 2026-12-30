@@ -1,0 +1,11 @@
+namespace showroom
+
+priv fn billing_examples() -> str {
+    let out = spec("Invoice worklist", "Open a customer to check their balance as of June 30. Only overdue invoices can be selected. Drafts stay in this example until reload. Nothing is sent.", apps.billing(), "apps.billing()", "billing_worklist", "billing")
+    out.push(spec("Aging filters", "Select a balance to see its customers. The textured strip shows each group’s share of all open balances.", apps.billing(.Aging), "apps.billing(.Aging)", "billing_aging", "billing"))
+    out.push(spec("Batch selection", "Select any overdue rows or choose all eligible invoices. The amount follows the selection, even after a sort.", apps.billing(.Selection), "apps.billing(.Selection)", "billing_selection", "billing"))
+    out.push(spec("Invoice inspector", "Read the charge, payments and balance. Step through the sample invoices without leaving the record.", apps.billing(.Details), "apps.billing(.Details)", "billing_details", "billing"))
+    out.push(spec("Reminder review", "Check each recipient and message before saving a local draft. Return to edit the selection or undo the last batch.", apps.billing(.Review), "apps.billing(.Review)", "billing_review", "billing"))
+    out.push(spec("Amount breakdown", "Display invoice totals in cents. Overpayments appear as credits, not negative balances.", hudger.amount_breakdown(hudger.InvoiceBalance { billed: 746075, applied: 260000 }), "hudger.amount_breakdown(hudger.InvoiceBalance { billed: 746075, applied: 260000 })"))
+    out
+}

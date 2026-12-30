@@ -1,0 +1,22 @@
+namespace hudger
+
+test "invoice totals preserve cents, show overpayment as credit and cap the meter" {
+    let partial = InvoiceBalance { billed: 127025, applied: 20100 }
+    assert balance_due(partial) == 106925
+    assert amount_breakdown(partial).contains("$$1,069.25")
+    let over = InvoiceBalance { billed: 900, applied: 1101 }
+    assert balance_due(over) == 0
+    let markup = amount_breakdown(over)
+    assert markup.contains("Credit") && markup.contains("$$2.01")
+    assert markup.contains("--applied:10000")
+    assert amount_breakdown(InvoiceBalance { billed: 0 }).contains("--applied:0")
+    assert amount_text(4294967295) == "$$42,949,672.95"
+}
+
+test "due today is separate from overdue and upcoming work" {
+    assert due_status(-12) == "Due in 12 days"
+    assert due_status(-1) == "Due tomorrow"
+    assert due_status(0) == "Due today"
+    assert due_status(1) == "1 day late"
+    assert due_status(7) == "7 days late"
+}

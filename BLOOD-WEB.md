@@ -45,6 +45,12 @@ The [visit planner](apps/planner.blood) has three sample requests and a week of 
 
 Use [the controlled picker views](hudger_web/planner.blood) inside your own part. The example keeps a single selection, derives availability from the base schedule plus accepted visits, and checks the exact proposal and revision again on submit. An alternative opening changes only the preview. Saving replaces the submit button with a receipt and Undo. In production, authorize the change and recheck the slot atomically against the server's calendar before confirming a booking.
 
+## Review a batch before acting
+
+The [invoice worklist](apps/billing.blood) keeps selected invoice IDs separate from the order of rows. Search and age filters drop the old selection. Sorts preserve it. The header checkbox reports a mixed state when only some eligible rows are selected. An invoice due today is not overdue. Saving a local reminder draft neither pays an invoice nor sends email.
+
+Reuse [selection_mark and selection_bar](hudger_web/billing.blood) for other bulk operations. Use integer cents for [amount_breakdown](hudger/billing.blood); it distinguishes credit from a balance due. Freeze the proposed recipients during review and recheck the exact IDs and revision on submit. A production service must check current balances, permissions and contact preferences again on the server.
+
 ## Add a component
 
 1. Put pricing, permissions-independent business rules and unit tests in `hudger/`. Add any reusable CSS next to the Blood functions. For a normal consumer, `hudger` alone is sufficient. The verification command renders the catalog snippets in a separate workspace with only that package.

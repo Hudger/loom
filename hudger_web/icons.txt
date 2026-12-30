@@ -32,3 +32,6 @@ truck
 download
 filter
 rows-3
+minus
+arrow-down
+arrow-up

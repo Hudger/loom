@@ -1,0 +1,558 @@
+namespace apps
+
+// Fixed invoices as of Jun 30. The demo only prepares local reminder drafts.
+// No balance, recipient or delivery status changes on the server.
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum BillingExample {
+    @std.Default(default)
+    Worklist
+    Aging
+    Selection
+    Details
+    Review
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum DueFilter {
+    @std.Default(default)
+    Open
+    Current
+    Recent
+    Older
+    Drafts
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum InvoiceOrder {
+    @std.Default(default)
+    Number
+    Largest
+    Smallest
+    Oldest
+}
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct Billing {
+    pub example: BillingExample = .Worklist
+    pub filter: DueFilter = .Open
+    pub order: InvoiceOrder = .Number
+    pub query: str = ""
+    pub expanded: Option<u32> = .None
+    pub selected: Vec<u32> = []
+    pub reviewing: bool = false
+    pub drafts: Vec<u32> = []
+    pub last_batch: u64 = 0
+    pub revision: u32 = 0
+}
+
+pub enum BillingMsg {
+    Filter(DueFilter)
+    Search(str)
+    Order(InvoiceOrder)
+    Inspect(u32)
+    Close
+    Pick(u32)
+    All
+    Clear
+    Reset
+    Review
+    Edit
+    Save(u32)
+    Undo(u32)
+}
+
+priv struct OpenInvoice {
+    id: u32
+    customer: str
+    email: str
+    service: str
+    /// May 1 = 1, June 30 = 61 and July 1 = 62, for this fixed demo only.
+    due: u32
+    amount: hudger.InvoiceBalance
+}
+
+priv fn invoices() -> Vec<OpenInvoice> {
+    [
+        OpenInvoice { id: 1048, customer: "Maple House", email: "mia@example.com", service: "Garden cleanup", due: 49,
+            amount: hudger.InvoiceBalance { billed: 138000, applied: 34000 } },
+        OpenInvoice { id: 1047, customer: "Reed & Finch", email: "office@example.com", service: "Courtyard lighting", due: 65,
+            amount: hudger.InvoiceBalance { billed: 746075, applied: 260000 } },
+        OpenInvoice { id: 1046, customer: "Willow Creek", email: "emma@example.com", service: "Tree care", due: 61,
+            amount: hudger.InvoiceBalance { billed: 246000 } },
+        OpenInvoice { id: 1045, customer: "Avery Lane", email: "avery@example.com", service: "Drip line repair", due: 59,
+            amount: hudger.InvoiceBalance { billed: 28550 } },
+        OpenInvoice { id: 1044, customer: "Oak Park", email: "grounds@example.com", service: "Weekly mowing", due: 22,
+            amount: hudger.InvoiceBalance { billed: 36000 } },
+        OpenInvoice { id: 1043, customer: "Kelly Page", email: "kelly@example.com", service: "Garden cleanup", due: 73,
+            amount: hudger.InvoiceBalance { billed: 69525 } },
+        OpenInvoice { id: 1042, customer: "Cedar Lane HOA", email: "cedar@example.com", service: "Stone wall", due: 27,
+            amount: hudger.InvoiceBalance { billed: 397550, applied: 150000 } },
+        OpenInvoice { id: 1041, customer: "The Spruce Hotel", email: "frontdesk@example.com", service: "Path lighting", due: 39,
+            amount: hudger.InvoiceBalance { billed: 188450, applied: 50000 } },
+    ]
+}
+
+priv fn invoice_date(day: u32) -> str {
+    if day <= 31 { "May $day" } else if day <= 61 { "Jun ${day - 31}" } else { "Jul ${day - 61}" }
+}
+
+priv fn invoice_age(day: u32) -> DueFilter {
+    if day >= 61 { .Current } else if day >= 31 { .Recent } else { .Older }
+}
+
+priv fn invoice_money(item: OpenInvoice) -> u64 {
+    hudger.balance_due(item.amount).to_u64()
+}
+
+priv fn includes_invoice(ids: Vec<u32>, id: u32) -> bool {
+    for x in ids { if x == id { return true } }
+    false
+}
+
+priv fn invoice_eligible(s: Billing, item: OpenInvoice) -> bool {
+    item.due < 61 && invoice_money(item) > 0 && !includes_invoice(s.drafts, item.id)
+}
+
+priv fn invoice_match(s: Billing, item: OpenInvoice) -> bool {
+    if s.filter == .Drafts {
+        if !includes_invoice(s.drafts, item.id) { return false }
+    } else if s.filter != .Open && s.filter != invoice_age(item.due) { return false }
+    let q = s.query.trim()
+    if q.is_empty() { return true }
+    let haystack = "${item.customer} INV-${item.id} ${item.service} ${item.email}"
+    hudger_web.matches_query(haystack, q)
+}
+
+priv fn invoice_precedes(first: OpenInvoice, second: OpenInvoice, order: InvoiceOrder) -> bool {
+    match order {
+        .Number => first.id > second.id,
+        .Largest => invoice_money(first) > invoice_money(second),
+        .Smallest => invoice_money(first) < invoice_money(second),
+        .Oldest => first.due < second.due,
+    }
+}
+
+priv fn invoice_rows(s: Billing, items: Vec<OpenInvoice>) -> Vec<u64> {
+    let rows: Vec<u64> = []
+    for i in 0..items.len() {
+        if !invoice_match(s, items[i]) { continue }
+        rows.push(i)
+        let pos = rows.len() - 1
+        while pos > 0 && invoice_precedes(items[i], items[rows[pos - 1]], s.order) {
+            rows[pos] = rows[pos - 1]
+            pos -= 1
+        }
+        rows[pos] = i
+    }
+    rows
+}
+
+priv fn invoice_targets(s: Billing) -> Vec<u32> {
+    let valid: Vec<u32> = []
+    for item in invoices() {
+        if invoice_match(s, item) && invoice_eligible(s, item) { valid.push(item.id) }
+    }
+    valid
+}
+
+priv fn invoice_total(ids: Vec<u32>) -> u64 {
+    let total = 0u64
+    for item in invoices() {
+        if includes_invoice(ids, item.id) { total += invoice_money(item) }
+    }
+    total
+}
+
+priv fn invoice_selected(s: Billing) -> bool {
+    if s.selected.is_empty() { return false }
+    let count = 0u64
+    for id in invoice_targets(s) {
+        if includes_invoice(s.selected, id) { count += 1 }
+    }
+    count == s.selected.len()
+}
+
+priv fn invoice_clear(mut s: Billing) {
+    s.expanded = .None
+    s.selected = []
+}
+
+priv fn invoice_pick(mut s: Billing, id: u32) {
+    if !includes_invoice(invoice_targets(s), id) { return }
+    if includes_invoice(s.selected, id) {
+        let keep: Vec<u32> = []
+        for x in s.selected { if x != id { keep.push(x) } }
+        s.selected = move keep
+    } else { s.selected.push(id) }
+}
+
+/// Filter changes drop hidden selections. Sorting only changes presentation.
+/// In review, the recipients are frozen and only Edit or an exact Save applies.
+pub fn update_billing(mut s: Billing, move msg: BillingMsg) {
+    if s.reviewing {
+        match msg {
+            .Edit => s.reviewing = false,
+            .Save(version) => {
+                if s.revision != version || !invoice_selected(s) { return }
+                s.last_batch = s.selected.len()
+                for id in s.selected { s.drafts.push(id) }
+                invoice_clear(mut s)
+                s.reviewing = false
+                s.revision += 1
+            },
+            _ => {},
+        }
+        return
+    }
+    match msg {
+        .Filter(filter) => {
+            if filter == s.filter && s.query.is_empty() { return }
+            s.filter = filter
+            s.query = ""
+            invoice_clear(mut s)
+        },
+        .Search(q) => {
+            if s.query == q { return }
+            s.query = move q
+            invoice_clear(mut s)
+        },
+        .Order(order) => s.order = order,
+        .Inspect(id) => {
+            for item in invoices() {
+                if item.id == id && invoice_match(s, item) { s.expanded = .Some(id) }
+            }
+        },
+        .Close => s.expanded = .None,
+        .Pick(id) => invoice_pick(mut s, id),
+        .All => {
+            let ids = invoice_targets(s)
+            if ids.len() == s.selected.len() { s.selected = [] }
+            else { s.selected = move ids }
+        },
+        .Clear => s.selected = [],
+        .Reset => {
+            s.filter = .Open
+            s.query = ""
+            invoice_clear(mut s)
+        },
+        .Review => if invoice_selected(s) {
+            s.reviewing = true
+            s.expanded = .None
+            s.revision += 1
+        },
+        .Undo(version) => {
+            if s.revision != version || s.last_batch == 0 || s.last_batch > s.drafts.len() { return }
+            for _i in 0..s.last_batch { let _id = s.drafts.pop() ?? 0u32 }
+            s.last_batch = 0
+            s.revision += 1
+        },
+        .Edit => {},
+        .Save(_) => {},
+    }
+}
+
+pub fn billing_initial(example: BillingExample) -> Billing {
+    let s = Billing { example: example }
+    match example {
+        .Selection => s.selected = [1048, 1044],
+        .Details => s.expanded = .Some(1048),
+        .Review => {
+            s.selected = [1048, 1045]
+            s.reviewing = true
+        },
+        _ => {},
+    }
+    s
+}
+
+priv fn billing_groups() -> Vec<DueFilter> {
+    [DueFilter.Open, .Current, .Recent, .Older]
+}
+
+priv fn billing_figure(group: DueFilter) -> (u64, u64) {
+    let cents = 0u64
+    let count = 0u64
+    for item in invoices() {
+        if group == .Open || group == invoice_age(item.due) {
+            cents += invoice_money(item)
+            count += 1
+        }
+    }
+    (cents, count)
+}
+
+priv fn billing_aging(s: Billing, mut v: web.View<BillingMsg>) {
+    let labels = ["Outstanding", "Not overdue", "1–30 days late", "31+ days late"]
+    let tones = [hudger.Tone.Neutral, .Violet, .Amber, .Red]
+    let groups = billing_groups()
+    v.div(class: "h-aging", role: "group", label: "Filter invoices by age on June 30") { v =>
+        v.div(class: "h-aging-filters") { v =>
+            for i in 0..groups.len() {
+                let group = groups[i]
+                let (cents, count) = billing_figure(group)
+                let option = hudger_web.AgingOption {
+                    key: "age-$i", title: labels[i].clone(), cents: cents, count: count,
+                    selected: s.filter == group, tone: tones[i],
+                }
+                hudger_web.aging_option(mut v, option) { => .Filter(group) }
+            }
+        }
+        v.div(class: "h-aging-band", decorative: true) { v =>
+            for i in 1..groups.len() {
+                let (cents, _count) = billing_figure(groups[i])
+                let css = "h-${hudger.tone(tones[i])}"
+                let focus = s.filter == .Open || s.filter == groups[i] || s.filter == .Drafts
+                v.span(class: css) { v =>
+                    v.attr("style", "--share:$cents")
+                    v.attr("data-active", if focus { "true" } else { "false" })
+                }
+            }
+        }
+    }
+}
+
+priv fn billing_tools(s: Billing, mut v: web.View<BillingMsg>) {
+    let drafts = s.filter == .Drafts
+    let old = s.order == .Oldest
+    v.div(class: "h-bill-tools") { v =>
+        v.div(class: "h-bill-search") { v =>
+            hudger_web.icon(mut v, "search")
+            v.field("query", "Search invoices", s.query, kind: .Search, placeholder: "Customer, service or invoice…") { move text => .Search(move text) }
+        }
+        if s.selected.is_empty() {
+            hudger_web.tool(mut v, hudger_web.Tool {
+                key: "oldest", title: "Oldest first", glyph: "clock", toggle: true, active: old,
+            }) { => .Order(if old { .Number } else { .Oldest }) }
+            hudger_web.tool(mut v, hudger_web.Tool {
+                key: "drafts", title: "Drafts ${s.drafts.len()}", glyph: "mail", toggle: true, active: drafts,
+            }) { => .Filter(if drafts { .Open } else { .Drafts }) }
+        } else {
+            billing_batch(s, mut v)
+        }
+    }
+}
+
+priv fn billing_heading(s: Billing, mut v: web.View<BillingMsg>) {
+    let count = invoice_targets(s).len()
+    let checked: hudger_web.SelectionState = if s.selected.is_empty() { .None } else if s.selected.len() == count { .All } else { .Some }
+    let reverse = s.order == .Largest
+    v.el("thead") { v =>
+        v.el("tr") { v =>
+            v.el("th") { v =>
+                hudger_web.selection_mark(mut v, hudger_web.RowSelection {
+                    key: "select-all", label: "Select all eligible invoices", checked: checked, disabled: count == 0,
+                }) { => .All }
+            }
+            v.el("th") { v => v.text("Customer") }
+            v.el("th", class: "h-bill-service") { v => v.text("Service") }
+            v.el("th", class: "h-bill-date") { v =>
+                if s.order == .Oldest { v.attr("aria-sort", "ascending") }
+                v.text("Due")
+            }
+            v.el("th", class: "h-bill-state") { v => v.text("Status") }
+            v.el("th", class: "h-bill-balance") { v =>
+                if reverse || s.order == .Smallest { v.attr("aria-sort", if reverse { "descending" } else { "ascending" }) }
+                v.el("button", key: "balance", class: "h-bill-sort", label: "Sort by balance") { v =>
+                    v.attr("type", "button")
+                    v.on_click(.Order(if reverse { .Smallest } else { .Largest }))
+                    v.text("Balance")
+                    hudger_web.icon(mut v, if s.order == .Smallest { "arrow-up" } else { "arrow-down" })
+                }
+            }
+        }
+    }
+}
+
+priv fn billing_table(s: Billing, mut v: web.View<BillingMsg>) {
+    let items = invoices()
+    let rows = invoice_rows(s, items)
+    if rows.is_empty() {
+        let drafts = s.filter == .Drafts && s.query.trim().is_empty()
+        v.div(class: "h-bill-blank") { v =>
+            hudger_web.icon(mut v, if drafts { "mail" } else { "search" })
+            v.el("strong", role: "status") { v => v.text(if drafts { "No reminder drafts yet" } else { "No matching invoices" }) }
+            v.p { v => v.text(if drafts { "Select overdue invoices and review the reminders first." } else { "Try another name or check all open invoices." }) }
+            hudger_web.tool(mut v, hudger_web.Tool { key: "reset", title: "Show all invoices", glyph: "arrow-left" }) { => .Reset }
+        }
+        return
+    }
+    let amount = 0u64
+    for row in rows { amount += invoice_money(items[row]) }
+    v.el("table", class: "h-invoices", label: "Open invoices") { v =>
+        billing_heading(s, mut v)
+        v.el("tbody") { v =>
+            for row in rows {
+                let item = items[row]
+                let id = item.id
+                let line = hudger_web.BillLine {
+                    key: "row-$id", customer: item.customer.clone(), service: item.service.clone(),
+                    number: "INV-$id", due: invoice_date(item.due), days_late: 61 - item.due.to_i32(),
+                    balance: hudger.amount_text(invoice_money(item)), expanded: s.expanded == .Some(id),
+                    selected: includes_invoice(s.selected, id), draft: includes_invoice(s.drafts, id),
+                    eligible: invoice_eligible(s, item),
+                }
+                hudger_web.invoice_line(mut v, line, { => .Pick(id) }, { => .Inspect(id) })
+            }
+        }
+    }
+    let noun = if rows.len() == 1 { "invoice" } else { "invoices" }
+    v.div(class: "h-billing-sum", role: "status") { v =>
+        v.span { v => v.text("${rows.len()} $noun") }
+        v.el("strong") { v => v.text(hudger.amount_text(amount)) }
+    }
+}
+
+priv fn reminder_copy(item: OpenInvoice) -> str {
+    let amount = hudger.amount_text(invoice_money(item))
+    "Hello, our records show a balance of $amount on invoice INV-${item.id} for ${item.customer}, due ${invoice_date(item.due)}. If you’ve already paid, thank you. Otherwise, please let us know if you need another copy of the invoice."
+}
+
+priv fn billing_details(s: Billing, mut v: web.View<BillingMsg>) {
+    for item in invoices() {
+        let id = item.id
+        if s.expanded != .Some(id) { continue }
+        v.el("aside", class: "h-invoice-detail", label: "Invoice details") { v =>
+            v.header { v =>
+                v.span { v => v.text("INV-$id") }
+                if s.example != .Details {
+                    hudger_web.tool(mut v, hudger_web.Tool { key: "close-detail", title: "Close invoice", glyph: "x", icon_only: true }) { => .Close }
+                }
+            }
+            v.el("h3") { v => v.text(item.customer) }
+            v.p { v => v.text("${item.service} · Due ${invoice_date(item.due)}") }
+            v.html(web.Html.trusted(hudger.amount_breakdown(item.amount)))
+            v.div(class: "h-invoice-recipient") { v =>
+                hudger_web.icon(mut v, "mail")
+                v.text(item.email)
+            }
+            if includes_invoice(s.drafts, id) {
+                v.el("strong") { v => v.text("Saved draft") }
+                v.p { v => v.text(reminder_copy(item)) }
+            } else if s.example == .Details {
+                let next = if id == 1041 { 1048u32 } else { id - 1 }
+                hudger_web.tool(mut v, hudger_web.Tool { key: "next", glyph: "arrow-right", title: "Next invoice" }) { => .Inspect(next) }
+            } else if invoice_eligible(s, item) {
+                let selected = includes_invoice(s.selected, id)
+                hudger_web.tool(mut v, hudger_web.Tool {
+                    key: "mark", glyph: if selected { "minus" } else { "plus" },
+                    title: if selected { "Remove from selection" } else { "Select for reminder" },
+                }) { => .Pick(id) }
+            } else {
+                v.p { v => v.text("Not overdue. No reminder needed.") }
+            }
+        }
+    }
+}
+
+priv fn billing_batch(s: Billing, mut v: web.View<BillingMsg>) {
+    let summary = hudger_web.BatchSummary {
+        count: s.selected.len(), total: hudger.amount_text(invoice_total(s.selected)), action: "Review reminders",
+    }
+    hudger_web.selection_bar(mut v, summary, { => .Clear }, { => .Review })
+}
+
+priv fn billing_selection(s: Billing, mut v: web.View<BillingMsg>) {
+    if s.example == .Selection {
+        v.div(class: "h-bill-tools") { v =>
+            if s.selected.is_empty() { v.span(class: "h-muted") { v => v.text("Select overdue invoices to review reminders.") } }
+            else { billing_batch(s, mut v) }
+        }
+    }
+    v.div(class: "h-invoice-split") { v =>
+        v.div(class: "h-invoice-results") { v => billing_table(s, mut v) }
+        if s.expanded != .None { billing_details(s, mut v) }
+    }
+}
+
+priv fn billing_review(s: Billing, mut v: web.View<BillingMsg>) {
+    let count = s.selected.len()
+    let label = if count == 1 { "Save draft" } else { "Save $count drafts" }
+    v.section(class: "h-reminder-review") { v =>
+        v.header { v =>
+            hudger_web.tool(mut v, hudger_web.Tool { key: "edit", title: "Edit selection", glyph: "arrow-left" }) { => .Edit }
+            v.el("strong") { v => v.text("${hudger.amount_text(invoice_total(s.selected))} outstanding") }
+        }
+        v.el("h3") { v => v.text("Review reminders") }
+        v.p { v => v.text("One draft per invoice. Nothing is sent.") }
+        for row in invoices() {
+            if !includes_invoice(s.selected, row.id) { continue }
+            v.div(class: "h-reminder-letter") { v =>
+                v.header { v =>
+                    v.el("strong") { v => v.text("To ${row.email}") }
+                    v.span { v => v.text("INV-${row.id} · ${hudger.amount_text(invoice_money(row))}") }
+                }
+                v.p { v => v.text(reminder_copy(row)) }
+            }
+        }
+        hudger_web.button(mut v, hudger_web.Action { key: "save", title: label.clone(), disabled: !invoice_selected(s) }, .Save(s.revision))
+    }
+}
+
+priv fn billing_worklist(s: Billing, mut v: web.View<BillingMsg>) {
+    if s.reviewing { billing_review(s, mut v); return }
+    if s.example != .Selection {
+        billing_aging(s, mut v)
+        billing_tools(s, mut v)
+    }
+    if s.last_batch > 0 {
+        let message = if s.last_batch == 1 { "1 draft saved" } else { "${s.last_batch} drafts saved" }
+        v.div(class: "h-draft-receipt") { v =>
+            v.span(role: "status") { v => v.text("$message · Nothing sent") }
+            hudger_web.tool(mut v, hudger_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
+        }
+    }
+    billing_selection(s, mut v)
+}
+
+priv fn billing_draw(s: Billing, mut v: web.View<BillingMsg>) {
+    v.div(class: "h-billing") { v =>
+        match s.example {
+            .Details => billing_details(s, mut v),
+            .Aging => {
+                billing_aging(s, mut v)
+                let items = invoices()
+                let rows = invoice_rows(s, items)
+                let names = ""
+                for row in rows {
+                    if !names.is_empty() { names.push(" · ") }
+                    names.push(items[row].customer)
+                }
+                v.p(class: "h-aging-readout", role: "status") { v => v.text(names) }
+            },
+            _ => billing_worklist(s, mut v),
+        }
+    }
+}
+
+priv fn billing_event(mut s: Billing, move msg: BillingMsg, mut cmds: web.Cmds<BillingMsg>) {
+    let was_reviewing = s.reviewing
+    let expanded = s.expanded
+    let version = s.revision
+    let reset = msg is .Reset
+    let clear = msg is .Clear
+    let close = msg is .Close
+    update_billing(mut s, move msg)
+    if s.example == .Details || s.example == .Aging { return }
+    let root = web.Id.root()
+    if s.reviewing && !was_reviewing { cmds.focus(root.child("edit")) }
+    else if was_reviewing {
+        if s.revision != version { cmds.focus(root.child("undo")) }
+        else { cmds.focus(root.child("review")) }
+    } else if s.expanded != expanded && s.expanded != .None { cmds.focus(root.child("close-detail")) }
+    else if close && expanded is .Some(id) { cmds.focus(root.child("row-$id").child("inspect")) }
+    else if clear && s.expanded != .None { cmds.focus(root.child("close-detail")) }
+    else if reset || clear || s.revision != version {
+        if s.example == .Selection { cmds.focus(root.child("balance")) }
+        else { cmds.focus(root.child("query")) }
+    }
+}
+
+pub fn billing_part() -> web.Part<Billing, BillingMsg, BillingExample> {
+    web.Part.from("hudger-billing", { move example => billing_initial(example) }, billing_draw, billing_event)
+}
+
+pub fn billing(example: BillingExample = .Worklist) -> str {
+    web.render_html() { v =>
+        v.island(billing_part().with(example), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}

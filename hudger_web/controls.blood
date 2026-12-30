@@ -3,6 +3,20 @@ namespace hudger_web
 // Blood Web counterpart to the static kit. Match Hudger's classes and
 // tokens, with typed messages instead of strings identifying actions.
 
+priv fn search_fold(value: str) -> str {
+    let bytes = std.bytes.Bytes.with_capacity(value.len())
+    for i in 0..value.len() {
+        bytes.push_byte(web.to_lower_ascii(value.byte(i)))
+    }
+    std.text.from_utf8_lossy(bytes.view_of())
+}
+
+/// A small ASCII-insensitive substring match for local, already loaded records.
+pub fn matches_query(value: str, query: str) -> bool {
+    let q = query.trim()
+    q.is_empty() || search_fold(value).contains(search_fold(q))
+}
+
 pub struct Action {
     pub key: str
     pub title: str
