@@ -5,7 +5,7 @@ test -x out/hudger-clay && test -x out/hudger-clay-server && test -s dist/index.
   echo 'Build the kit first: bun run build' >&2
   exit 1
 }
-caddy validate --config clay_server/Caddyfile
+caddy validate --config clay/workshop/Caddyfile
 out/hudger-clay-server &
 api=$!
 proxy=
@@ -15,6 +15,6 @@ stop() {
 }
 trap stop EXIT
 trap 'exit 0' TERM INT
-caddy run --config clay_server/Caddyfile &
+caddy run --config clay/workshop/Caddyfile &
 proxy=$!
 wait -n "$api" "$proxy"

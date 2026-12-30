@@ -1,9 +1,9 @@
-namespace claywasm
+namespace clay
 
 @export("preview")
 pub fn preview(input: [u8], mut out: [u8]) -> u32 {
-    let result = try { clay_recipe.preview(clay_recipe.read(input)?) } catch {
-        clay_recipe.Invalid { message } => "{\"error\":${std.json.encode(message)}}",
+    let result = try { clay.recipe.preview(clay.recipe.read(input)?) } catch {
+        clay.recipe.Invalid { message } => "{\"error\":${std.json.encode(message)}}",
     }
     if result.len() > out.len() { return 0 }
     for i in 0..result.len() { out[i] = result.byte(i) }

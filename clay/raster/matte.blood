@@ -1,4 +1,4 @@
-namespace clay_raster
+namespace clay.raster
 
 priv struct Cutout {
     w: u32

@@ -218,7 +218,7 @@ for (const line of sums) {
 for (const file of [
   'package.lock',
   'apps/package.blood',
-  'browser/package.blood',
+  'wasm/browser/package.blood',
   'hudger_web/package.blood',
 ])
   assert.ok((await Bun.file(file).text()).includes(revision), `unmatched runtime pin in ${file}`)

@@ -1,23 +1,23 @@
 import { expect, test } from 'bun:test'
 import { chmod, copyFile, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { checkJob, newJobId, startJob } from '../showroom/clay_jobs.js'
+import { checkJob, newJobId, startJob } from '../../showroom/clay_jobs.js'
+import { workspace } from './workspace.mjs'
 
-const dir = `out/clay-test-${crypto.randomUUID()}`
-await mkdir(dir, { mode: 0o700 })
-await copyFile('hudger/assets/clay/plant.png', `${dir}/source.png`)
+const { dir, file } = await workspace()
 const recipe = { subjects: ['A plant'], size: 192, motion: 'sway' }
 await Bun.write(`${dir}/request.json`, JSON.stringify(recipe))
 async function run(mode, name = `t-${newJobId()}`) {
   const path = resolve(dir, `${mode}.mjs`)
-  await copyFile('clay_server/fixture.mjs', path)
+  await copyFile('clay/tests/client.mjs', path)
   await chmod(path, 0o700)
-  const proc = Bun.spawn(['out/hudger-clay', 'make', name, `${dir}/request.json`], {
+  const proc = Bun.spawn([resolve('out/hudger-clay'), 'make', name, 'request.json'], {
+    cwd: dir,
     env: { PATH: process.env.PATH, HOME: resolve(dir), HUDGER_CODEX_BIN: path, OPENAI_API_KEY: 'not-a-key' },
     stderr: 'pipe',
   })
   const [code, out, err] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()])
-  return { name, code, out, err, source: Bun.file(`out/clay/${name}/source.png`) }
+  return { name, code, out, err, source: file(`out/clay/${name}/source.png`) }
 }
 
 test('standalone: inline or deferred image, exact source, PNG/GIF, no duplicate run', async () => {
@@ -27,9 +27,12 @@ test('standalone: inline or deferred image, exact source, PNG/GIF, no duplicate 
     expect(await result.source.bytes()).toEqual(await Bun.file(`${dir}/source.png`).bytes())
     const receipt = JSON.parse(result.out)
     expect(receipt.requestedSize).toBe('1536x1536')
+    expect(receipt.requestedModel).toBe('gpt-image-2.5-sunburst')
+    expect(receipt.requestedQuality).toBe('high')
+    expect(receipt.transparent).toBe(true)
     const [png, gif] = receipt.assets
-    expect((await Bun.file(png).bytes()).slice(16, 20)).toEqual(Uint8Array.of(0, 0, 0, 192))
-    expect(await Bun.file(gif).slice(0, 6).text()).toBe('GIF89a')
+    expect((await file(png).bytes()).slice(16, 20)).toEqual(Uint8Array.of(0, 0, 0, 192))
+    expect(await file(gif).slice(0, 6).text()).toBe('GIF89a')
     expect((await run(mode, result.name)).err).toContain('already exists')
   }
 })
@@ -38,6 +41,7 @@ test('standalone: refuse wrong billing, extra tools, missing, multiple and faile
   for (const [mode, expected] of [
     ['api-key', 'Sign in to ChatGPT'], ['tools', 'not isolated'],
     ['missing', 'No completed image'], ['twice', 'No completed image'], ['failed', 'No completed image'],
+    ['malformed', 'Invalid image response'], ['not-png', 'PNG'],
   ]) {
     const r = await run(mode)
     expect(r.code).not.toBe(0)

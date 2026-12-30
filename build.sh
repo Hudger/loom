@@ -18,7 +18,6 @@ blood build browser.bw_call --target wasm32-unknown-unknown --emit cdylib --opt 
 bun hudger/assets.mjs out/showroom.html dist out/sites.txt
 cat showroom/*.css > dist/assets/site.css
 cp showroom/assets/*.webp showroom/*.js dist/assets/
-cp clay/recipe.js dist/assets/
 cp showroom/studio/*.{css,js} dist/assets/
 cp runtime/*.min.js runtime/blood-web-LICENSE.txt dist/assets/
 while IFS= read -r name; do

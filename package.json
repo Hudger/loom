@@ -3,13 +3,14 @@
   "private": true,
   "scripts": {
     "clay": "blood run clay.main --",
-    "build:clay": "mkdir -p out dist/assets && blood build clay.main -o out/hudger-clay && blood build clay_server.main -o out/hudger-clay-server && blood build claywasm.preview --target wasm32-unknown-unknown --emit cdylib --opt z --lto full -o dist/assets/recipe.wasm",
+    "build:clay": "bash clay/build.sh",
     "canvas": "blood run canvas.main",
-    "test:clay": "bun run build:clay && blood test clay clay_recipe clay_wire clay_raster && bun test ./clay/recipe.test.mjs ./clay_server/workshop.test.mjs",
+    "test:clay": "bun run build:clay && blood test clay && bun run test:workshop",
+    "test:workshop": "bun test ./clay/tests/",
     "build": "bash build.sh",
     "check": "blood check && blood lint && blood test && bun test ./hudger/assets.test.mjs ./hudger/pickers.test.mjs",
-    "verify": "bun run check && bun run build && bun test ./clay/recipe.test.mjs ./clay_server/workshop.test.mjs && bun showroom/verify.mjs && bun canvas/verify.mjs",
-    "preview": "bash clay_server/preview.sh",
+    "verify": "bun run check && bun run build && bun run test:workshop && bun showroom/verify.mjs && bun canvas/verify.mjs",
+    "preview": "bash clay/workshop/preview.sh",
     "preview:static": "caddy file-server --listen 0.0.0.0:4418 --root dist"
   },
   "devDependencies": {
@@ -19,8 +20,6 @@
     "@fontsource-variable/manrope": "6.0.0",
     "@fontsource-variable/schibsted-grotesk": "6.0.1",
     "@kineticons/core": "0.4.1",
-    "@openai/codex": "0.180.0",
-    "@opencode/plugin": "2.6.7",
-    "zod": "4.1.8"
+    "@openai/codex": "0.180.0"
   }
 }

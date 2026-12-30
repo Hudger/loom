@@ -1,4 +1,4 @@
-namespace clay_raster
+namespace clay.raster
 
 priv struct GifFrame {
     rgb: Vec<u8>

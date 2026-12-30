@@ -1,4 +1,4 @@
-namespace clay_raster
+namespace clay.raster
 
 priv fn matte() -> Rgb8 {
     Rgb8 { r: 255, g: 0, b: 136 }

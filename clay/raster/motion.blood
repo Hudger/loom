@@ -1,4 +1,4 @@
-namespace clay_raster
+namespace clay.raster
 
 @inline
 priv fn bicubic_kernel(x: f64) -> f64 {

@@ -1,4 +1,4 @@
-namespace clay_server
+namespace clay.workshop
 
 priv fn owned(id: str, peer: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.json.Bad } {
     let file = "out/clay-jobs/$id/owner.json"
@@ -35,9 +35,9 @@ priv fn launch(id: str) -> bool needs { std.sys.Process, std.sys.Fs, std.sys.Env
     result.status == .Code(0)
 }
 
-priv fn start(id: str, peer: str, recipe: clay_recipe.Recipe) -> http.Response
+priv fn start(id: str, peer: str, recipe: clay.recipe.Recipe) -> http.Response
     needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env }
-    fails { std.sys.IoError, std.json.Bad, clay_recipe.Invalid } {
+    fails { std.sys.IoError, std.json.Bad, clay.recipe.Invalid } {
     let dir = "out/clay-jobs/$id"
     if std.sys.Fs.exists(dir)? {
         if !owned(id, peer)? { return hidden() }
@@ -82,13 +82,13 @@ priv fn work(id: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoEr
 }
 
 priv fn status(id: str) -> http.Response needs { std.sys.Fs, std.sys.Clock }
-    fails { std.sys.IoError, std.json.Bad, clay_recipe.Invalid } {
+    fails { std.sys.IoError, std.json.Bad, clay.recipe.Invalid } {
     let dir = "out/clay-jobs/$id"
     // Assets appear together by atomic directory rename, including after
     // local recovery with `finish`. No partially written set is ever ready.
     if std.sys.Fs.exists("out/clay/web-$id/assets")? {
         let raw = std.sys.Fs.read_regular_bounded_nofollow("$dir/recipe.json", 32768)?
-        let r = clay_recipe.read(raw.view_of())?
+        let r = clay.recipe.read(raw.view_of())?
         let w = std.json.Writer.new()
         w.begin_object()
         w.field_str("state", "ready")

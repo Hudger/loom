@@ -1,12 +1,10 @@
 Package {
     name: "clay"
     entry: "clay.main"
-    caps: [.Fs, .Env, .Stdio, .Process, .Clock]
-    ffi: Ffi { symbols: ["renameat2"] }
+    caps: [.Clock, .Fs, .Env, .Net, .Process, .Random, .Scheduler, .Stdio]
+    ffi: Ffi { symbols: ["renameat2", "preview"] }
     deps: [
-        Dep { name: "clay_recipe" },
-        Dep { name: "clay_wire" },
-        Dep { name: "clay_raster" },
         Dep { name: "image", source: .Blood }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
 }
