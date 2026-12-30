@@ -1,0 +1,112 @@
+namespace clay_server
+
+priv const START: u32 = 110
+priv const STATUS: u32 = 111
+priv const FILE: u32 = 112
+
+priv fn denied(code: u16, message: str) -> http.Response {
+    http.Response.error_json(code, "clay", message)
+}
+
+priv fn hidden() -> http.Response {
+    denied(404, "This run isn't available on this device.")
+}
+
+priv fn valid_id(id: str) -> bool {
+    if id.len() != 32 { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        if !(b >= '0' && b <= '9') && !(b >= 'a' && b <= 'f') { return false }
+    }
+    true
+}
+
+// The reverse proxy replaces any incoming peer header with its TCP peer.
+// Allow only explicitly trusted devices; a run stays bound to its creator.
+priv fn trusted(peer: str, host: str) -> bool needs { std.sys.Env } {
+    let port = std.sys.Env.var("HUDGER_PREVIEW_PORT") ?? "4418"
+    if peer == "127.0.0.1" && (host == "127.0.0.1:$port" || host == "localhost:$port") { return true }
+    let tail = std.sys.Env.var("HUDGER_CLAY_HOST") ?? ""
+    let allow = std.sys.Env.var("HUDGER_CLAY_PEERS") ?? ""
+    !tail.is_empty() && !peer.is_empty() && host == "$tail:$port" && allow.split(" ").contains(peer)
+}
+
+priv fn dispatch(req: http.Request, route: u32) -> http.Response
+    needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env }
+    fails { std.sys.IoError, std.json.Bad, clay_recipe.Invalid } {
+    let peer = req.header("x-hudger-peer") ?? ""
+    let host = req.header("host") ?? ""
+    if !trusted(peer, host) { return denied(403, "Use the private workshop link on a trusted device.") }
+    if route == FILE {
+        let id = req.param(0) ?? ""
+        if !valid_id(id) || !owned(id, peer)? { return hidden() }
+        return download(id, req.param(1) ?? "")?
+    }
+    if req.header("origin") != .Some("http://$host") || req.header("x-hudger-clay") != .Some("1")
+        || req.header("content-type") != .Some("application/json") {
+        return denied(403, "Generate from the Clay workshop on this host.")
+    }
+    if req.body_bytes().len() > 33792 { return denied(413, "Use a smaller recipe.") }
+    let body = std.json.Cursor.new(req.body_bytes())
+    let fields = body
+    let seen_id = false
+    let seen_recipe = false
+    while fields.next_field()? is .Some(field) {
+        if field.key_raw == b"id" && !seen_id { seen_id = true }
+        else if field.key_raw == b"recipe" && route == START && !seen_recipe { seen_recipe = true }
+        else { return denied(400, "Invalid workshop fields.") }
+    }
+    if !fields.at_end() { return denied(400, "Supply only one workshop request.") }
+    let id = body.field("id")?.as_str()?
+    if !valid_id(id) { return denied(400, "Invalid run ID.") }
+    if route == START {
+        let recipe = clay_recipe.read(body.field("recipe")?.raw()?)?
+        return start(id, peer, recipe)?
+    }
+    if !owned(id, peer)? { return hidden() }
+    status(id)?
+}
+
+layer Routes: http.Exchange needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Post, "/api/clay/start", START)?
+        b.add(.Post, "/api/clay/status", STATUS)?
+        b.add(.Get, "/api/clay/file/{id}/{name}", FILE)?
+    }
+
+    fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        if http.unmatched_response(req) is .Some(r) { return .Reply(move r) }
+        let response = dispatch(req, meta.route_id) catch {
+            std.json.Bad { .. } => denied(400, "Invalid workshop request."),
+            clay_recipe.Invalid { message } => denied(422, message),
+            std.sys.IoError { .. } => denied(503, "Workshop storage is unavailable. Check the run before generating again."),
+        }
+        .Reply(move response)
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, http.RouteConflict } {
+    provide { std.sys.Host } {
+        std.sys.Process.ignore_sigpipe()
+        let args = std.os.args()
+        if args.len() == 2 && args[0] == "work" && valid_id(args[1]) {
+            work(args[1])?
+            return 0
+        }
+        if !args.is_empty() { return 2 }
+        let port = std.num.parse_u16(std.sys.Env.var("HUDGER_API_PORT") ?? "4421") catch {
+            std.Malformed { .. } | std.Overflow { .. } => return 2,
+        }
+        if port == 0 { return 2 }
+        std.sys.Fs.make_dir_all("out/clay-jobs")?
+        provide {
+            http.SseHub.Memory(.{}), http.Ticker.None, http.WorkerLane.None, http.PipeLane.None, Routes,
+        } {
+            let (srv, handle) = http.BoundServer.bind(.{ addr: http.LOOPBACK, port })?
+            defer handle.release()
+            std.sys.Stdio.eprintln("Clay listening on 127.0.0.1:${srv.port()}")
+            srv.run()?
+        }
+        0u8
+    }
+}

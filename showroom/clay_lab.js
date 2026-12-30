@@ -1,7 +1,7 @@
-// Clay workshop interactions. Everything here is local: swapping files,
-// backgrounds and copyable text. Preparing a recipe never generates an image.
+// Preparing, editing and downloading a recipe are entirely local.
 import { bindRecipe } from './recipe.js'
 import { copy, toast } from './ui.js'
+import { initClayJobs } from './clay_jobs.js'
 
 const motions = ['float', 'sway', 'pop', 'none']
 const KIND_BY_VALUE = {
@@ -242,7 +242,7 @@ export function initClayLab(root) {
       motion.selectedIndex = preset.motion
       size.value = String(preset.size)
       render()
-      toast('Preset loaded. Edit the subjects, then copy the recipe for your agent.')
+      toast('Preset loaded. Edit any subject before generating.')
     })
   }
   const copyWhenValid = (get) => () => {
@@ -280,6 +280,18 @@ export function initClayLab(root) {
     stage.dataset.surface = 'ink'
     syncSegmented(root, 'clay-surface', 'ink')
   }
+  initClayJobs(root, () => {
+    if (!preview) {
+      toast('The recipe editor is still loading.')
+      return
+    }
+    render()
+    if (!valid) {
+      focusInvalid()
+      return
+    }
+    return JSON.parse(valid.json)
+  })
   select(current)
   render()
   fetch(import.meta.resolve('./recipe.wasm'))

@@ -1,0 +1,129 @@
+namespace clay_server
+
+priv fn owned(id: str, peer: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.json.Bad } {
+    let file = "out/clay-jobs/$id/owner.json"
+    if !std.sys.Fs.exists(file)? { return false }
+    let bytes = std.sys.Fs.read_regular_bounded_nofollow(file, 512)?
+    std.json.Cursor.new(bytes.view_of()).field("peer")?.as_str()? == peer
+}
+
+priv fn working() -> http.Response {
+    http.Response.ok(r#"{"state":"working"}"#).with_content_type("application/json")
+}
+
+priv fn failed(message: str, source: bool) -> http.Response {
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.field_str("state", "failed")
+    w.field_str("message", message)
+    w.field_bool("source", source)
+    w.end_object()
+    http.Response.ok(w.finish()).with_content_type("application/json")
+}
+
+// One transient user unit owns the whole process tree, even after a tab
+// closes. A second unit of the same name cannot run concurrently.
+priv fn launch(id: str) -> bool needs { std.sys.Process, std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    let server = std.sys.Fs.resolve("out/hudger-clay-server")?
+    let client = std.sys.Env.var("HUDGER_CODEX_BIN") ?? std.sys.Fs.resolve("node_modules/.bin/codex")?
+    let port = std.sys.Env.var("HUDGER_API_PORT") ?? "4421"
+    let cmd = std.sys.argv_command(["systemd-run", "--user", "--collect", "--quiet", "--same-dir",
+        "--unit=hudger-clay-task-$port", "--service-type=exec", "--property=RuntimeMaxSec=700", "--property=UMask=0077",
+        "--setenv=HUDGER_CODEX_BIN=$client", server, "work", id.clone()])
+    cmd.timeout_ns = 5000000000
+    let result = std.sys.run_bytes(cmd, 4096)?
+    result.status == .Code(0)
+}
+
+priv fn start(id: str, peer: str, recipe: clay_recipe.Recipe) -> http.Response
+    needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env }
+    fails { std.sys.IoError, std.json.Bad, clay_recipe.Invalid } {
+    let dir = "out/clay-jobs/$id"
+    if std.sys.Fs.exists(dir)? {
+        if !owned(id, peer)? { return hidden() }
+        return status(id)?
+    }
+    // Never adopt a CLI run that has no workshop ownership record.
+    if std.sys.Fs.exists("out/clay/web-$id")? { return denied(409, "This run name is already in use.") }
+    std.sys.Fs.create_dir_mode(dir, 0o700)?
+    std.sys.Fs.write_atomic("$dir/recipe.json", std.json.encode(recipe))?
+    let until = std.sys.Clock.wall().ns + 710000000000
+    std.sys.Fs.write_atomic("$dir/owner.json", "{\"peer\":${std.json.encode(peer)},\"until\":$until}")?
+    if !launch(id)? {
+        std.sys.Fs.write_atomic("$dir/failure.json", std.json.encode("The workshop is busy or unavailable. Check this run before trying again."))?
+        return status(id)?
+    }
+    working()
+}
+
+priv fn generate(id: str) -> str needs { std.sys.Process, std.sys.Fs } fails { std.sys.IoError } {
+    let cmd = std.sys.argv_command(["out/hudger-clay", "make", "web-$id", "out/clay-jobs/$id/recipe.json"])
+    cmd.timeout_ns = 680000000000
+    let result = std.sys.run_bytes(cmd, 4096)?
+    if result.status == .Code(0) { return "" }
+    if std.sys.Fs.exists("out/clay/web-$id/source.png")? {
+        return "The source is saved, but finishing failed. Download the source or finish locally without spending quota again."
+    }
+    let reason = std.text.from_utf8_slice(result.stderr.view_of()) catch {
+        std.Malformed { .. } => return "The image client returned an unreadable error. Check the run on the host.",
+    }
+    if reason.contains("Sign in to ChatGPT") { return "Sign in to ChatGPT with the OpenAI client on the workshop host." }
+    if reason.contains("not isolated") { return "The image client has extra tools enabled. Disable them on the host first." }
+    "No image was saved. Check the host's ChatGPT connection and image quota. The workshop didn't resubmit the request."
+}
+
+priv fn work(id: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let message = generate(id) catch {
+        std.sys.IoError { .. } => "Generation was interrupted. Check this run before trying again.",
+    }
+    if !message.is_empty() {
+        std.sys.Fs.write_atomic("out/clay-jobs/$id/failure.json", std.json.encode(message))?
+    }
+}
+
+priv fn status(id: str) -> http.Response needs { std.sys.Fs, std.sys.Clock }
+    fails { std.sys.IoError, std.json.Bad, clay_recipe.Invalid } {
+    let dir = "out/clay-jobs/$id"
+    // Assets appear together by atomic directory rename, including after
+    // local recovery with `finish`. No partially written set is ever ready.
+    if std.sys.Fs.exists("out/clay/web-$id/assets")? {
+        let raw = std.sys.Fs.read_regular_bounded_nofollow("$dir/recipe.json", 32768)?
+        let r = clay_recipe.read(raw.view_of())?
+        let w = std.json.Writer.new()
+        w.begin_object()
+        w.field_str("state", "ready")
+        w.field("count", r.subjects.len())
+        w.field_bool("loop", r.motion != "none")
+        w.field("subjects", r.subjects)
+        w.field("size", r.size)
+        w.end_object()
+        return http.Response.ok(w.finish()).with_content_type("application/json")
+    }
+    let source = std.sys.Fs.exists("out/clay/web-$id/source.png")?
+    if std.sys.Fs.exists("$dir/failure.json")? {
+        let bytes = std.sys.Fs.read_regular_bounded_nofollow("$dir/failure.json", 1024)?
+        return failed(std.json.Cursor.new(bytes.view_of()).as_str()?, source)
+    }
+    let owner = std.sys.Fs.read_regular_bounded_nofollow("$dir/owner.json", 512)?
+    if std.sys.Clock.wall().ns > std.json.Cursor.new(owner.view_of()).field("until")?.as_i64()? {
+        return failed("This run timed out. Check the host before requesting another image.", source)
+    }
+    working()
+}
+
+priv fn download(id: str, name: str) -> http.Response needs { std.sys.Fs } fails { std.sys.IoError } {
+    let root = "out/clay/web-$id"
+    let source = name == "source.png"
+    if !source {
+        let allowed = false
+        for i in 1..10 {
+            if name == "0$i.png" || name == "0$i.gif" { allowed = true }
+        }
+        if !allowed { return hidden() }
+    }
+    let path = if source { "$root/source.png" } else { "$root/assets/$name" }
+    if !std.sys.Fs.exists(path)? { return hidden() }
+    let data = std.sys.Fs.read_regular_bounded_nofollow(path, 33554432)?
+    let mime = if name.ends_with(".gif") { "image/gif" } else { "image/png" }
+    http.Response.bytes(200, data.into_vec()).with_content_type(mime)
+}

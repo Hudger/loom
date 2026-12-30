@@ -33,6 +33,15 @@ priv fn clay_lab() -> str {
     }
     """
     <section class="clay-lab" data-clay-lab aria-label="Clay workshop">
+        <details class="clay-library">
+            <summary>
+                <span class="clay-swatches" aria-hidden="true">
+                    <img src="assets/clay/plant.png" alt="" width="48" height="48">
+                    <img src="assets/clay/truck.png" alt="" width="48" height="48">
+                    <img src="assets/clay/weather.png" alt="" width="48" height="48">
+                </span>
+                <span>Browse 10 ready-made pieces</span>${hudger.icon("chevron-down", 17)}
+            </summary>
         <div class="clay-strip" role="group" aria-label="Choose a clay piece" data-clay-strip>
             $thumbs
         </div>
@@ -68,12 +77,9 @@ priv fn clay_lab() -> str {
                 <a class="clay-examples" href="#illustrations">See the reusable clay examples ${hudger.icon("arrow-right", 16)}</a>
             </div>
         </div>
+        </details>
         <div class="clay-card clay-prepare">
-            <h2 class="clay-prepare-title">Prepare a new piece</h2>
-            <div class="clay-explain">
-                ${hudger.icon("info", 19)}
-                <p><strong>Preview the recipe locally in Blood.</strong> Give the JSON to an OpenCode agent using <code>hudger_clay</code> to generate the artwork. Only generation uses your ChatGPT subscription. This page never needs your credentials.</p>
-            </div>
+            <h2 class="clay-prepare-title">Make a new piece</h2>
             <form class="clay-form" data-clay-recipe novalidate>
                 <div class="clay-grid2">
                     <fieldset class="clay-fieldset"><legend class="clay-label">What are you making?</legend>
@@ -91,7 +97,7 @@ priv fn clay_lab() -> str {
                             <button type="button" class="h-btn h-outline h-sm" data-clay-preset="nine">Full set · 9 icons</button>
                             <button type="button" class="h-btn h-outline h-sm" data-clay-preset="garden">Garden · illustration</button>
                         </div>
-                        <p class="h-hint">Presets fill the subjects below. Edit any line until it describes your piece.</p>
+                        <p class="h-hint">Pick a starting point, then edit any subject.</p>
                     </fieldset>
                 </div>
                 <fieldset class="clay-fieldset"><legend class="clay-label">Subjects</legend>
@@ -117,11 +123,28 @@ priv fn clay_lab() -> str {
                         <p class="h-hint">Used only with a solid background.</p>
                     </div>
                 </div>
+                <div class="clay-generate">
+                    <button type="button" class="h-btn h-primary" data-clay-generate>${hudger.icon("shapes", 17)}Generate art</button>
+                    <button type="button" class="h-btn h-outline" data-clay-recheck hidden>Recheck status</button>
+                    <p class="clay-quota">Uses your ChatGPT subscription for one image or sheet. Results appear here automatically.</p>
+                </div>
+                <p class="clay-status" data-clay-status role="status" hidden></p>
+                <div class="clay-result" data-clay-result hidden>
+                    <h3 class="clay-result-title" data-clay-result-title>Your art</h3>
+                    <p class="clay-result-meta" data-clay-result-meta></p>
+                    <ul class="clay-results" data-clay-results></ul>
+                    <div class="clay-actions">
+                        <a class="h-btn h-outline" data-clay-source-link href="#" download="clay-source.png">${hudger.icon("download", 17)}Download source PNG</a>
+                        <button type="button" class="h-btn h-outline" data-clay-play hidden aria-pressed="false">Play loops</button>
+                    </div>
+                </div>
                 <p class="clay-error" data-clay-error role="status" hidden></p>
+                <details class="clay-disclosure">
+                    <summary>Recipe and prompt ${hudger.icon("chevron-down", 16)}</summary>
                 <div class="clay-outputs">
                     <div>
                         <h3 class="clay-output-title">Recipe JSON</h3>
-                        <p class="clay-output-note">Give this to your agent with the hudger-clay skill.</p>
+                        <p class="clay-output-note">Save these settings to reuse with the Blood utility.</p>
                         <pre class="clay-output" tabindex="0" aria-label="Recipe JSON"><code data-clay-json></code></pre>
                     </div>
                     <div>
@@ -135,6 +158,7 @@ priv fn clay_lab() -> str {
                     <button type="button" class="h-btn h-outline" data-clay-copy-prompt>${hudger.icon("file-code", 17)}Copy prompt</button>
                     <button type="button" class="h-btn h-outline" data-clay-save-json>${hudger.icon("download", 17)}Save recipe.json</button>
                 </div>
+                </details>
             </form>
         </div>
     </section>

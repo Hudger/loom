@@ -68,7 +68,7 @@ priv fn reference(raw: [u8], name: str) -> Vec<u8> fails { image.Error } {
     image.png_encode(image.decode(raw, caps)?)?
 }
 
-priv fn payload(job: Job) -> str needs { std.sys.Fs, std.os.Libc } fails { std.os.Errno, std.sys.IoError, clay_recipe.Invalid, clay_wire.Invalid } {
+priv fn reference_urls(job: Job) -> Vec<str> needs { std.sys.Fs, std.os.Libc } fails { std.os.Errno, std.sys.IoError, clay_recipe.Invalid, clay_wire.Invalid } {
     clay_wire.validate(job.request, job.references.len())?
     let urls: Vec<str> = []
     let total: u64 = 0
@@ -85,7 +85,11 @@ priv fn payload(job: Job) -> str needs { std.sys.Fs, std.os.Libc } fails { std.o
         }
         urls.push("data:image/png;base64,${std.enc.base64_str(png.view_of(), .Standard)}")
     }
-    clay_wire.body(job.request, urls)?
+    urls
+}
+
+priv fn payload(job: Job) -> str needs { std.sys.Fs, std.os.Libc } fails { std.os.Errno, std.sys.IoError, clay_recipe.Invalid, clay_wire.Invalid } {
+    clay_wire.body(job.request, reference_urls(job)?)?
 }
 
 priv fn reserve(job: Job) -> std.os.DirFd needs { std.sys.Fs, std.os.Libc, Publish } fails { std.os.Errno, clay_recipe.Invalid } {

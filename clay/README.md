@@ -1,6 +1,6 @@
 # Hudger Clay
 
-[Choose a ready-made image or write a recipe](http://localhost:4418/#clay) · [Blood examples](http://localhost:4418/#illustrations) · [Sample icon sheet](examples/field.json) · [Sample illustration](examples/garden.json)
+[Generate artwork or browse the library](http://localhost:4418/#clay) · [Blood examples](http://localhost:4418/#illustrations) · [Sample icon sheet](examples/field.json) · [Sample illustration](examples/garden.json)
 
 Ten original pieces ship in [the kit](../hudger/assets/clay), each with a transparent PNG and a looping GIF. Use a single clay object to explain a quiet screen, a confirmation, or a service. Keep 16–24 px controls, technical symbols and dense lists in Kineticons.
 
@@ -14,7 +14,9 @@ The still is the default. `clay_player` includes a native play/stop control. For
 
 ## Make a new one
 
-The generator, including recipe validation, prompts, the Responses protocol, image processing and disk writes, is a local **Blood 0.0.26** executable. The website uses the same recipe module compiled to Wasm. The website can’t generate an image or use a credential. There’s no image server on the preview port.
+Open the [workshop](http://localhost:4418/#clay), choose a preset or describe an object, then select **Generate art**. One submission requests a single image, even for a sheet. Download individual PNGs, optional GIFs, or the original PNG. The browser can refresh and check the last job in the same tab without sending the prompt again. Closing the tab does not cancel generation.
+
+The website and CLI share **Blood 0.0.26** recipes, prompts, reference processing, cutouts, GIF rendering and exclusive file publication. A Wasm build validates the draft locally. The Blood worker calls OpenAI's pinned Codex client over stdio for the image tool and the host's ChatGPT sign-in. No OpenCode, copied credentials, API key, or Python needed. The official client handles renewal and network requests. Only generate on a trusted single-user host. The prompt and style reference go to OpenAI. Keep personal and customer details out of recipes.
 
 For the native utility use Linux with glibc (`renameat2` for exclusive publication). Build at the kit root:
 
@@ -31,6 +33,24 @@ out/hudger-clay preview clay/examples/field.json
 - `size`: still canvas, 64–2048 px per side, default 512.
 - `motion`: `float` (default), `sway`, `pop` or `none` (PNG only).
 - `background`: `transparent` (default) or `#RRGGBB`.
+
+Use the existing ChatGPT login in the OpenAI client (`node_modules/.bin/codex login status`). If it isn't connected yet, use `node_modules/.bin/codex login` and choose ChatGPT, not an API key. For a standalone generation, choose a fresh lowercase name and run this **once**:
+
+```sh
+out/hudger-clay make spring-garden clay/examples/garden.json
+```
+
+Open `out/clay/spring-garden/assets/01.png` and `01.gif`. The receipt distinguishes requested model, quality and size from the actual source dimensions; unlike the optional plugin, the client does not force those image tool parameters. Blood controls the final PNG size. No automatic resubmission on failure. Review [recovery](#local-finishing-and-recovery) before trying again.
+
+### Private workshop
+
+Run `bun run build` and `bun run preview` at the kit root. Web generation needs Linux, Node, Caddy and `systemd-run --user` under the same user as the ChatGPT login. The [Blood server](../clay_server/) listens on `127.0.0.1:4421` behind Caddy. One temporary user service per API port supervises the active job with a 700-second limit. A second submission while busy cannot start another worker. Static deployment still supports browsing, drafting and downloading recipes.
+
+The API trusts this single-user machine. Keep the API port on loopback. For a private Tailnet preview, set `HUDGER_CLAY_HOST` to this machine's Tailnet IPv4 address and `HUDGER_CLAY_PEERS` to a space-separated list of **your own trusted Tailnet IPv4 addresses** before starting the preview. Those devices can spend subscription quota. Use the matching `http://HOST:4418/#clay` URL. Do not use behind a relay that masks the device's IP. Do not expose generation as a public or multi-user service.
+
+The browser sends a random run ID and recipe to `/api/clay/start`, then checks `/api/clay/status`. Each run stays tied to the originating IP. A duplicate ID returns its existing status. Recipes and ownership records remain in `out/clay-jobs/ID/`, artwork in `out/clay/web-ID/`, outside `dist/`. Only the source and numbered PNG/GIF files are downloadable. To recover a saved source on the host, use `out/hudger-clay finish web-ID`, then recheck the run. Keep these private files until you decide to remove them.
+
+### Optional editor integration
 
 In **OpenCode V2**, open this trusted checkout at its root. The [project plugin](../.opencode/plugins/hudger-clay/server.js) registers two tools under the existing `generate_image` permission. You don't need another image plugin, a separate sign-in, an API key, Python or an external image processor. The [server adapter](opencode.js) uses OpenCode's active OpenAI OAuth connection for one fixed-destination request. The access token never goes into the Blood worker, the recipe, the browser or the generated files. OpenCode owns refresh. Only the prepared prompt and explicitly selected references are sent as user content.
 
