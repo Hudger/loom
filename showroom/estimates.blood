@@ -7,12 +7,12 @@ namespace showroom
 pub fn estimates() -> str {
     """
     <section class='rec' data-records='estimates' aria-label='Estimates demo'>
-      ${hudger.sample_note("Sample estimate — totals are calculated locally; nothing is sent anywhere.")}
+      ${loom.sample_note("Sample estimate — totals are calculated locally; nothing is sent anywhere.")}
       <div class='rec-est-grid'>
         <div class='h-panel rec-est-main'>
           <div class='rec-est-head'>
             <div class='rec-who-text'><strong>EST-2026-0147</strong><small>Fort Collins, CO · Dec 29, 2026</small></div>
-            <span data-est-badge>${hudger.status_badge("Draft")}</span>
+            <span data-est-badge>${loom.status_badge("Draft")}</span>
           </div>
           <div class='h-field'><label for='rec-est-customer'>Customer</label>
             <select id='rec-est-customer' class='h-input' data-est-customer>
@@ -37,9 +37,9 @@ pub fn estimates() -> str {
             <table class='h-table rec-table'>
               <thead><tr><th scope='col'>Line item</th><th scope='col'>Qty</th><th scope='col'>Unit price</th><th scope='col' class='rec-num'>Amount</th><th scope='col'><span class='rec-sr'>Remove</span></th></tr></thead>
               <tbody data-lines>
-                ${hudger.estimate_line("l1", "Weekly mowing — April (4 visits)", 4, 6500)}
-                ${hudger.estimate_line("l2", "Spring cleanup and bed prep", 1, 38000)}
-                ${hudger.estimate_line("l3", "Hardwood mulch, per yard", 6, 9500)}
+                ${loom.estimate_line("l1", "Weekly mowing — April (4 visits)", 4, 6500)}
+                ${loom.estimate_line("l2", "Spring cleanup and bed prep", 1, 38000)}
+                ${loom.estimate_line("l3", "Hardwood mulch, per yard", 6, 9500)}
               </tbody>
             </table>
           </div>
@@ -47,7 +47,7 @@ pub fn estimates() -> str {
             <input class='h-input rec-add-desc' type='text' data-f-desc placeholder='New line item' aria-label='New line item description' maxlength='120'>
             <input class='h-input rec-add-qty' type='number' data-f-qty value='1' min='0' max='9999' step='1' aria-label='New line quantity' inputmode='numeric'>
             <input class='h-input rec-add-price' type='number' data-f-price placeholder='0.00' min='0' max='1000000' step='0.01' aria-label='New line unit price in dollars' inputmode='decimal'>
-            ${hudger.button("Add line", "record-add-line", hudger.Button { glyph: "plus", kind: .Outline, small: true })}
+            ${loom.button("Add line", "record-add-line", loom.Button { glyph: "plus", kind: .Outline, small: true })}
           </div>
           <div class='h-field'><label for='rec-est-notes'>Notes for the crew</label>
             <textarea id='rec-est-notes' class='h-input' data-notes rows='2' maxlength='500'>Gate code 4410. Dog on site — call on arrival.</textarea>
@@ -66,14 +66,14 @@ pub fn estimates() -> str {
               <option value='0'>No tax · 0%</option>
             </select>
           </div>
-          ${hudger.total_row("Subtotal", "subtotal", 121000)}
-          ${hudger.total_row("Discount", "discount", -6050)}
-          ${hudger.total_row("Tax", "tax", 8679)}
-          ${hudger.total_row("Total", "total", 123629, true)}
+          ${loom.total_row("Subtotal", "subtotal", 121000)}
+          ${loom.total_row("Discount", "discount", -6050)}
+          ${loom.total_row("Tax", "tax", 8679)}
+          ${loom.total_row("Total", "total", 123629, true)}
           <div class='rec-actions'>
-            ${hudger.button("Save draft", "record-save-draft", hudger.Button { glyph: "save" })}
-            ${hudger.button("Copy summary", "record-copy-summary", hudger.Button { glyph: "copy", kind: .Ghost, small: true })}
-            ${hudger.button("Print", "record-print", hudger.Button { glyph: "printer", kind: .Outline, small: true })}
+            ${loom.button("Save draft", "record-save-draft", loom.Button { glyph: "save" })}
+            ${loom.button("Copy summary", "record-copy-summary", loom.Button { glyph: "copy", kind: .Ghost, small: true })}
+            ${loom.button("Print", "record-print", loom.Button { glyph: "printer", kind: .Outline, small: true })}
           </div>
           <p class='rec-saved' data-saved role='status'></p>
           <p class='h-muted rec-fineprint'>Total is calculated in WebAssembly with half-up rounding. Sample only.</p>

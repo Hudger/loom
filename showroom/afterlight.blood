@@ -1,10 +1,10 @@
 namespace showroom
 
-priv fn light_line(product: hudger.Quantity, price: u64, note: str) -> str {
+priv fn light_line(product: loom.Quantity, price: u64, note: str) -> str {
     """
     <div class="al-line" data-rate="$price">
-        <div><strong>${hudger.text(product.label)}</strong><p>${hudger.text(note)} · &#36;$price each</p></div>
-        ${hudger.stepper(product)}
+        <div><strong>${loom.text(product.label)}</strong><p>${loom.text(note)} · &#36;$price each</p></div>
+        ${loom.stepper(product)}
     </div>
     """
 }
@@ -18,16 +18,16 @@ priv fn afterlight() -> str {
                 <img src="assets/afterlight-dusk.webp" alt="Low path lights and an uplighted maple in a cedar courtyard at dusk" fetchpriority="high">
             </div>
             <header>
-                <a class="al-logo" href="#work">${hudger.icon("aperture", 32)}Afterlight</a>
+                <a class="al-logo" href="#work">${loom.icon("aperture", 32)}Afterlight</a>
                 <nav aria-label="Studio"><a href="#work">The work</a><a href="#design">Our process</a></nav>
-                <a class="al-cta" href="#plan">Plan your lighting ${hudger.icon("arrow-down-right", 17)}</a>
+                <a class="al-cta" href="#plan">Plan your lighting ${loom.icon("arrow-down-right", 17)}</a>
             </header>
             <h1>See your garden<br><em>after hours.</em></h1>
             <div class="al-controls">
                 <div><span>01 &nbsp;/&nbsp; Lake Oswego, OR</span><h2>Cedar Courtyard</h2></div>
                 <div>
                     <p>Try the lights</p>
-                    ${hudger.light_dimmer("Garden brightness")}
+                    ${loom.light_dimmer("Garden brightness")}
                 </div>
             </div>
         </section>
@@ -44,12 +44,12 @@ priv fn afterlight() -> str {
                     <label><input type="radio" name="layout" value="garden">Garden</label>
                     <label><input type="radio" name="layout" value="entire">Whole yard</label>
                 </fieldset>
-                ${light_line(hudger.Quantity { label: "Path lights", name: "path", min: 2, max: 24, initial: 6 }, 145, "Walks and steps")}
-                ${light_line(hudger.Quantity { label: "Uplights", name: "up", max: 24, initial: 2 }, 220, "Trees and walls")}
-                ${light_line(hudger.Quantity { label: "Wash lights", name: "wash", max: 24, initial: 0 }, 185, "Beds and borders")}
+                ${light_line(loom.Quantity { label: "Path lights", name: "path", min: 2, max: 24, initial: 6 }, 145, "Walks and steps")}
+                ${light_line(loom.Quantity { label: "Uplights", name: "up", max: 24, initial: 2 }, 220, "Trees and walls")}
+                ${light_line(loom.Quantity { label: "Wash lights", name: "wash", max: 24, initial: 0 }, 185, "Beds and borders")}
                 <div class="al-total">
                     <div><p>Installed estimate</p><output aria-live="polite"></output></div>
-                    <button type="submit" class="al-cta">Save plan ${hudger.icon("download", 17)}</button>
+                    <button type="submit" class="al-cta">Save plan ${loom.icon("download", 17)}</button>
                 </div>
                 <p>Includes $$480 setup. Sample pricing before tax. Saves a text file.</p>
             </form>

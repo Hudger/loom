@@ -1,5 +1,5 @@
 Package {
     name: "showroom"
     entry: "showroom.main"
-    deps: [Dep { name: "hudger" }, Dep { name: "hudger_ui" }, Dep { name: "apps" }]
+    deps: [Dep { name: "loom" }, Dep { name: "loom_canvas" }, Dep { name: "apps" }]
 }

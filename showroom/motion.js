@@ -11,8 +11,8 @@ function initScenes(lab) {
   let active = scenes[0]
 
   // The actual kit owns the keyframes. Copy those rules with token fallbacks
-  // so the snippet also works in a document that hasn't imported kit.css.
-  const sheet = document.querySelector('link[href*="kit.css"]')?.sheet
+  // so the snippet also works in a document that hasn't imported loom.css.
+  const sheet = document.querySelector('link[href*="loom.css"]')?.sheet
   const frames = new Map()
   if (sheet?.href && new URL(sheet.href).origin === location.origin) {
     for (const rule of sheet.cssRules) {
@@ -39,7 +39,7 @@ function initScenes(lab) {
     lab.querySelector('.motion-code p').textContent = scene.dataset.note
     const duration = `var(--${time}, ${token(time)})`
     const easing = `var(--ease, ${token('ease')})`
-    code.textContent = `${frames.get(name) ?? '/* Requires Hudger kit.css */'}
+    code.textContent = `${frames.get(name) ?? '/* Requires loom.css */'}
 @media (prefers-reduced-motion: no-preference) {
   .play-${scene.dataset.effect} {
     animation: ${name} ${duration}
@@ -103,7 +103,7 @@ export function initMotion() {
   document.querySelectorAll('[data-action=example]').forEach((btn) => {
     btn.onclick = () =>
       copy(
-        `hudger.button("${btn.textContent}", "example", hudger.Button { glyph: "${btn.querySelector('svg').dataset.icon}" })`,
+        `loom.button("${btn.textContent}", "example", loom.Button { glyph: "${btn.querySelector('svg').dataset.icon}" })`,
       )
   })
 }

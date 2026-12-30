@@ -1,0 +1,294 @@
+namespace loom
+
+// Rich native control families: buttons, forms, navigation, feedback, overlays.
+// Pure markup builders. Pair with loom/controls.css and loom/gallery.js.
+// All user text escapes through loom.text / loom.attr. Bodies stay raw trusted demo markup.
+
+priv fn req_mark(required: bool) -> str {
+    if required { " <span class='h-req' aria-hidden='true'>*</span>" } else { "" }
+}
+
+priv fn hint_note(id: str, hint: str) -> str {
+    if hint.is_empty() { "" } else { "<p class='h-hint' id='${attr(id)}-hint'>${text(hint)}</p>" }
+}
+
+priv fn error_note(id: str, error: str) -> str {
+    if error.is_empty() { "" } else { "<p class='h-error' id='${attr(id)}-error' role='alert'>${text(error)}</p>" }
+}
+
+priv fn hint_described(id: str, hint: str) -> str {
+    if hint.is_empty() { "" } else { " aria-describedby='${attr(id)}-hint'" }
+}
+
+priv fn error_described(id: str) -> str {
+    " aria-describedby='${attr(id)}-error'"
+}
+
+priv fn empty_cta(label: str, action: str) -> str {
+    button(label, action, Button { glyph: "plus" })
+}
+
+priv fn page_btn(p: u64, cur: u64, label: str) -> str {
+    let on = if p == cur { " is-on" } else { "" }
+    let now = if p == cur { " aria-current='page'" } else { "" }
+    "<button type='button' class='h-page$on' data-ctl-page='$p'$now aria-label='Go to page ${text(label)}'>${text(label)}</button>"
+}
+
+/// Segmented single-choice built on native radios.
+pub fn segmented(name: str, options: Vec<str>, selected: u64 = 0) -> str {
+    let out: str = "<div class='h-seg' role='radiogroup' aria-label='${attr(name)}' data-ctl-seg>"
+    for i in 0..options.len() {
+        let item = options.get_cloned(i) ?? ""
+        let on = if i == selected { " is-on" } else { "" }
+        let tick = if i == selected { " checked" } else { "" }
+        out.push("<label class='h-seg-opt$on'><input type='radio' name='${attr(name)}' value='$i'$tick data-ctl-seg-input><span>${text(item)}</span></label>")
+    }
+    out.push("</div>")
+    out
+}
+
+/// Outline button that copies a value through gallery.js (clipboard with toast).
+pub fn copy_button(label: str, value: str, glyph: str = "copy") -> str {
+    let g = icon(glyph, 17)
+    "<button type='button' class='h-btn h-outline' data-ctl-copy='${attr(value)}'>$g${text(label)}</button>"
+}
+
+pub struct Crumb {
+    pub label: str
+    pub href: str
+}
+
+/// Breadcrumb trail. The last crumb renders as the current page, never a link.
+pub fn breadcrumbs(trail: Vec<Crumb>) -> str {
+    let sep = icon("chevron-right", 14)
+    let out: str = "<nav class='h-crumb' aria-label='Breadcrumb' data-ctl-crumb><ol>"
+    for i in 0..trail.len() {
+        let c = trail.get_cloned(i) ?? Crumb { label: "Here", href: "/" }
+        let last = i + 1 == trail.len()
+        if last {
+            out.push("<li aria-current='page'><span>${text(c.label)}</span></li>")
+        } else {
+            out.push("<li><a href='${attr(c.href)}'>${text(c.label)}</a><span class='h-crumb-sep' aria-hidden='true'>$sep</span></li>")
+        }
+    }
+    out.push("</ol></nav>")
+    out
+}
+
+/// Numbered pagination with prev/next. Gallery.js swaps the current page in place.
+pub fn pagination(page: u64, total: u64) -> str {
+    let safe = if total == 0 { 1 } else { total }
+    let cur = if page == 0 { 1 } else { page }
+    cur = if cur > safe { safe } else { cur }
+    let left = icon("chevron-left", 17)
+    let right = icon("chevron-right", 17)
+    let start = if cur <= 3 { 1 } else { cur - 2 }
+    let end = start + 4
+    end = if end > safe { safe } else { end }
+    start = if end == safe { if safe <= 5 { 1 } else { safe - 4 } } else { start }
+    let prev_off = if cur == 1 { " disabled" } else { "" }
+    let next_off = if cur == safe { " disabled" } else { "" }
+    let prev_p = if cur == 1 { 1 } else { cur - 1 }
+    let next_p = if cur == safe { safe } else { cur + 1 }
+    let nums: str = ""
+    for p in start..=end {
+        nums.push(page_btn(p, cur, "$p"))
+    }
+    "<nav class='h-pages' aria-label='Pagination' data-ctl-pages data-page='$cur' data-total='$safe'><div class='h-page-row'><button type='button' class='h-btn h-square h-ghost' data-ctl-page='$prev_p'$prev_off aria-label='Previous page'>$left</button>$nums<button type='button' class='h-btn h-square h-ghost' data-ctl-page='$next_p'$next_off aria-label='Next page'>$right</button></div><p class='h-muted h-page-status' aria-live='polite'>Page $cur of $safe</p></nav>"
+}
+
+pub struct TabItem {
+    pub id: str
+    pub label: str
+    pub glyph: str
+    pub body: str
+}
+
+/// Tabbed panels with real tablist semantics. Gallery.js moves selection and focus.
+pub fn tabs(items: Vec<TabItem>, selected: u64 = 0) -> str {
+    let bar: str = ""
+    let panes: str = ""
+    for i in 0..items.len() {
+        let item = items.get_cloned(i) ?? TabItem { id: "tab", label: "Tab", glyph: "", body: "" }
+        let on = i == selected
+        let cls = if on { " is-on" } else { "" }
+        let sel = if on { "true" } else { "false" }
+        let tabix = if on { "0" } else { "-1" }
+        let hide = if on { "" } else { " hidden" }
+        let g = if item.glyph.is_empty() { "" } else { icon(item.glyph, 16) }
+        bar.push("<button type='button' role='tab' id='${attr(item.id)}' class='h-tab$cls' aria-selected='$sel' aria-controls='${attr(item.id)}-panel' tabindex='$tabix' data-ctl-tab='$i'>$g${text(item.label)}</button>")
+        panes.push("<div role='tabpanel' id='${attr(item.id)}-panel' aria-labelledby='${attr(item.id)}'$hide><div class='h-tabpane'>${item.body}</div></div>")
+    }
+    "<div class='h-tabs' data-ctl-tabs><div class='h-tablist' role='tablist' aria-label='Details'>$bar</div>$panes</div>"
+}
+
+pub struct AccItem {
+    pub title: str
+    pub body: str
+}
+
+/// Disclosure stack on native details/summary. No script needed.
+pub fn accordion(items: Vec<AccItem>, open: u64 = 0) -> str {
+    let chev = icon("chevron-down", 16)
+    let out: str = "<div class='h-acc' data-ctl-acc>"
+    for i in 0..items.len() {
+        let item = items.get_cloned(i) ?? AccItem { title: "Details", body: "" }
+        let gap = if i == open { " open" } else { "" }
+        out.push("<details class='h-acc-item'$gap><summary class='h-acc-head'><span>${text(item.title)}</span><span class='h-acc-chev' aria-hidden='true'>$chev</span></summary><div class='h-acc-body'>${item.body}</div></details>")
+    }
+    out.push("</div>")
+    out
+}
+
+/// Labeled text input with hint and error slots.
+pub fn text_input(id: str, label: str, placeholder: str = "", value: str = "", hint: str = "", error: str = "", input_type: str = "text", required: bool = false) -> str {
+    let req = if required { " required aria-required='true'" } else { "" }
+    let invalid = if error.is_empty() { "" } else { " aria-invalid='true'" }
+    let note = if error.is_empty() { hint_note(id, hint) } else { error_note(id, error) }
+    let described = if error.is_empty() { hint_described(id, hint) } else { error_described(id) }
+    let mark = req_mark(required)
+    "<div class='h-field'><label class='h-label' for='${attr(id)}'>${text(label)}$mark</label><input class='h-input' type='${attr(input_type)}' id='${attr(id)}' name='${attr(id)}' placeholder='${attr(placeholder)}' value='${attr(value)}'$req$invalid$described>$note</div>"
+}
+
+/// Labeled multiline note field.
+pub fn textarea_input(id: str, label: str, placeholder: str = "", value: str = "", hint: str = "", error: str = "", required: bool = false) -> str {
+    let req = if required { " required aria-required='true'" } else { "" }
+    let invalid = if error.is_empty() { "" } else { " aria-invalid='true'" }
+    let note = if error.is_empty() { hint_note(id, hint) } else { error_note(id, error) }
+    let described = if error.is_empty() { hint_described(id, hint) } else { error_described(id) }
+    let mark = req_mark(required)
+    "<div class='h-field'><label class='h-label' for='${attr(id)}'>${text(label)}$mark</label><textarea class='h-input' id='${attr(id)}' name='${attr(id)}' placeholder='${attr(placeholder)}'$req$invalid$described>${text(value)}</textarea>$note</div>"
+}
+
+/// Native select. The kit adds search when the menu reaches ten options.
+pub fn select_input(id: str, label: str, options: Vec<str>, selected: u64 = 0, hint: str = "", error: str = "", required: bool = false) -> str {
+    let req = if required { " required aria-required='true'" } else { "" }
+    let invalid = if error.is_empty() { "" } else { " aria-invalid='true'" }
+    let note = if error.is_empty() { hint_note(id, hint) } else { error_note(id, error) }
+    let described = if error.is_empty() { hint_described(id, hint) } else { error_described(id) }
+    let mark = req_mark(required)
+    let opts: str = ""
+    for i in 0..options.len() {
+        let name = options.get_cloned(i) ?? ""
+        let sel = if i == selected { " selected" } else { "" }
+        opts.push("<option value='$i'$sel>${text(name)}</option>")
+    }
+    "<div class='h-field'><label class='h-label' for='${attr(id)}'>${text(label)}$mark</label><select class='h-input' id='${attr(id)}' name='${attr(id)}'$req$invalid$described>$opts</select>$note</div>"
+}
+
+/// Checkbox with a tappable label and optional hint.
+pub fn check_row(id: str, label: str, hint: str = "", checked: bool = false) -> str {
+    let on = if checked { " checked" } else { "" }
+    let sub = hint_note(id, hint)
+    "<div class='h-check'><input type='checkbox' id='${attr(id)}' name='${attr(id)}'$on data-ctl-check><div class='h-check-body'><label class='h-check-label' for='${attr(id)}'>${text(label)}</label>$sub</div></div>"
+}
+
+/// Radio option sharing a group name.
+pub fn radio_row(name: str, value: str, label: str, hint: str = "", checked: bool = false) -> str {
+    let on = if checked { " checked" } else { "" }
+    let sub = hint_note(value, hint)
+    "<div class='h-check'><input type='radio' id='${attr(value)}' name='${attr(name)}' value='${attr(value)}'$on data-ctl-check><div class='h-check-body'><label class='h-check-label' for='${attr(value)}'>${text(label)}</label>$sub</div></div>"
+}
+
+/// Native switch built on checkbox with role=switch.
+pub fn switch_row(id: str, label: str, hint: str = "", checked: bool = false) -> str {
+    let on = if checked { " checked" } else { "" }
+    let sub = hint_note(id, hint)
+    "<div class='h-check h-switch'><input type='checkbox' role='switch' id='${attr(id)}' name='${attr(id)}'$on data-ctl-check><div class='h-check-body'><label class='h-check-label' for='${attr(id)}'>${text(label)}</label>$sub</div></div>"
+}
+
+/// Slider with a live output reading. Gallery.js keeps the reading in sync.
+pub fn range_row(id: str, label: str, min: u64 = 0, max: u64 = 100, value: u64 = 50, unit: str = "", hint: str = "") -> str {
+    let cap = if max == 0 { 100 } else { max }
+    let at = if value > cap { cap } else { value }
+    let reading = if unit.is_empty() { "$at" } else { "$at ${text(unit)}" }
+    let sub = hint_note(id, hint)
+    "<div class='h-field'><div class='h-range-top'><label class='h-label' for='${attr(id)}'>${text(label)}</label><output class='h-range-out' id='${attr(id)}-out' for='${attr(id)}' data-ctl-range-out>$reading</output></div><input class='h-range' type='range' id='${attr(id)}' name='${attr(id)}' min='$min' max='$cap' value='$at' data-ctl-range data-unit='${attr(unit)}' aria-describedby='${attr(id)}-out'>$sub</div>"
+}
+
+/// File picker with a live chosen-file line. Gallery.js names the selection.
+pub fn file_row(id: str, label: str, hint: str = "", accept: str = "") -> str {
+    let acc = if accept.is_empty() { "" } else { " accept='${attr(accept)}'" }
+    let sub = hint_note(id, hint)
+    "<div class='h-field'><label class='h-label' for='${attr(id)}'>${text(label)}</label><input class='h-file' type='file' id='${attr(id)}' name='${attr(id)}'$acc data-ctl-file><p class='h-hint' data-ctl-file-name aria-live='polite'>No file chosen yet</p>$sub</div>"
+}
+
+/// Labeled native progress with a text fallback.
+pub fn progress_bar(id: str, label: str, value: u64 = 40, max: u64 = 100) -> str {
+    let cap = if max == 0 { 100 } else { max }
+    let at = if value > cap { cap } else { value }
+    "<div class='h-field' data-ctl-progress data-max='$cap'><div class='h-range-top'><label class='h-label' for='${attr(id)}'>${text(label)}</label><output class='h-range-out' id='${attr(id)}-out' for='${attr(id)}' data-ctl-progress-out>$at of $cap</output></div><progress class='h-progress' id='${attr(id)}' max='$cap' value='$at' data-ctl-bar>$at of $cap</progress></div>"
+}
+
+/// Status notice. Red announces as an alert, every other tone as status.
+pub fn alert_box(kind: Tone, title: str, body: str, glyph: str = "info") -> str {
+    let role = match kind { .Red => "alert", _ => "status" }
+    let g = icon(glyph, 18)
+    "<div class='h-alert h-${tone(kind)}' role='$role'><span class='h-alert-ic' aria-hidden='true'>$g</span><div class='h-alert-body'><p class='h-alert-title'>${text(title)}</p><p class='h-alert-text'>${text(body)}</p></div></div>"
+}
+
+/// Centered empty panel with an optional action. (records.blood owns empty_state.)
+pub fn empty_panel(glyph: str, title: str, body: str, action_label: str = "", action: str = "") -> str {
+    let g = icon(glyph, 26)
+    let cta = if action_label.is_empty() { "" } else { empty_cta(action_label, action) }
+    "<div class='h-empty'><span class='h-empty-ic' aria-hidden='true'>$g</span><p class='h-empty-title'>${text(title)}</p><p class='h-empty-text'>${text(body)}</p>$cta</div>"
+}
+
+/// Shimmer placeholder lines for loading content.
+pub fn skeleton(lines: u64 = 3) -> str {
+    let n = if lines == 0 { 3 } else { lines }
+    let out: str = "<div class='h-skel' aria-busy='true' aria-label='Loading'>"
+    for i in 0..n {
+        let w = if i + 1 == n { "58" } else { if i % 2 == 0 { "100" } else { "84" } }
+        out.push("<div class='h-skel-line' style='width:$w%'></div>")
+    }
+    out.push("</div>")
+    out
+}
+
+/// Modal dialog with a launcher. Gallery.js opens and closes it.
+pub fn dialog_sheet(id: str, title: str, body: str, open_label: str = "Open dialog", close_label: str = "Close") -> str {
+    "<div class='h-ctl-inline'><button type='button' class='h-btn h-outline' data-ctl-open='${attr(id)}'>${text(open_label)}</button><dialog class='h-dialog' id='${attr(id)}' aria-labelledby='${attr(id)}-title'><div class='h-stack'><h3 id='${attr(id)}-title'>${text(title)}</h3><div class='h-dialog-body'>$body</div><div class='h-dialog-actions'><button type='button' class='h-btn h-ghost' data-ctl-close>${text(close_label)}</button></div></div></dialog></div>"
+}
+
+/// Side drawer built on a modal dialog. Gallery.js opens and closes it.
+pub fn drawer_sheet(id: str, title: str, body: str, open_label: str = "Open details") -> str {
+    "<div class='h-ctl-inline'><button type='button' class='h-btn h-outline' data-ctl-open='${attr(id)}'>${text(open_label)}</button><dialog class='h-dialog h-drawer' id='${attr(id)}' aria-labelledby='${attr(id)}-title'><div class='h-stack'><h3 id='${attr(id)}-title'>${text(title)}</h3><div class='h-dialog-body'>$body</div><div class='h-dialog-actions'><button type='button' class='h-btn h-ghost' data-ctl-close>Close</button></div></div></dialog></div>"
+}
+
+/// Anchored note on the native popover API with a no-JS fallback path.
+pub fn popover_wrap(id: str, trigger_label: str, body: str, glyph: str = "info") -> str {
+    let g = icon(glyph, 17)
+    "<div class='h-pop-wrap'><button type='button' class='h-btn h-outline' popovertarget='${attr(id)}' data-ctl-pop='${attr(id)}'>$g${text(trigger_label)}</button><div class='h-pop' id='${attr(id)}' popover data-ctl-popover>$body</div></div>"
+}
+
+/// Live region host for gallery toasts.
+pub fn toast_stack() -> str {
+    "<div class='h-toasts' data-ctl-toasts aria-live='polite' aria-atomic='false'></div>"
+}
+
+/// Demonstrates the data-ctl-validate contract. This sample never sends network requests.
+pub fn estimate_request(prefix: str) -> str {
+    let id = attr(prefix)
+    """
+    <form data-ctl-validate novalidate>
+      <div class="ctl-grid">
+        <div class="h-field">
+          <label class="h-label" for="$id-email">Work email${req_mark(true)}</label>
+          <input class="h-input" type="email" id="$id-email" name="email" placeholder="you@example.com" required aria-describedby="$id-email-error">
+          <p class="h-error" id="$id-email-error" role="alert" hidden>Enter a work email we can reply to.</p>
+        </div>
+        <div class="h-field">
+          <label class="h-label" for="$id-need">What do you need?${req_mark(true)}</label>
+          <textarea class="h-input" id="$id-need" name="need" placeholder="Slope by the garage keeps washing out…" required aria-describedby="$id-need-error"></textarea>
+          <p class="h-error" id="$id-need-error" role="alert" hidden>Tell us one sentence about the yard.</p>
+        </div>
+      </div>
+      <div class="h-ctl-inline" style="margin-top:12px">${button("Request estimate", "request", Button { glyph: "send", submit: true })}</div>
+    </form>
+    """
+}
+
+pub fn toast_trigger(label: str, message: str) -> str {
+    "<button type='button' class='h-btn h-outline' data-ctl-toast='${attr(message)}'>${text(label)}</button>"
+}

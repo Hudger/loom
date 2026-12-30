@@ -117,7 +117,7 @@ priv fn report_measure(metric: Measure) -> str {
     }
 }
 
-priv fn report_unit(metric: Measure) -> hudger.ReadingUnit {
+priv fn report_unit(metric: Measure) -> loom.ReadingUnit {
     match metric {
         .Revenue => .Dollars,
         .Visits => .Count,
@@ -194,10 +194,10 @@ priv fn report_event(mut s: ReportState, move msg: ReportMsg, mut cmds: web.Cmds
 priv fn report_period(s: ReportState, mut v: web.View<ReportMsg>) {
     v.div(class: "h-report-period") { v =>
         v.div(class: "h-report-date") { v =>
-            hudger_web.icon(mut v, "calendar-clock")
+            loom_web.icon(mut v, "calendar-clock")
             v.text("${report_window(s)}, 2026")
             if s.service is .Some(id) {
-                hudger_web.tool(mut v, hudger_web.Tool { key: "remove", title: report_service(id), glyph: "x" }) { => .All }
+                loom_web.tool(mut v, loom_web.Tool { key: "remove", title: report_service(id), glyph: "x" }) { => .All }
             }
         }
         v.div(class: "h-report-actions") { v =>
@@ -205,13 +205,13 @@ priv fn report_period(s: ReportState, mut v: web.View<ReportMsg>) {
                 v.attr("type", "button")
                 v.attr("aria-pressed", if s.compare { "true" } else { "false" })
                 v.on_click(.Compare)
-                v.span(decorative: true) { v => if s.compare { hudger_web.icon(mut v, "check") } }
+                v.span(decorative: true) { v => if s.compare { loom_web.icon(mut v, "check") } }
                 v.text("Compare")
             }
-            hudger_web.period_switch(mut v, [
-                hudger_web.Window { key: "7", title: "7 days", selected: s.days == 7 },
-                hudger_web.Window { key: "14", title: "14 days", selected: s.days == 14 },
-                hudger_web.Window { key: "28", title: "28 days", selected: s.days == 28 },
+            loom_web.period_switch(mut v, [
+                loom_web.Window { key: "7", title: "7 days", selected: s.days == 7 },
+                loom_web.Window { key: "14", title: "14 days", selected: s.days == 14 },
+                loom_web.Window { key: "28", title: "28 days", selected: s.days == 28 },
             ]) { i => .Span(if i == 0 { 7 } else if i == 1 { 14 } else { 28 }) }
         }
     }
@@ -223,35 +223,35 @@ priv fn report_metrics(s: ReportState, mut v: web.View<ReportMsg>) {
     v.div(class: "h-indicators", role: "group", label: "Chart metric") { v =>
         for metric in [Measure.Revenue, Measure.Visits, Measure.Labor, Measure.Average] {
             let title = report_measure(metric)
-            let item = hudger_web.Indicator {
+            let item = loom_web.Indicator {
                 key: title.clone(), title: title.clone(), value: report_value(now, metric),
                 previous: report_value(prior, metric), unit: report_unit(metric),
                 selected: s.metric == metric, compare: s.compare,
             }
-            hudger_web.indicator(mut v, item) { => .Metric(metric) }
+            loom_web.indicator(mut v, item) { => .Metric(metric) }
         }
     }
 }
 
-priv fn report_series(s: ReportState) -> hudger.Trend {
-    let readings: Vec<hudger.Reading> = []
+priv fn report_series(s: ReportState) -> loom.Trend {
+    let readings: Vec<loom.Reading> = []
     for i in 0..s.days.to_u64() {
         let day = 57 - s.days + i.to_u32()
         let previous = day - s.days
         let current = report_total(day, day + 1, s.service)
         let prior = report_total(previous, previous + 1, s.service)
-        readings.push(hudger.Reading {
+        readings.push(loom.Reading {
             label: report_date(day), value: report_value(current, s.metric),
             previous: report_value(prior, s.metric), previous_label: report_date(previous),
         })
     }
-    hudger.Trend { title: report_measure(s.metric), unit: report_unit(s.metric), readings: move readings, compare: s.compare }
+    loom.Trend { title: report_measure(s.metric), unit: report_unit(s.metric), readings: move readings, compare: s.compare }
 }
 
 priv fn report_day_controls(s: ReportState, mut v: web.View<ReportMsg>) {
     v.div(class: "h-ledger-move") { v =>
-        hudger_web.tool(mut v, hudger_web.Tool { key: "earlier", title: "Previous day", glyph: "chevron-left", icon_only: true, disabled: s.day == 57 - s.days }) { => .Earlier }
-        hudger_web.tool(mut v, hudger_web.Tool { key: "later", title: "Next day", glyph: "chevron-right", icon_only: true, disabled: s.day == 56 }) { => .Later }
+        loom_web.tool(mut v, loom_web.Tool { key: "earlier", title: "Previous day", glyph: "chevron-left", icon_only: true, disabled: s.day == 57 - s.days }) { => .Earlier }
+        loom_web.tool(mut v, loom_web.Tool { key: "later", title: "Next day", glyph: "chevron-right", icon_only: true, disabled: s.day == 56 }) { => .Later }
     }
 }
 
@@ -259,7 +259,7 @@ priv fn report_trace(s: ReportState, mut v: web.View<ReportMsg>) {
     let series = report_series(s)
     let index = s.day - (57 - s.days)
     let selected = series.readings[index.to_u64()]
-    let current = hudger.reading_label(selected.value.to_u64(), series.unit)
+    let current = loom.reading_label(selected.value.to_u64(), series.unit)
     let since = report_date(57 - s.days * 2)
     let until = report_date(56 - s.days)
     v.section(class: "h-report-plot") { v =>
@@ -270,12 +270,12 @@ priv fn report_trace(s: ReportState, mut v: web.View<ReportMsg>) {
                 if s.compare { v.span(class: "h-previous-key") { v => v.text("$since – $until") } }
             }
         }
-        hudger_web.daily_trace(mut v, series, index) { i => .Inspect(i) }
+        loom_web.daily_trace(mut v, series, index) { i => .Inspect(i) }
         v.div(class: "h-report-inspect") { v =>
             v.div(role: "status") { v =>
                 v.el("strong") { v => v.text("${selected.label} · $current") }
                 if s.compare {
-                    let previous = hudger.reading_label(selected.previous.to_u64(), series.unit)
+                    let previous = loom.reading_label(selected.previous.to_u64(), series.unit)
                     v.span { v => v.text("${selected.previous_label} · $previous") }
                 }
             }
@@ -286,22 +286,22 @@ priv fn report_trace(s: ReportState, mut v: web.View<ReportMsg>) {
 
 priv fn report_mix(s: ReportState, mut v: web.View<ReportMsg>) {
     let total = report_total(57 - s.days, 57, .None)
-    let colors = [hudger.Tone.Violet, hudger.Tone.Blue, hudger.Tone.Green, hudger.Tone.Amber, hudger.Tone.Rose]
+    let colors = [loom.Tone.Violet, loom.Tone.Blue, loom.Tone.Green, loom.Tone.Amber, loom.Tone.Rose]
     v.section(key: "breakdown", class: "h-report-mix") { v =>
         v.header { v =>
             v.el("strong") { v => v.text("Revenue by service") }
             if s.service is .Some(_) {
-                hudger_web.tool(mut v, hudger_web.Tool { key: "all", title: "Clear", glyph: "x" }) { => .All }
+                loom_web.tool(mut v, loom_web.Tool { key: "all", title: "Clear", glyph: "x" }) { => .All }
             }
         }
         for i in 0..5 {
             let id = i.to_u32()
             let amount = report_total(57 - s.days, 57, .Some(id)).revenue
-            let row = hudger_web.ServiceShare {
+            let row = loom_web.ServiceShare {
                 key: "share-$id", name: report_service(id), total: total.revenue, amount: amount,
                 selected: s.service == .Some(id), tone: colors[i],
             }
-            hudger_web.service_share(mut v, row) { => .Service(id) }
+            loom_web.service_share(mut v, row) { => .Service(id) }
         }
     }
 }
@@ -342,7 +342,7 @@ priv fn report_ledger(s: ReportState, mut v: web.View<ReportMsg>) {
         v.header(class: "h-ledger-title") { v =>
             v.div(role: "status") { v =>
                 v.el("strong") { v => v.text("Work on ${report_date(s.day)}") }
-                v.span { v => v.text("${today.visits} $noun · ${hudger.whole_price(today.revenue.to_u64())}") }
+                v.span { v => v.text("${today.visits} $noun · ${loom.whole_price(today.revenue.to_u64())}") }
             }
             if s.example == .Ledger { report_day_controls(s, mut v) }
         }
@@ -357,13 +357,13 @@ priv fn report_ledger(s: ReportState, mut v: web.View<ReportMsg>) {
             if s.service is .Some(id) && visit.service != id { continue }
             let (name, location) = report_account(visit.account)
             let id = visit.id
-            let row = hudger_web.LedgerVisit {
+            let row = loom_web.LedgerVisit {
                 key: "work-$id", account: name.clone(), service: report_service(visit.service),
                 operator: leads[(id % 3).to_u64()].clone(), duration: "${visit.hours} h",
-                amount: hudger.whole_price(visit.amount.to_u64()), expanded: s.expanded == .Some(id),
+                amount: loom.whole_price(visit.amount.to_u64()), expanded: s.expanded == .Some(id),
                 location: location.clone(), note: report_visit_note(visit.service),
             }
-            hudger_web.visit_row(mut v, row) { => .Visit(id) }
+            loom_web.visit_row(mut v, row) { => .Visit(id) }
         }
     }
 }
@@ -392,7 +392,7 @@ priv fn report_draw(s: ReportState, mut v: web.View<ReportMsg>) {
                 report_mix(s, mut v)
                 let value = report_total(57 - s.days, 57, s.service).revenue
                 let name = match s.service { .Some(id) => report_service(id), .None => "All services" }
-                v.p(class: "h-report-caption", role: "status") { v => v.text("$name · ${hudger.whole_price(value.to_u64())}") }
+                v.p(class: "h-report-caption", role: "status") { v => v.text("$name · ${loom.whole_price(value.to_u64())}") }
             },
             .Ledger => report_ledger(s, mut v),
         }

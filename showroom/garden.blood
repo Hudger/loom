@@ -2,27 +2,27 @@ namespace showroom
 
 priv fn garden_examples() -> str {
     let output = spec("Bloom calendar", "Pick a month to filter the specimen cards below. Select it again to see all six.", """
-        ${hudger.bloom_calendar(understory_counts(), 4)}
+        ${loom.bloom_calendar(understory_counts(), 4)}
         <p class="garden-count" role="status" data-bl-status></p>
-        """, r#"hudger.bloom_calendar([0, 0, 0, 1, 1, 3, 4, 5, 3, 1, 0, 0], 4)"#)
+        """, r#"loom.bloom_calendar([0, 0, 0, 1, 1, 3, 4, 5, 3, 1, 0, 0], 4)"#)
     output.push(spec("Specimen card", "Inspect a plant to see the complete plate or add it to the shared planting list.", """
-        <div class="garden-cards" data-bl-index>${understory_cards()}</div>${hudger.empty_month()}
-        """, r#"hudger.specimen_card(hudger.Specimen {
+        <div class="garden-cards" data-bl-index>${understory_cards()}</div>${loom.empty_month()}
+        """, r#"loom.specimen_card(loom.Specimen {
     id: "aster", name: "Aster", latin: "Symphyotrichum", asset: "aster.webp",
     months: "8,9,10", span: "August to October", height: "3 ft", price_cents: 1200,
 })"#))
-    output.push(spec("Season strip", "Mark active months with dots under the month names. This plant peaks in midsummer.", hudger.bloom_dots("6,7,8", "June to August"), r#"hudger.bloom_dots("6,7,8", "June to August")"#))
+    output.push(spec("Season strip", "Mark active months with dots under the month names. This plant peaks in midsummer.", loom.bloom_dots("6,7,8", "June to August"), r#"loom.bloom_dots("6,7,8", "June to August")"#))
     output.push(spec("Plate viewer", "Jump between six specimens without losing the filter above. Pair the thumbnail selector with a plate for each plant.", """
         <div data-bl-viewer id="specimens">
-          ${hudger.specimen_thumbs(understory_specimens(), "butterfly")}
+          ${loom.specimen_thumbs(understory_specimens(), "butterfly")}
           ${understory_features()}
         </div>
-        """, r#"hudger.specimen_feature(hudger.Specimen {
+        """, r#"loom.specimen_feature(loom.Specimen {
     id: "butterfly", name: "Butterfly Weed", latin: "Asclepias tuberosa", asset: "butterfly.webp",
     months: "6,7,8", span: "June to August", sun: "Full sun", soil: "Sandy",
     height: "2 ft", note: "Plant where the roots can stay put.", price_cents: 1400,
 }, 1, 1)"#))
-    output.push(spec("Planting list", "Understory and this example share a shortlist on this device. Copy it or download a text file with a total.", hudger.planting_list(), "hudger.planting_list()"))
-    output.push("<a class='h-btn h-outline' href='understory.html'>Open Understory ${hudger.icon("arrow-up-right")}</a>")
+    output.push(spec("Planting list", "Understory and this example share a shortlist on this device. Copy it or download a text file with a total.", loom.planting_list(), "loom.planting_list()"))
+    output.push("<a class='h-btn h-outline' href='understory.html'>Open Understory ${loom.icon("arrow-up-right")}</a>")
     output
 }

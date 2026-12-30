@@ -1,0 +1,18 @@
+namespace loom
+
+test "quote counts stay inside a valid interval even for reversed limits" {
+    let fixed = stepper(Quantity { name: "posts", label: "Posts", min: 4, max: 3, initial: 6 })
+    assert fixed.contains("min=\"4\" max=\"4\" value=\"4\"")
+    let bounded = stepper(Quantity { name: "trees", label: "Trees", min: 2, max: 4, initial: 0 })
+    assert bounded.contains("min=\"2\" max=\"4\" value=\"2\"")
+    assert light_dimmer("Brightness", 400).contains("100%")
+}
+
+test "photo labels and source attributes cannot turn into markup" {
+    let link = photo_card(Photo { src: "assets/sometimes.webp", title: "<Oak>", group: "A&B", description: "42\" oak" })
+    assert link.contains("&lt;Oak&gt;")
+    assert link.contains("A&amp;B")
+    assert !link.contains("42\" oak")
+    let slider = photo_reveal(PhotoPair { before: "before.webp", after: "after.webp", description: "Garden", start: 101 })
+    assert slider.contains("--split:100%")
+}

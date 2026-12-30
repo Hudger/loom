@@ -1,0 +1,140 @@
+namespace loom_web
+
+/// A request stays in the same position when a visit is assigned. Photos use
+/// trusted asset basenames; the appointment text is supplied by the host.
+pub struct RequestOption {
+    pub key: str
+    pub account: str
+    pub service: str
+    pub duration: str
+    pub photo: str = ""
+    pub assignment: str = ""
+    pub selected: bool = false
+}
+
+pub fn request_row<M: Storable>(mut v: web.View<M>, item: RequestOption, pick: () -> M) {
+    let waiting = item.assignment.is_empty()
+    v.el("button", key: item.key, class: "h-request-row") { v =>
+        v.attr("type", "button")
+        if waiting {
+            v.attr("aria-pressed", if item.selected { "true" } else { "false" })
+            v.on_click(pick())
+        } else {
+            v.attr("disabled", "")
+        }
+        if !item.photo.is_empty() {
+            v.el("img") { v =>
+                v.attr("src", "assets/${item.photo}.webp")
+                v.attr("alt", "")
+            }
+        }
+        v.span { v =>
+            v.el("strong") { v => v.text(item.account) }
+            if waiting {
+                v.el("small") { v => v.text(item.service) }
+                v.el("small") { v => v.text(item.duration) }
+            } else {
+                v.el("small") { v => v.text(item.assignment) }
+            }
+        }
+        if !waiting { icon(mut v, "circle-check") }
+        else if item.selected { icon(mut v, "chevron-right") }
+    }
+}
+
+pub struct ScheduleDay {
+    pub key: str
+    pub name: str
+    pub date: str
+    pub label: str
+    pub crews: u32
+}
+
+/// Pass one period of days. An unavailable date can still be inspected.
+pub fn day_picker<M: Storable>(mut v: web.View<M>, days: Vec<ScheduleDay>, selected: u32, pick: u32 -> M) {
+    v.div(class: "h-plan-dates", role: "group", label: "Visit date") { v =>
+        for i in 0..days.len() {
+            let key = days[i].key.clone()
+            let name = days[i].name.clone()
+            let date = days[i].date.clone()
+            let count = days[i].crews
+            let availability = match count { 0 => "Full", 1 => "1 crew", _ => "$count crews" }
+            let label = "${days[i].label}, $availability"
+            let on = i == selected.to_u64()
+            v.el("button", key: key, class: "h-plan-day", label: label) { v =>
+                v.attr("type", "button")
+                v.attr("aria-pressed", if on { "true" } else { "false" })
+                v.on_click(pick(i.to_u32()))
+                v.span { v => v.text(name) }
+                v.el("strong") { v => v.text(date) }
+                v.el("small") { v =>
+                    if count == 0 { v.text("Full") }
+                    else {
+                        v.text("$count")
+                        v.span { v => v.text(if count == 1 { " crew" } else { " crews" }) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub struct CrewShift {
+    pub key: str
+    pub lead: str
+    pub portrait: str = ""
+    pub shift: loom.Shift
+    pub selected: bool = false
+    pub proposed: Option<u32> = .None
+}
+
+/// Availability is about contiguous time, not the sum of empty slots.
+pub fn crew_shift<M: Storable>(mut v: web.View<M>, item: CrewShift, pick: () -> M) {
+    let fits = loom.first_start(item.shift) != .None
+    let available = loom.block_duration(loom.open_blocks(item.shift.busy))
+    let summary = if fits { "$available free" } else { "No fit" }
+    let selection: Option<u32> = if item.selected { item.proposed } else { .None }
+    let band = loom.shift_strip(item.shift, selection)
+    v.el("button", key: item.key, class: "h-plan-crew") { v =>
+        v.attr("type", "button")
+        v.attr("aria-pressed", if item.selected { "true" } else { "false" })
+        v.on_click(pick())
+        v.span(class: "h-plan-person") { v =>
+            if !item.portrait.is_empty() {
+                v.el("img") { v =>
+                    v.attr("src", "assets/${item.portrait}.webp")
+                    v.attr("alt", "")
+                }
+            }
+            v.text(item.lead)
+        }
+        // Keep a stable grid child around the runtime's trusted HTML wrapper.
+        v.span(class: "h-plan-band") { v => v.html(web.Html.trusted(band)) }
+        v.el("small") { v => v.text(summary) }
+    }
+}
+
+/// Only send half-hour offsets that fit both service and onward travel.
+pub fn start_times<M: Storable>(mut v: web.View<M>, shift: loom.Shift, selected: Option<u32>, pick: u32 -> M) {
+    let starts = loom.shift_starts(shift)
+    if starts.is_empty() {
+        v.p(class: "h-no-times", role: "status") { v =>
+            v.text("No opening fits the full ${loom.block_duration(loom.occupied_length(shift))}.")
+        }
+        return
+    }
+    v.div(class: "h-plan-starts", role: "group", label: "Available start times") { v =>
+        for start in starts {
+            let time = loom.shift_time(start)
+            let end = loom.shift_time(start + shift.work)
+            let key = "slot-$start"
+            let label = "$time to $end"
+            v.el("button", key: key, class: "h-plan-time", label: label) { v =>
+                v.attr("type", "button")
+                v.attr("aria-pressed", if selected == .Some(start) { "true" } else { "false" })
+                v.on_click(pick(start))
+                v.text(time)
+            }
+        }
+    }
+}

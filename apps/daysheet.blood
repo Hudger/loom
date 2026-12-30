@@ -62,7 +62,7 @@ priv fn dsh_recount(mut s: DshState) {
     s.done = done
     s.materials = materials
     s.total = s.blocks.len()
-    s.pct = hudger.dsh_progress_pct(done, s.blocks.len())
+    s.pct = loom.dsh_progress_pct(done, s.blocks.len())
 }
 
 priv fn dsh_init(move _p: web.Empty) -> DshState {
@@ -108,7 +108,7 @@ priv fn dsh_bump(mut s: DshState, id: u64, up: bool) {
     for b in mut s.blocks {
         if b.id == id {
             let delta = if up { 1i64 } else { -1i64 }
-            b.qty = hudger.dsh_clamp_qty(b.qty.to_i64() + delta)
+            b.qty = loom.dsh_clamp_qty(b.qty.to_i64() + delta)
         }
     }
     dsh_recount(mut s)
@@ -183,9 +183,9 @@ priv fn dsh_block_note(mut v: web.View<DshMsg>, bid: u64, title: str, value: str
 }
 
 priv fn dsh_draw(s: DshState, mut v: web.View<DshMsg>) {
-    let caption = hudger.dsh_progress_label(s.done, s.total)
-    let fill = hudger.dsh_fill_style(s.done, s.total)
-    let summary = hudger.dsh_shift_line(s.done, s.total, s.materials)
+    let caption = loom.dsh_progress_label(s.done, s.total)
+    let fill = loom.dsh_fill_style(s.done, s.total)
+    let summary = loom.dsh_shift_line(s.done, s.total, s.materials)
     v.div(class: "dsh-doc") { v =>
         v.header(class: "dsh-head") { v =>
             v.p(class: "dsh-kicker") { v => v.text("Day sheet · Hardscape") }
@@ -208,11 +208,11 @@ priv fn dsh_draw(s: DshState, mut v: web.View<DshMsg>) {
                         let bid = b.id
                         let first = pos == 0u64
                         let last = pos + 1u64 == total
-                        hudger_web.dsh_block(mut v, "dsh-b-$bid", b.title, b.done) { v =>
+                        loom_web.dsh_block(mut v, "dsh-b-$bid", b.title, b.done) { v =>
                             dsh_block_check(mut v, bid, b.title, b.done)
                             dsh_block_note(mut v, bid, b.title, b.note)
-                            hudger_web.dsh_stepper(mut v, hudger.CountDisplay { key: "dsh-qty-$bid", label: "${b.unit} count: ${b.title}", value: hudger.dsh_qty_label(b.qty, b.unit), at_min: b.qty == 0u64, at_max: b.qty >= 99u64 }, .Less(bid), .More(bid))
-                            hudger_web.dsh_movers(mut v, "dsh-move-$bid", b.title, .Up(bid), .Down(bid), hudger_web.DshEnds { first, last })
+                            loom_web.dsh_stepper(mut v, loom.CountDisplay { key: "dsh-qty-$bid", label: "${b.unit} count: ${b.title}", value: loom.dsh_qty_label(b.qty, b.unit), at_min: b.qty == 0u64, at_max: b.qty >= 99u64 }, .Less(bid), .More(bid))
+                            loom_web.dsh_movers(mut v, "dsh-move-$bid", b.title, .Up(bid), .Down(bid), loom_web.DshEnds { first, last })
                         }
                         pos += 1u64
                     }
@@ -221,14 +221,14 @@ priv fn dsh_draw(s: DshState, mut v: web.View<DshMsg>) {
                     v.el("h4", class: "dsh-h") { v => v.text("Before and after") }
                     v.p(class: "dsh-hint") { v => v.text("Same marker, same frame. The downspout stays in view.") }
                     v.div(class: "dsh-photo-pair") { v =>
-                        hudger_web.dsh_photo(mut v, "assets/path-before.webp", "Path before the crew started: uneven slabs with weeds along both edges", "Before · from the gate marker")
-                        hudger_web.dsh_photo(mut v, "assets/path-after.webp", "Path after re-laying: even slabs with brushed gravel joints", "After · from the gate marker")
+                        loom_web.dsh_photo(mut v, "assets/path-before.webp", "Path before the crew started: uneven slabs with weeds along both edges", "Before · from the gate marker")
+                        loom_web.dsh_photo(mut v, "assets/path-after.webp", "Path after re-laying: even slabs with brushed gravel joints", "After · from the gate marker")
                     }
                 }
             }
             v.aside(class: "dsh-side", label: "Shift progress") { v =>
                 v.el("h4", class: "dsh-h") { v => v.text("Shift") }
-                hudger_web.dsh_progress(mut v, caption, fill)
+                loom_web.dsh_progress(mut v, caption, fill)
                 v.p(class: "dsh-materials") { v =>
                     v.attr("aria-live", "polite")
                     v.text("Materials counted: ${s.materials} items")
@@ -239,12 +239,12 @@ priv fn dsh_draw(s: DshState, mut v: web.View<DshMsg>) {
                         v.el("h5") { v => v.text("Shift finished") }
                         v.p { v => v.text(summary) }
                         v.p(class: "dsh-kept") { v => v.text("Editing reopens the shift. Nothing was submitted.") }
-                        hudger_web.button(mut v, hudger_web.Action { key: "dsh-reopen", title: "Reopen shift", kind: .Outline }, .Reopen)
+                        loom_web.button(mut v, loom_web.Action { key: "dsh-reopen", title: "Reopen shift", kind: .Outline }, .Reopen)
                     }
                 } else {
                     v.div(key: "finish", class: "dsh-finish") { v =>
                         v.p(class: "dsh-hint") { v => v.text("Check the counts against the barrows before finishing.") }
-                        hudger_web.button(mut v, hudger_web.Action { key: "dsh-finish", title: "Finish shift" }, .Finish)
+                        loom_web.button(mut v, loom_web.Action { key: "dsh-finish", title: "Finish shift" }, .Finish)
                     }
                 }
             }

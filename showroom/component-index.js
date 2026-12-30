@@ -61,11 +61,11 @@ export function moveSaved(order, visible, route, offset) {
 export function composition(snippets, gap = '') {
   const lines = snippets.map((snippet) => `    body.push(${snippet.replaceAll('\n', '\n    ')})`)
   const wrap = ['Snug', 'Regular', 'Roomy', 'Wide'].includes(gap)
-  const result = wrap ? `hudger.stack(body, .${gap})` : 'body'
+  const result = wrap ? `loom.stack(body, .${gap})` : 'body'
   return ['pub fn components() -> str {', '    let body: str = ""', ...lines, `    ${result}`, '}'].join('\n')
 }
 
 export function starterModule(source) {
-  const deps = source.includes('body.push(apps.') ? 'hudger and apps (Blood Web)' : 'hudger'
-  return `namespace starter\n\n// Dependencies: ${deps}. Run the Hudger asset pass on the page.\n${source}\n`
+  const deps = source.includes('body.push(apps.') ? 'loom and apps (Blood Web)' : 'loom'
+  return `namespace starter\n\n// Dependencies: ${deps}. Run the Loom asset pass on the page.\n${source}\n`
 }

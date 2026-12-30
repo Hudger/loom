@@ -94,7 +94,7 @@ function route() {
   for (const dialog of all('dialog[open]')) dialog.close()
   if (document.body.classList.contains('open')) toggleRail(false)
   $('.crumb strong').textContent = link.textContent
-  document.title = `${link.textContent} · Hudger UI Kit`
+  document.title = `${link.textContent} · Loom`
   $('main > .hero').hidden = slug !== 'overview'
   $('#templates').hidden = slug !== 'overview' && !full
   $('#templates').classList.toggle('expanded', full)
@@ -237,7 +237,7 @@ all('.h-photos').forEach(initPhotos)
 initBloom($('[data-page=garden]'))
 storm = initStorm($('[data-page=snow]'))
 try {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch(import.meta.resolve('./hudger.wasm')), {})
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(import.meta.resolve('./loom.wasm')), {})
   instance.exports.__wasm_call_ctors?.()
   initContrast($('.h-contrast'), instance.exports)
   initCare($('[data-page=integrations] .h-care[data-area]'), instance.exports)

@@ -3,21 +3,21 @@ namespace showroom
 priv fn illustration_examples() -> str {
     let icons = """
     <div class="h-row wrap">
-        ${hudger.clay(.Plant, "Potted plant")}
-        ${hudger.clay(.Calendar, "Appointment confirmed")}
-        ${hudger.clay(.Truck, "Crew truck")}
-        ${hudger.clay(.Coins, "Coins")}
+        ${loom.clay(.Plant, "Potted plant")}
+        ${loom.clay(.Calendar, "Appointment confirmed")}
+        ${loom.clay(.Truck, "Crew truck")}
+        ${loom.clay(.Coins, "Coins")}
     </div>
     """
-    let out = spec("Clay icon", "Use transparent art for a recognizable object or service. Prefer a line icon for small buttons and row actions.", icons, r#"hudger.clay(.Plant, "Potted plant")"#)
-    out.push(spec("Clay motion", "Play or stop the loop with a native disclosure. Reduced motion keeps the still.", hudger.clay_player(.Truck, "Crew truck"), r#"hudger.clay_player(.Truck, "Crew truck")"#))
-    let empty = hudger.ClayCopy { art: .Mail, title: "Your inbox is clear", message: "When a customer replies to an estimate, you’ll see their message here." }
-    out.push(spec("Illustrated empty state", "Explain what goes here and what will make it appear.", hudger.clay_empty(empty), r#"hudger.clay_empty(hudger.ClayCopy { art: .Mail, title: "Your inbox is clear", message: "When a customer replies to an estimate, you’ll see their message here." })"#))
-    let update = hudger.ClayCopy { art: .Weather, eyebrow: "Tomorrow · 8 AM", title: "Rain on the north route", message: "Check access to soft ground before sending the crew." }
-    out.push(spec("Weather notice", "Pair one compact illustration with a specific next step.", hudger.clay_update(update), r#"hudger.clay_update(hudger.ClayCopy { art: .Weather, eyebrow: "Tomorrow · 8 AM", title: "Rain on the north route", message: "Check access to soft ground before sending the crew." })"#))
-    let feature = hudger.ClayCopy { art: .Map, title: "Fewer trips across town", message: "Group nearby jobs and send a route to your crew before they leave." }
-    out.push(spec("Clay feature", "Introduce a benefit without repeating the art inside the actual tool.", hudger.clay_feature(feature), r#"hudger.clay_feature(hudger.ClayCopy { art: .Map, title: "Fewer trips across town", message: "Group nearby jobs and send a route to your crew before they leave." })"#))
-    let cover = hudger.ClayCopy { art: .Garden, eyebrow: "Season plans", title: "A yard for every season", message: "Plan spring cleanup, summer visits and leaf pickup in one place." }
-    out.push(spec("Clay banner", "Use one larger scene for a launch, seasonal offer or welcome. Keep the rest of the page quiet.", hudger.clay_banner(cover), r#"hudger.clay_banner(hudger.ClayCopy { art: .Garden, eyebrow: "Season plans", title: "A yard for every season", message: "Plan spring cleanup, summer visits and leaf pickup in one place." })"#))
+    let out = spec("Clay icon", "Use transparent art for a recognizable object or service. Prefer a line icon for small buttons and row actions.", icons, r#"loom.clay(.Plant, "Potted plant")"#)
+    out.push(spec("Clay motion", "Play or stop the loop with a native disclosure. Reduced motion keeps the still.", loom.clay_player(.Truck, "Crew truck"), r#"loom.clay_player(.Truck, "Crew truck")"#))
+    let empty = loom.ClayCopy { art: .Mail, title: "Your inbox is clear", message: "When a customer replies to an estimate, you’ll see their message here." }
+    out.push(spec("Illustrated empty state", "Explain what goes here and what will make it appear.", loom.clay_empty(empty), r#"loom.clay_empty(loom.ClayCopy { art: .Mail, title: "Your inbox is clear", message: "When a customer replies to an estimate, you’ll see their message here." })"#))
+    let update = loom.ClayCopy { art: .Weather, eyebrow: "Tomorrow · 8 AM", title: "Rain on the north route", message: "Check access to soft ground before sending the crew." }
+    out.push(spec("Weather notice", "Pair one compact illustration with a specific next step.", loom.clay_update(update), r#"loom.clay_update(loom.ClayCopy { art: .Weather, eyebrow: "Tomorrow · 8 AM", title: "Rain on the north route", message: "Check access to soft ground before sending the crew." })"#))
+    let feature = loom.ClayCopy { art: .Map, title: "Fewer trips across town", message: "Group nearby jobs and send a route to your crew before they leave." }
+    out.push(spec("Clay feature", "Introduce a benefit without repeating the art inside the actual tool.", loom.clay_feature(feature), r#"loom.clay_feature(loom.ClayCopy { art: .Map, title: "Fewer trips across town", message: "Group nearby jobs and send a route to your crew before they leave." })"#))
+    let cover = loom.ClayCopy { art: .Garden, eyebrow: "Season plans", title: "A yard for every season", message: "Plan spring cleanup, summer visits and leaf pickup in one place." }
+    out.push(spec("Clay banner", "Use one larger scene for a launch, seasonal offer or welcome. Keep the rest of the page quiet.", loom.clay_banner(cover), r#"loom.clay_banner(loom.ClayCopy { art: .Garden, eyebrow: "Season plans", title: "A yard for every season", message: "Plan spring cleanup, summer visits and leaf pickup in one place." })"#))
     out
 }

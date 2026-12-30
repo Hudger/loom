@@ -64,7 +64,7 @@ function start(wasm) {
 form.onsubmit = (event) => event.preventDefault()
 root.inert = true
 try {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch(import.meta.resolve('./hudger.wasm')), {})
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(import.meta.resolve('./loom.wasm')), {})
   instance.exports.__wasm_call_ctors?.()
   start(instance.exports)
 } catch (error) {

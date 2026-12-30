@@ -2,16 +2,16 @@ namespace showroom
 
 priv fn fairway_shell(planner: str, web_version: bool) -> str {
     let version_link = if web_version {
-        "<a href='fairway-plain.html'>Try plain Blood ${hudger.icon("arrow-right", 16)}</a>"
+        "<a href='fairway-plain.html'>Try plain Blood ${loom.icon("arrow-right", 16)}</a>"
     } else {
-        "<a href='fairway.html'>Try Blood Web ${hudger.icon("arrow-right", 16)}</a>"
+        "<a href='fairway.html'>Try Blood Web ${loom.icon("arrow-right", 16)}</a>"
     }
     let label = if web_version { "Blood Web" } else { "Plain Blood" }
     """
     <main class="fy-main">
         <header class="fy-nav">
-            <a href="#offer" aria-label="Fairway lawn care">${hudger.icon("sprout", 31)} Fairway</a>
-            <p>Portland, Oregon ${hudger.icon("map-pin", 16)}</p>
+            <a href="#offer" aria-label="Fairway lawn care">${loom.icon("sprout", 31)} Fairway</a>
+            <p>Portland, Oregon ${loom.icon("map-pin", 16)}</p>
         </header>
         <div class="fy-grid" id="offer">
             <div class="fy-scene">
@@ -20,7 +20,7 @@ priv fn fairway_shell(planner: str, web_version: bool) -> str {
                     <span>Residential mowing</span>
                     <h1>Keep your<br>weekends.</h1>
                 </div>
-                <a href="#included">What’s included ${hudger.icon("arrow-down", 18)}</a>
+                <a href="#included">What’s included ${loom.icon("arrow-down", 18)}</a>
             </div>
             <section id="plan" class="fy-panel">
                 <p class="fy-kicker">01 / Service plan</p>
@@ -53,4 +53,4 @@ priv fn fairway_shell(planner: str, web_version: bool) -> str {
 }
 
 priv fn fairway() -> str { fairway_shell(apps.fairway(), true) }
-priv fn fairway_plain() -> str { fairway_shell(hudger.care_quote(), false) }
+priv fn fairway_plain() -> str { fairway_shell(loom.care_quote(), false) }

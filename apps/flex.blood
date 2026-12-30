@@ -104,7 +104,7 @@ priv fn flex_event(mut s: Flex, move msg: FlexMsg, mut cmds: web.Cmds<FlexMsg>) 
 priv fn flex_next(mut v: web.View<FlexMsg>, href: str, title: str) {
     v.link(href, class: "fx-btn fx-fill") { v =>
         v.text(title)
-        hudger_web.icon(mut v, "arrow-right")
+        loom_web.icon(mut v, "arrow-right")
     }
 }
 
@@ -113,7 +113,7 @@ priv fn flex_say(mut v: web.View<FlexMsg>, key: str, label: str, msg: FlexMsg) {
         v.attr("type", "button")
         v.on_click(msg)
         v.text(label)
-        hudger_web.icon(mut v, "arrow-right")
+        loom_web.icon(mut v, "arrow-right")
     }
 }
 
@@ -129,7 +129,7 @@ priv fn flex_call(s: Flex, mut v: web.View<FlexMsg>) {
     }
     v.div(class: "fx-phone") { v =>
         v.div(class: "fx-line") { v =>
-            v.span { v => hudger_web.icon(mut v, "phone"); v.text("Horsetooth Yard Co.") }
+            v.span { v => loom_web.icon(mut v, "phone"); v.text("Horsetooth Yard Co.") }
             v.el("small") { v => v.text(progress) }
         }
         v.h3(key: "question", class: "fx-question") { v =>
@@ -172,7 +172,7 @@ priv fn flex_call(s: Flex, mut v: web.View<FlexMsg>) {
 
 priv fn flex_fact(mut v: web.View<FlexMsg>, icon: str, label: str, value: str) {
     v.div(class: "fx-fact") { v =>
-        hudger_web.icon(mut v, icon)
+        loom_web.icon(mut v, icon)
         v.div { v =>
             v.el("small") { v => v.text(label) }
             v.p { v => v.text(value) }
@@ -185,10 +185,10 @@ priv fn flex_record(s: Flex, mut v: web.View<FlexMsg>) {
     let details = s.step == .Visit || s.step == .Saved
     v.div(class: "fx-record") { v =>
         v.div(class: "fx-line") { v =>
-            v.span { v => hudger_web.icon(mut v, "users"); v.text("Customer record") }
-            if s.booked { hudger_web.badge(mut v, "Job booked", .Green) }
-            else if s.step == .Saved { hudger_web.badge(mut v, "Visit booked", .Green) }
-            else { hudger_web.badge(mut v, "New lead", .Violet) }
+            v.span { v => loom_web.icon(mut v, "users"); v.text("Customer record") }
+            if s.booked { loom_web.badge(mut v, "Job booked", .Green) }
+            else if s.step == .Saved { loom_web.badge(mut v, "Visit booked", .Green) }
+            else { loom_web.badge(mut v, "New lead", .Violet) }
         }
         v.div(class: "fx-person") { v =>
             v.el("img") { v => v.attr("src", "assets/p4.webp"); v.attr("alt", "") }
@@ -219,10 +219,10 @@ priv fn flex_addon(mut v: web.View<FlexMsg>, key: str, label: str, price: u64, a
         v.aria(.Pressed(active))
         v.on_click(msg)
         v.span { v =>
-            hudger_web.icon(mut v, if active { "check" } else { "plus" })
+            loom_web.icon(mut v, if active { "check" } else { "plus" })
             v.text(label)
         }
-        v.el("strong") { v => v.text(if active { hudger.whole_price(price) } else { "Add ${hudger.whole_price(price)}" }) }
+        v.el("strong") { v => v.text(if active { loom.whole_price(price) } else { "Add ${loom.whole_price(price)}" }) }
     }
 }
 
@@ -246,19 +246,19 @@ priv fn flex_estimate(s: Flex, mut v: web.View<FlexMsg>) {
                 v.p { v => v.text("Maya Reed  /  184 Willow Lane") }
                 let visit = if s.step == .Saved { "Site visit" } else { "Example visit" }
                 v.p { v => v.text("$visit: ${visit_date(s)}") }
-                flex_line(mut v, "Clear and prepare", hudger.whole_price(PREP))
-                flex_line(mut v, "Flagstone · 42 sq ft × $$32", hudger.whole_price(STONE))
+                flex_line(mut v, "Clear and prepare", loom.whole_price(PREP))
+                flex_line(mut v, "Flagstone · 42 sq ft × $$32", loom.whole_price(STONE))
                 flex_addon(mut v, "edge", "Steel edging · 46 ft", EDGE, s.edging, .Edging)
                 flex_addon(mut v, "bed", "Planting and mulch", BED, s.planting, .Planting)
                 v.div(class: "fx-totals") { v =>
                     v.attr("aria-live", "polite")
-                    flex_line(mut v, "Project total", hudger.whole_price(project(s)))
-                    flex_line(mut v, "Site visit credit", "−${hudger.whole_price(VISIT)}")
-                    flex_line(mut v, "Balance after credit", hudger.whole_price(project(s) - VISIT), "fx-due")
+                    flex_line(mut v, "Project total", loom.whole_price(project(s)))
+                    flex_line(mut v, "Site visit credit", "−${loom.whole_price(VISIT)}")
+                    flex_line(mut v, "Balance after credit", loom.whole_price(project(s) - VISIT), "fx-due")
                 }
                 v.el("button", class: "fx-print") { v =>
                     v.attr("type", "button")
-                    hudger_web.icon(mut v, "download")
+                    loom_web.icon(mut v, "download")
                     v.text("Print or save estimate")
                 }
             }
@@ -284,10 +284,10 @@ priv fn flex_ticket(s: Flex, day: str, crew: str, mut v: web.View<FlexMsg>) {
         v.div(class: "fx-order") { v =>
             v.div(class: "fx-line") { v =>
                 v.span { v => v.text("Work order  /  1042") }
-                if s.booked { hudger_web.badge(mut v, "Booked", .Green) }
-                else { hudger_web.badge(mut v, "Preview", .Neutral) }
+                if s.booked { loom_web.badge(mut v, "Booked", .Green) }
+                else { loom_web.badge(mut v, "Preview", .Neutral) }
             }
-            v.h3 { v => v.text("Maya Reed · ${hudger.whole_price(project(s))}") }
+            v.h3 { v => v.text("Maya Reed · ${loom.whole_price(project(s))}") }
             flex_fact(mut v, "map-pin", "Job site", "184 Willow Lane, Fort Collins")
             flex_fact(mut v, "truck", "$day · 8 AM", crew)
             flex_fact(mut v, "clipboard-list", "Load list", scope)
@@ -323,7 +323,7 @@ priv fn flex_crew(s: Flex, mut v: web.View<FlexMsg>) {
                 }
             }
             v.button("book", if s.booked { "Change day" } else { "Book sample job" }, if s.booked { .Reopen } else { .Book }, class: "fx-btn fx-fill")
-            if s.booked { v.link("#result", class: "fx-more") { v => v.text("See the result"); hudger_web.icon(mut v, "arrow-right") } }
+            if s.booked { v.link("#result", class: "fx-more") { v => v.text("See the result"); loom_web.icon(mut v, "arrow-right") } }
         }
         flex_ticket(s, day, crew, mut v)
     }

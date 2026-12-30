@@ -14,7 +14,7 @@ priv fn write_payload(payload: str, mut out: [u8], tag: u8) -> u32 {
 
 @export("render_scene")
 pub fn render_scene(input: [u8], mut out: [u8]) -> u32 {
-    let result = hudger_ui.render_bytes(input)
+    let result = loom_canvas.render_bytes(input)
     if !result.error.is_empty() {
         return write_payload(result.error, mut out, 0)
     }

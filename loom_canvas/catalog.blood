@@ -1,0 +1,66 @@
+namespace loom_canvas
+
+// One registry drives the Blood validator and the machine-readable catalog.
+@derive(std.Json)
+priv struct Rule {
+    name: str
+    format: str
+    required: bool
+}
+
+@derive(std.Json)
+priv struct Shape {
+    name: str
+    container: bool
+    fields: Vec<Rule>
+}
+
+priv fn need(name: str, format: str = "label") -> Rule {
+    Rule { name: name.clone(), format: format.clone(), required: true }
+}
+
+priv fn opt(name: str, format: str = "label") -> Rule {
+    Rule { name: name.clone(), format: format.clone(), required: false }
+}
+
+priv fn shape(name: str, move fields: Vec<Rule>, container: bool = false) -> Shape {
+    Shape { name: name.clone(), fields: move fields, container }
+}
+
+priv fn registry() -> Vec<Shape> {
+    [
+        shape("Stack", [opt("gap", "gap")], true),
+        shape("Row", [opt("gap", "gap"), opt("spread", "boolean")], true),
+        shape("Grid", [opt("columns", "columns")], true),
+        shape("Card", [opt("title"), opt("subtitle")], true),
+        shape("Report", [need("title"), opt("subtitle"), opt("eyebrow")], true),
+        shape("Heading", [need("text"), opt("small", "boolean")]),
+        shape("Text", [need("text", "body"), opt("muted", "boolean")]),
+        shape("Badge", [need("label"), opt("tone", "tone")]),
+        shape("Divider", []),
+        shape("Callout", [need("title"), need("text", "body"), opt("tone", "tone")]),
+        shape("Contact", [need("name"), need("initials", "initials"), need("detail")]),
+        shape("Clay", [need("art", "art"), need("alt"), opt("size", "size")]),
+        shape("Notice", [need("art", "art"), need("title"), need("message", "body"), opt("eyebrow")]),
+        shape("Empty", [need("art", "art"), need("title"), need("message", "body")]),
+        shape("Banner", [need("art", "art"), need("title"), need("message", "body"), opt("eyebrow")]),
+        shape("Metric", [need("label"), need("value"), opt("trend", "numbers"), opt("tone", "tone")]),
+        shape("Gauge", [need("label"), need("value", "number"), need("target", "positive"), opt("unit", "unit"), opt("tone", "tone")]),
+        shape("Ring", [need("label"), need("percent", "percent")]),
+        shape("BarChart", [need("title"), need("data", "series"), opt("unit", "unit"), opt("tone", "tone"), opt("note")]),
+        shape("AreaChart", [need("title"), need("data", "line"), opt("unit", "unit"), opt("tone", "tone"), opt("step", "boolean"), opt("note")]),
+        shape("Ranking", [need("title"), need("data", "series"), opt("unit", "unit"), opt("note")]),
+        shape("Funnel", [need("title"), need("data", "series"), opt("unit", "unit"), opt("note")]),
+        shape("Table", [need("title"), need("headers", "headers"), need("rows", "rows")]),
+        shape("List", [need("items", "strings"), opt("ordered", "boolean")]),
+        shape("Timeline", [need("items", "events")]),
+        shape("KeyValue", [need("label"), need("value")]),
+        shape("Field", [need("label"), opt("placeholder"), opt("value")]),
+        shape("Select", [need("label"), need("options", "strings"), opt("value")]),
+        shape("Check", [need("label"), opt("checked", "boolean")]),
+        shape("Button", [need("label"), need("action", "id"), opt("secondary", "boolean")]),
+    ]
+}
+
+/// Formats and allowed properties for a constrained generation host.
+pub fn catalog() -> str { std.json.encode(registry()) }

@@ -1,83 +1,83 @@
 namespace showroom
 
 priv fn plot_examples() -> str {
-    let visits: Vec<hudger.Bar> = [
-        hudger.Bar { label: "Apr", value: 82 }, hudger.Bar { label: "May", value: 136 },
-        hudger.Bar { label: "Jun", value: 122 }, hudger.Bar { label: "Jul", value: 158 },
-        hudger.Bar { label: "Aug", value: 182 }, hudger.Bar { label: "Sep", value: 164 },
-        hudger.Bar { label: "Oct", value: 209 }, hudger.Bar { label: "Nov", value: 184 },
+    let visits: Vec<loom.Bar> = [
+        loom.Bar { label: "Apr", value: 82 }, loom.Bar { label: "May", value: 136 },
+        loom.Bar { label: "Jun", value: 122 }, loom.Bar { label: "Jul", value: 158 },
+        loom.Bar { label: "Aug", value: 182 }, loom.Bar { label: "Sep", value: 164 },
+        loom.Bar { label: "Oct", value: 209 }, loom.Bar { label: "Nov", value: 184 },
     ]
-    let plow: Vec<hudger.Bar> = [
-        hudger.Bar { label: "6AM", value: 84 }, hudger.Bar { label: "8AM", value: 72 },
-        hudger.Bar { label: "10AM", value: 64 }, hudger.Bar { label: "Noon", value: 44 },
-        hudger.Bar { label: "2PM", value: 32 }, hudger.Bar { label: "4PM", value: 80 },
-        hudger.Bar { label: "6PM", value: 68 }, hudger.Bar { label: "8PM", value: 65 },
+    let plow: Vec<loom.Bar> = [
+        loom.Bar { label: "6AM", value: 84 }, loom.Bar { label: "8AM", value: 72 },
+        loom.Bar { label: "10AM", value: 64 }, loom.Bar { label: "Noon", value: 44 },
+        loom.Bar { label: "2PM", value: 32 }, loom.Bar { label: "4PM", value: 80 },
+        loom.Bar { label: "6PM", value: 68 }, loom.Bar { label: "8PM", value: 65 },
     ]
-    let out = spec("Dither area", "A traced line and a fading pixel grid. Point at a reading or open the value table.", hudger.area_chart("Recurring visits", visits, "", hudger.ChartStyle { delta: "+21%", note: "Completed jobs per month" }), r#"hudger.area_chart("Recurring visits", [
-    hudger.Bar { label: "Apr", value: 82 },
-    hudger.Bar { label: "May", value: 136 },
-    hudger.Bar { label: "Jun", value: 122 },
-    hudger.Bar { label: "Jul", value: 158 },
-], "", hudger.ChartStyle { delta: "+21%", note: "Completed jobs per month" })"#)
-    out.push(spec("Striped step area", "An inventory level holds until the next delivery or withdrawal.", hudger.area_chart("Salt on hand", plow, " t", hudger.ChartStyle { color: .Blue, ink: .Stripe, note: "Tons at the north yard", delta: "−19 t" }, .Step), r#"hudger.area_chart("Salt on hand", [
-    hudger.Bar { label: "6AM", value: 84 },
-    hudger.Bar { label: "8AM", value: 72 },
-    hudger.Bar { label: "10AM", value: 64 },
-    hudger.Bar { label: "Noon", value: 44 },
-], " t", hudger.ChartStyle { color: .Blue, ink: .Stripe }, .Step)"#))
-    out.push(spec("Paired columns", "Stripes show planned starts and ordered pixels show completed work. Both share a zero baseline.", hudger.paired_bars("Irrigation starts", "Planned", "Completed", [
-        hudger.BarPair { label: "Week 1", first: 32, second: 24 },
-        hudger.BarPair { label: "Week 2", first: 49, second: 56 },
-        hudger.BarPair { label: "Week 3", first: 44, second: 48 },
-        hudger.BarPair { label: "Week 4", first: 64, second: 60 },
-        hudger.BarPair { label: "Week 5", first: 56, second: 63 },
-    ], hudger.ChartStyle { ink: .Stripe, color: .Green, delta: "+6 jobs", note: "First five weeks of the spring season" }), r#"hudger.paired_bars("Irrigation starts", "Planned", "Completed", [
-    hudger.BarPair { label: "Week 1", first: 32, second: 24 },
-    hudger.BarPair { label: "Week 2", first: 49, second: 56 },
-], hudger.ChartStyle { ink: .Stripe, color: .Green })"#))
-    out.push(spec("Crosshatch columns", "Two intersecting sets of lines keep the fill distinct in print.", hudger.bar_chart("Completed visits", visits, "", hudger.ChartStyle { ink: .Hatch, color: .Blue, delta: "+21%", note: "April through November" }), r#"hudger.bar_chart("Completed visits", [
-    hudger.Bar { label: "Apr", value: 82 }, hudger.Bar { label: "May", value: 136 },
-    hudger.Bar { label: "Jun", value: 122 }, hudger.Bar { label: "Jul", value: 158 },
-], "", hudger.ChartStyle { ink: .Hatch, color: .Blue })"#))
-    out.push(spec("Gradient area", "A quieter fill for a continuous series. The top edge still carries the value.", hudger.area_chart("Customer renewals", visits, "", hudger.ChartStyle { ink: .Gradient, color: .Green, note: "Contracts renewed each month", delta: "+8%" }), r#"hudger.area_chart("Customer renewals", [
-    hudger.Bar { label: "Apr", value: 82 }, hudger.Bar { label: "May", value: 136 },
-    hudger.Bar { label: "Jun", value: 122 }, hudger.Bar { label: "Jul", value: 158 },
-], "", hudger.ChartStyle { ink: .Gradient, color: .Green })"#))
+    let out = spec("Dither area", "A traced line and a fading pixel grid. Point at a reading or open the value table.", loom.area_chart("Recurring visits", visits, "", loom.ChartStyle { delta: "+21%", note: "Completed jobs per month" }), r#"loom.area_chart("Recurring visits", [
+    loom.Bar { label: "Apr", value: 82 },
+    loom.Bar { label: "May", value: 136 },
+    loom.Bar { label: "Jun", value: 122 },
+    loom.Bar { label: "Jul", value: 158 },
+], "", loom.ChartStyle { delta: "+21%", note: "Completed jobs per month" })"#)
+    out.push(spec("Striped step area", "An inventory level holds until the next delivery or withdrawal.", loom.area_chart("Salt on hand", plow, " t", loom.ChartStyle { color: .Blue, ink: .Stripe, note: "Tons at the north yard", delta: "−19 t" }, .Step), r#"loom.area_chart("Salt on hand", [
+    loom.Bar { label: "6AM", value: 84 },
+    loom.Bar { label: "8AM", value: 72 },
+    loom.Bar { label: "10AM", value: 64 },
+    loom.Bar { label: "Noon", value: 44 },
+], " t", loom.ChartStyle { color: .Blue, ink: .Stripe }, .Step)"#))
+    out.push(spec("Paired columns", "Stripes show planned starts and ordered pixels show completed work. Both share a zero baseline.", loom.paired_bars("Irrigation starts", "Planned", "Completed", [
+        loom.BarPair { label: "Week 1", first: 32, second: 24 },
+        loom.BarPair { label: "Week 2", first: 49, second: 56 },
+        loom.BarPair { label: "Week 3", first: 44, second: 48 },
+        loom.BarPair { label: "Week 4", first: 64, second: 60 },
+        loom.BarPair { label: "Week 5", first: 56, second: 63 },
+    ], loom.ChartStyle { ink: .Stripe, color: .Green, delta: "+6 jobs", note: "First five weeks of the spring season" }), r#"loom.paired_bars("Irrigation starts", "Planned", "Completed", [
+    loom.BarPair { label: "Week 1", first: 32, second: 24 },
+    loom.BarPair { label: "Week 2", first: 49, second: 56 },
+], loom.ChartStyle { ink: .Stripe, color: .Green })"#))
+    out.push(spec("Crosshatch columns", "Two intersecting sets of lines keep the fill distinct in print.", loom.bar_chart("Completed visits", visits, "", loom.ChartStyle { ink: .Hatch, color: .Blue, delta: "+21%", note: "April through November" }), r#"loom.bar_chart("Completed visits", [
+    loom.Bar { label: "Apr", value: 82 }, loom.Bar { label: "May", value: 136 },
+    loom.Bar { label: "Jun", value: 122 }, loom.Bar { label: "Jul", value: 158 },
+], "", loom.ChartStyle { ink: .Hatch, color: .Blue })"#))
+    out.push(spec("Gradient area", "A quieter fill for a continuous series. The top edge still carries the value.", loom.area_chart("Customer renewals", visits, "", loom.ChartStyle { ink: .Gradient, color: .Green, note: "Contracts renewed each month", delta: "+8%" }), r#"loom.area_chart("Customer renewals", [
+    loom.Bar { label: "Apr", value: 82 }, loom.Bar { label: "May", value: 136 },
+    loom.Bar { label: "Jun", value: 122 }, loom.Bar { label: "Jul", value: 158 },
+], "", loom.ChartStyle { ink: .Gradient, color: .Green })"#))
     let gauges = """
     <div class="metrics">
-        ${hudger.tick_gauge(hudger.Gauge { label: "Visits", value: 168, target: 210, delta: "+12%" })}
-        ${hudger.tick_gauge(hudger.Gauge { label: "Labor", value: 96, target: 180, unit: "h", color: .Blue, delta: "−6%" })}
-        ${hudger.tick_gauge(hudger.Gauge { label: "Renewals", value: 42, target: 40, color: .Green, delta: "+4%" })}
+        ${loom.tick_gauge(loom.Gauge { label: "Visits", value: 168, target: 210, delta: "+12%" })}
+        ${loom.tick_gauge(loom.Gauge { label: "Labor", value: 96, target: 180, unit: "h", color: .Blue, delta: "−6%" })}
+        ${loom.tick_gauge(loom.Gauge { label: "Renewals", value: 42, target: 40, color: .Green, delta: "+4%" })}
     </div>
     """
-    out.push(spec("Tick gauges", "A sweep of fine ticks shows progress toward a goal. The number can exceed the target.", gauges, r#"hudger.tick_gauge(hudger.Gauge { label: "Visits", value: 168, target: 210, delta: "+12%" })"#))
-    let stats = hudger.chart_periods("Bookable hours", [
-        hudger.ChartPeriod { label: "This week", body: hudger.tick_gauge(hudger.Gauge { label: "Booked", value: 144, target: 160, unit: "h", color: .Green, delta: "+22%" }) },
-        hudger.ChartPeriod { label: "Next week", body: hudger.tick_gauge(hudger.Gauge { label: "Booked", value: 108, target: 160, unit: "h", color: .Blue, delta: "−25%" }) },
-        hudger.ChartPeriod { label: "Next month", body: hudger.tick_gauge(hudger.Gauge { label: "Booked", value: 213, target: 640, unit: "h", delta: "−8%" }) },
+    out.push(spec("Tick gauges", "A sweep of fine ticks shows progress toward a goal. The number can exceed the target.", gauges, r#"loom.tick_gauge(loom.Gauge { label: "Visits", value: 168, target: 210, delta: "+12%" })"#))
+    let stats = loom.chart_periods("Bookable hours", [
+        loom.ChartPeriod { label: "This week", body: loom.tick_gauge(loom.Gauge { label: "Booked", value: 144, target: 160, unit: "h", color: .Green, delta: "+22%" }) },
+        loom.ChartPeriod { label: "Next week", body: loom.tick_gauge(loom.Gauge { label: "Booked", value: 108, target: 160, unit: "h", color: .Blue, delta: "−25%" }) },
+        loom.ChartPeriod { label: "Next month", body: loom.tick_gauge(loom.Gauge { label: "Booked", value: 213, target: 640, unit: "h", delta: "−8%" }) },
     ])
-    out.push(spec("Period switcher", "Pick a time window to swap in a different set of readings. Each period accepts rendered Hudger content.", stats, r#"hudger.chart_periods("Bookable hours", [
-    hudger.ChartPeriod { label: "This week", body: hudger.tick_gauge(hudger.Gauge { label: "Booked", value: 144, target: 160, unit: "h" }) },
-    hudger.ChartPeriod { label: "Next week", body: hudger.tick_gauge(hudger.Gauge { label: "Booked", value: 108, target: 160, unit: "h" }) },
+    out.push(spec("Period switcher", "Pick a time window to swap in a different set of readings. Each period accepts rendered Hudger content.", stats, r#"loom.chart_periods("Bookable hours", [
+    loom.ChartPeriod { label: "This week", body: loom.tick_gauge(loom.Gauge { label: "Booked", value: 144, target: 160, unit: "h" }) },
+    loom.ChartPeriod { label: "Next week", body: loom.tick_gauge(loom.Gauge { label: "Booked", value: 108, target: 160, unit: "h" }) },
 ])"#))
-    let days: Vec<hudger.PulseDay> = []
+    let days: Vec<loom.PulseDay> = []
     for i in 1..31 {
         if i == 9 || i == 24 {
-            days.push(hudger.PulseDay { date: "Jun $i", status: "Rain delay", color: .Amber })
+            days.push(loom.PulseDay { date: "Jun $i", status: "Rain delay", color: .Amber })
         } else if i == 18 {
-            days.push(hudger.PulseDay { date: "Jun $i", status: "Closed", color: .Red })
+            days.push(loom.PulseDay { date: "Jun $i", status: "Closed", color: .Red })
         } else {
-            days.push(hudger.PulseDay { date: "Jun $i", status: "On time" })
+            days.push(loom.PulseDay { date: "Jun $i", status: "On time" })
         }
     }
-    out.push(spec("Status history", "Point at a day, move through the ticks with Tab, or open the full history below.", hudger.pulse_strip("Route reliability", days, "June · 27 days on time, 2 rain delays, 1 closure"), r#"hudger.pulse_strip("Route reliability", [
-    hudger.PulseDay { date: "Jun 1", status: "On time" },
-    hudger.PulseDay { date: "Jun 2", status: "Rain delay", color: .Amber },
-    hudger.PulseDay { date: "Jun 3", status: "Closed", color: .Red },
+    out.push(spec("Status history", "Point at a day, move through the ticks with Tab, or open the full history below.", loom.pulse_strip("Route reliability", days, "June · 27 days on time, 2 rain delays, 1 closure"), r#"loom.pulse_strip("Route reliability", [
+    loom.PulseDay { date: "Jun 1", status: "On time" },
+    loom.PulseDay { date: "Jun 2", status: "Rain delay", color: .Amber },
+    loom.PulseDay { date: "Jun 3", status: "Closed", color: .Red },
 ])"#))
     out.push(spec("Trend chips", "Attach the direction and signed change to a number or story heading.", """
-    <div class="h-row wrap">${hudger.trend_badge("+8.4%")}${hudger.trend_badge("−3.1%")}${hudger.trend_badge("Flat")}</div>
-    """, r#"hudger.trend_badge("+8.4%")"#))
-    out.push(spec("Dither loading", "Show a status message while a chart is waiting for data. Reduced motion keeps the bars still.", hudger.plot_loading("Calculating crew hours…"), r#"hudger.plot_loading("Calculating crew hours…")"#))
+    <div class="h-row wrap">${loom.trend_badge("+8.4%")}${loom.trend_badge("−3.1%")}${loom.trend_badge("Flat")}</div>
+    """, r#"loom.trend_badge("+8.4%")"#))
+    out.push(spec("Dither loading", "Show a status message while a chart is waiting for data. Reduced motion keeps the bars still.", loom.plot_loading("Calculating crew hours…"), r#"loom.plot_loading("Calculating crew hours…")"#))
     out
 }

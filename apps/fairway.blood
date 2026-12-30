@@ -23,8 +23,8 @@ pub enum FairwayMsg {
 
 pub fn change_care(mut s: Fairway, msg: FairwayMsg) {
     match msg {
-        .Less => if s.area > hudger.CARE_MIN { s.area -= 1 },
-        .More => if s.area < hudger.CARE_MAX { s.area += 1 },
+        .Less => if s.area > loom.CARE_MIN { s.area -= 1 },
+        .More => if s.area < loom.CARE_MAX { s.area += 1 },
         .Weekly(on) => s.weekly = on,
         .Edge => s.edging = !s.edging,
         .Beds => s.beds = !s.beds,
@@ -41,31 +41,31 @@ priv fn fairway_event(mut s: Fairway, move msg: FairwayMsg, mut _cmds: web.Cmds<
 priv fn choose_care(s: Fairway, mut v: web.View<FairwayMsg>) {
     v.div(class: "h-care-step") { v =>
         v.h3 { v => v.text("Lawn size") }
-        hudger_web.counter(mut v, hudger.care_counter(s.area), .Less, .More)
+        loom_web.counter(mut v, loom.care_counter(s.area), .Less, .More)
     }
     v.div(class: "h-care-step") { v =>
         v.h3 { v => v.text("Visit schedule") }
         v.div(class: "h-choices", role: "group", label: "Visit schedule") { v =>
-            hudger_web.choice(mut v, hudger.care_option(.Weekly, s.weekly), .Weekly(true))
-            hudger_web.choice(mut v, hudger.care_option(.Alternate, !s.weekly), .Weekly(false))
+            loom_web.choice(mut v, loom.care_option(.Weekly, s.weekly), .Weekly(true))
+            loom_web.choice(mut v, loom.care_option(.Alternate, !s.weekly), .Weekly(false))
         }
     }
     v.div(class: "h-care-step") { v =>
         v.h3 { v => v.text("Extras per visit") }
         v.div(class: "h-choices", role: "group", label: "Extras per visit") { v =>
-            hudger_web.choice(mut v, hudger.care_option(.Edges, s.edging), .Edge)
-            hudger_web.choice(mut v, hudger.care_option(.Beds, s.beds), .Beds)
+            loom_web.choice(mut v, loom.care_option(.Edges, s.edging), .Edge)
+            loom_web.choice(mut v, loom.care_option(.Beds, s.beds), .Beds)
         }
     }
 }
 
 priv fn fairway_draw(s: Fairway, mut v: web.View<FairwayMsg>) {
-    let total = hudger.care_total(hudger.CarePlan { area: s.area, weekly: s.weekly, edging: s.edging, beds: s.beds })
+    let total = loom.care_total(loom.CarePlan { area: s.area, weekly: s.weekly, edging: s.edging, beds: s.beds })
     v.section(class: "h-care", label: "Lawn care plan") { v =>
         if s.reviewing {
             v.div(key: "review", class: "h-care-review") { v =>
-                hudger_web.badge(mut v, "Plan preview", .Green)
-                v.h3 { v => v.text(hudger.care_area(s.area)) }
+                loom_web.badge(mut v, "Plan preview", .Green)
+                v.h3 { v => v.text(loom.care_area(s.area)) }
                 v.p { v => v.text(if s.weekly { "Weekly mowing" } else { "Mowing every other week" }) }
                 if s.edging { v.p { v => v.text("Edge paths") } }
                 if s.beds { v.p { v => v.text("Weed garden beds") } }
@@ -78,15 +78,15 @@ priv fn fairway_draw(s: Fairway, mut v: web.View<FairwayMsg>) {
             v.attr("aria-live", "polite")
             v.div { v =>
                 v.el("strong") { v => v.text("Four-week total") }
-                v.p { v => v.text(hudger.care_terms(total)) }
+                v.p { v => v.text(loom.care_terms(total)) }
             }
-            v.el("output", label: "Four-week total") { v => v.text(hudger.care_price(total.cycle)) }
+            v.el("output", label: "Four-week total") { v => v.text(loom.care_price(total.cycle)) }
         }
         v.div(key: "actions", class: "h-care-actions") { v =>
-            hudger_web.button(mut v, hudger_web.Action {
+            loom_web.button(mut v, loom_web.Action {
                 key: "review", title: if s.reviewing { "Edit plan" } else { "Review plan" },
             }, if s.reviewing { .Edit } else { .Review })
-            hudger_web.button(mut v, hudger_web.Action { key: "reset", title: "Reset", kind: .Outline }, .Reset)
+            loom_web.button(mut v, loom_web.Action { key: "reset", title: "Reset", kind: .Outline }, .Reset)
         }
     }
 }

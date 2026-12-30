@@ -62,7 +62,7 @@ function describe(spec, nav) {
   const description = spec.querySelector('p').textContent
   const category = Object.keys(families).find((k) => families[k].includes(group)) || 'More'
   const example = spec.querySelector('.view-source samp')?.textContent || ''
-  const functions = [...`${code} ${example}`.matchAll(/\b(?:hudger(?:_web)?|apps)\.\w+/g)].map((m) => m[0])
+  const functions = [...`${code} ${example}`.matchAll(/\b(?:loom(?:_web)?|apps)\.\w+/g)].map((m) => m[0])
   const aliases = workflowAliases[route] ?? []
   const text = normalize([title, label, category, ...functions, ...aliases, description].join(' '))
   const rank = featured.indexOf(route.slice(1))
@@ -245,7 +245,7 @@ function mark(record) {
 }
 
 function found(record, query) {
-  if (query.includes('_') || query.includes('hudger.')) {
+  if (query.includes('_') || query.includes('loom.')) {
     return (
       normalize(record.title) === normalize(query) ||
       record.functions.some((fn) => fn.toLowerCase().includes(query.toLowerCase()))
@@ -272,8 +272,8 @@ function updateSource() {
   $('.assembly-output code').textContent = source
   $('.assembly-output a[download]').href = `data:text/plain;charset=utf-8,${encodeURIComponent(starterModule(source))}`
   $('.assembly-output [data-needs]').textContent = visible.some((r) => r.code.startsWith('apps.'))
-    ? 'Requires hudger and apps with the Blood Web runtime.'
-    : 'Requires hudger. Run the asset pass for icons and styles.'
+    ? 'Requires loom and apps with the Blood Web runtime.'
+    : 'Requires loom. Run the asset pass for icons and styles.'
 }
 
 function renderShelf(query) {
@@ -597,7 +597,7 @@ export function showComponent() {
     a.href = neighbor.route
     a.title = `${offset < 0 ? 'Previous' : 'Next'}: ${neighbor.title}`
   }
-  document.title = `${current.title} · ${current.label} · Hudger UI Kit`
+  document.title = `${current.title} · ${current.label} · Loom`
   if (connected.has(current.group)) current.spec.scrollIntoView({ block: 'start' })
   else page.classList.add('single-component')
 }

@@ -1,11 +1,11 @@
 namespace showroom
 
-priv fn starter_card(id: str, name: str, description: str, art: hudger.Clay) -> str {
+priv fn starter_card(id: str, name: str, description: str, art: loom.Clay) -> str {
     """
     <button class="starter-card" type="button" data-starter="$id">
-        ${hudger.clay(art, "")}
+        ${loom.clay(art, "")}
         <span><strong>$name</strong><small>$description</small></span>
-        <span class="starter-add">${hudger.icon("plus", 16)}<span></span></span>
+        <span class="starter-add">${loom.icon("plus", 16)}<span></span></span>
     </button>
     """
 }
@@ -20,8 +20,8 @@ priv fn assembly_panel() -> str {
             </div>
             <div class="assembly-actions">
                 <button type="button" class="h-btn h-outline" data-action="starters" aria-controls="starter-choices" aria-expanded="false">Starter sets</button>
-                <button type="button" class="h-btn h-outline" data-action="arrange" aria-controls="assembly-source" aria-expanded="false">${hudger.icon("rows-3", 16)}Order &amp; code</button>
-                ${hudger.button("Copy Blood", "copy-selection", hudger.Button { glyph: "copy" })}
+                <button type="button" class="h-btn h-outline" data-action="arrange" aria-controls="assembly-source" aria-expanded="false">${loom.icon("rows-3", 16)}Order &amp; code</button>
+                ${loom.button("Copy Blood", "copy-selection", loom.Button { glyph: "copy" })}
             </div>
         </div>
         <div id="starter-choices" hidden>
@@ -45,15 +45,15 @@ priv fn assembly_panel() -> str {
                 <template id="assembly-item">
                     <li>
                         <strong></strong>
-                        ${hudger.icon_button("Move up", "arrow-up", "move-up")}
-                        ${hudger.icon_button("Move down", "arrow-down", "move-down")}
+                        ${loom.icon_button("Move up", "arrow-up", "move-up")}
+                        ${loom.icon_button("Move down", "arrow-down", "move-down")}
                     </li>
                 </template>
             </div>
             <div class="assembly-output">
                 <div>
                     <strong>components()</strong>
-                    <a class="h-btn h-ghost h-sm" download="starter.blood">${hudger.icon("download", 16)}Download .blood</a>
+                    <a class="h-btn h-ghost h-sm" download="starter.blood">${loom.icon("download", 16)}Download .blood</a>
                 </div>
                 <pre tabindex="0" aria-label="Blood source"><code></code></pre>
                 <p class="h-muted"><span data-needs></span> <a href="#start">Setup instructions</a></p>
@@ -71,7 +71,7 @@ priv fn component_index() -> str {
                 <h1>Components</h1>
                 <p id="catalog-lead">Live previews and copyable Blood code.</p>
             </div>
-            <label class="h-row catalog-query">${hudger.icon("search", 17)}
+            <label class="h-row catalog-query">${loom.icon("search", 17)}
                 <input type="search" id="catalog-query" aria-label="Filter components" placeholder="Filter by name or function…" aria-keyshortcuts="/">
                 <kbd>/</kbd>
             </label>
@@ -79,10 +79,10 @@ priv fn component_index() -> str {
         <div class="catalog-bar">
             <div class="h-row" role="group" aria-label="Filter by category" id="catalog-filters"></div>
             <select class="h-input" id="catalog-select" aria-label="Filter by category"></select>
-            <button id="catalog-saved" class="h-btn h-outline h-sm" type="button" aria-pressed="false">${hudger.icon("bookmark", 16)}Saved <span>0</span></button>
+            <button id="catalog-saved" class="h-btn h-outline h-sm" type="button" aria-pressed="false">${loom.icon("bookmark", 16)}Saved <span>0</span></button>
             <div class="h-row catalog-layout" role="group" aria-label="Catalog layout">
-              <button type="button" data-layout="grid" title="Grid view" aria-label="Grid view" aria-pressed="true">${hudger.icon("layout-grid", 17)}</button>
-              <button type="button" data-layout="list" title="List view" aria-label="List view" aria-pressed="false">${hudger.icon("list", 18)}</button>
+              <button type="button" data-layout="grid" title="Grid view" aria-label="Grid view" aria-pressed="true">${loom.icon("layout-grid", 17)}</button>
+              <button type="button" data-layout="list" title="List view" aria-label="List view" aria-pressed="false">${loom.icon("list", 18)}</button>
             </div>
         </div>
         ${assembly_panel()}
@@ -90,7 +90,7 @@ priv fn component_index() -> str {
         <div class="catalog-gallery" data-layout="grid"></div>
         <div class="catalog-empty" hidden>
             <h2></h2><p></p>
-            ${hudger.button("Show all components", "clear-filter", hudger.Button { kind: .Outline })}
+            ${loom.button("Show all components", "clear-filter", loom.Button { kind: .Outline })}
         </div>
         <template id="catalog-card">
             <div class="catalog-card">
@@ -98,8 +98,8 @@ priv fn component_index() -> str {
                 <div class="catalog-foot h-row">
                     <a><strong></strong><small></small></a>
                     <code></code>
-                    ${hudger.icon_button("Save component", "bookmark", "save-spec")}
-                    ${hudger.icon_button("Copy Blood", "copy", "copy-spec")}
+                    ${loom.icon_button("Save component", "bookmark", "save-spec")}
+                    ${loom.icon_button("Copy Blood", "copy", "copy-spec")}
                 </div>
             </div>
         </template>
@@ -110,9 +110,9 @@ priv fn component_index() -> str {
 priv fn component_path() -> str {
     """
     <nav class="component-path spread" aria-label="Component navigation" hidden>
-        <div class="h-row"><a data-gallery href="#components">Components</a>${hudger.icon("chevron-right", 15)}<a data-collection></a></div>
-        <div class="h-row"><a class="h-btn h-square h-ghost" data-prev aria-label="Previous component">${hudger.icon("chevron-left")}</a>
-        <a class="h-btn h-square h-ghost" data-next aria-label="Next component">${hudger.icon("chevron-right")}</a></div>
+        <div class="h-row"><a data-gallery href="#components">Components</a>${loom.icon("chevron-right", 15)}<a data-collection></a></div>
+        <div class="h-row"><a class="h-btn h-square h-ghost" data-prev aria-label="Previous component">${loom.icon("chevron-left")}</a>
+        <a class="h-btn h-square h-ghost" data-next aria-label="Next component">${loom.icon("chevron-right")}</a></div>
     </nav>
     """
 }

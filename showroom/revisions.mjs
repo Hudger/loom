@@ -12,7 +12,7 @@ async function revision(path) {
 
 // Font preloads and CSS must request exactly the same URL. Hash the resulting
 // CSS, not its input, so a replacement font also invalidates its stylesheet.
-for (const name of ['kit.css', 'studio-base.css']) {
+for (const name of ['loom.css', 'studio-base.css']) {
   const path = `dist/assets/${name}`
   const css = await Bun.file(path).text()
   const fonts = /url\(([\w-]+\.woff2)\)/g

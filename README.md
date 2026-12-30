@@ -1,13 +1,13 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="hudger/assets/hudger-horizontal-reverse.svg">
-  <img src="hudger/assets/hudger-horizontal-primary.svg" width="176" alt="Hudger">
+  <source media="(prefers-color-scheme: dark)" srcset="loom/assets/hudger-horizontal-reverse.svg">
+  <img src="loom/assets/hudger-horizontal-primary.svg" width="176" alt="Hudger">
 </picture>
 
-# Hudger UI Kit
+# Loom
 
-Blood components for landscape and field service software. Build a static page with **Hudger**, add interactive screens with **Blood Web**, or render agent-generated interfaces with **Canvas**.
+Hudger’s Blood component library for landscape and field service software. Build a static page with **Loom**, add interactive screens with **Blood Web**, or render agent-generated interfaces with **Canvas**.
 
-[Design guide](DESIGN.md) · [Components](hudger/README.md) · [Blood Web](hudger_web/README.md) · [Canvas](canvas/README.md) · [Clay](clay/README.md)
+[Design guide](DESIGN.md) · [Components](loom/README.md) · [Blood Web](loom_web/README.md) · [Canvas](canvas/README.md) · [Clay](clay/README.md)
 
 ## Run the showroom
 
@@ -28,12 +28,12 @@ The preview listens on `0.0.0.0:4418`. Use `HUDGER_BIND=127.0.0.1 bun run previe
 
 | Goal | Start here |
 | --- | --- |
-| Render HTML without a framework | [Core components and asset setup](hudger/README.md) |
-| Add state, forms and typed messages | [Blood Web integration](hudger_web/README.md) and [working screens](apps/) |
+| Render HTML without a framework | [Core components and asset setup](loom/README.md) |
+| Add state, forms and typed messages | [Blood Web integration](loom_web/README.md) and [working screens](apps/) |
 | Browse the CRM workflows and landing pages | [Showroom guide](showroom/README.md) |
-| Render a validated JSON scene | [Canvas](canvas/README.md), [renderer](hudger_ui/) and [examples](canvas/examples/) |
+| Render a validated JSON scene | [Canvas](canvas/README.md), [renderer](loom_canvas/) and [examples](canvas/examples/) |
 | Use existing artwork or generate a PNG and GIF | [Hudger Clay](clay/README.md) |
-| Work with an agent | [UI design](.agents/skills/hudger-ui/SKILL.md), [generative UI](.agents/skills/hudger-generative-ui/SKILL.md) or [Clay](.agents/skills/hudger-clay/SKILL.md) |
+| Work with an agent | [Loom](.agents/skills/loom/SKILL.md), [generative UI](.agents/skills/hudger-generative-ui/SKILL.md) or [Clay](.agents/skills/hudger-clay/SKILL.md) |
 
 The showroom uses sample data. It does not book jobs, process payments or send customer messages. See the [CRM landing page](http://localhost:4418/flex.html) for a working example.
 
@@ -46,6 +46,6 @@ The showroom uses sample data. It does not book jobs, process payments or send c
 | `bun run verify` | Run checks and builds, test Clay offline, validate assets and render the component examples and Canvas scenes. |
 | `bun run test:clay` | Build and test only Clay, without contacting OpenAI. |
 
-Rebuild and reload after edits. Restart the preview if you change the workshop server. Keep `out/` private: it contains local jobs, original artwork and any licensed fonts. Read the [asset and font notes](hudger/README.md#assets-and-licenses) before publishing a build.
+Rebuild and reload after edits. Restart the preview if you change the workshop server. Keep `out/` private: it contains local jobs, original artwork and any licensed fonts. Read the [asset and font notes](loom/README.md#assets-and-licenses) before publishing a build.
 
 The [workspace](workspace.blood) pins Blood. [Wasm entry points](wasm/) connect the browser to the kit, Blood Web and Canvas. Keep the [browser runtime](runtime/README.md) and framework revision in sync when upgrading.

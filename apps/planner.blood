@@ -82,25 +82,25 @@ priv fn plan_date(day: u32) -> str {
 }
 
 priv fn plan_base(day: u32, crew: u32) -> u32 {
-    if day == 6 { return hudger.slot_mask(0, 20) }
-    if day == 5 { return hudger.slot_mask(12, 8) | hudger.slot_mask(0, 2 * crew) }
-    if day == 4 { return hudger.slot_mask(2, 5) | hudger.slot_mask(9, 4) | hudger.slot_mask(15, 5) }
+    if day == 6 { return loom.slot_mask(0, 20) }
+    if day == 5 { return loom.slot_mask(12, 8) | loom.slot_mask(0, 2 * crew) }
+    if day == 4 { return loom.slot_mask(2, 5) | loom.slot_mask(9, 4) | loom.slot_mask(15, 5) }
     match (crew + day) % 4 {
-        0 => hudger.slot_mask(0, 4) | hudger.slot_mask(10, 3) | hudger.slot_mask(17, 3),
-        1 => hudger.slot_mask(0, 6) | hudger.slot_mask(9, 3) | hudger.slot_mask(15, 5),
-        2 => hudger.slot_mask(3, 4) | hudger.slot_mask(12, 5),
-        _ => hudger.slot_mask(5, 3) | hudger.slot_mask(13, 5),
+        0 => loom.slot_mask(0, 4) | loom.slot_mask(10, 3) | loom.slot_mask(17, 3),
+        1 => loom.slot_mask(0, 6) | loom.slot_mask(9, 3) | loom.slot_mask(15, 5),
+        2 => loom.slot_mask(3, 4) | loom.slot_mask(12, 5),
+        _ => loom.slot_mask(5, 3) | loom.slot_mask(13, 5),
     }
 }
 
-priv fn plan_shift(s: Planner, day: u32, crew: u32) -> hudger.Shift {
+priv fn plan_shift(s: Planner, day: u32, crew: u32) -> loom.Shift {
     let busy = plan_base(day, crew)
     for visit in s.placed {
         if visit.day == day && visit.crew == crew {
-            busy = busy | hudger.slot_mask(visit.start, request_info(visit.request).blocks + 1)
+            busy = busy | loom.slot_mask(visit.start, request_info(visit.request).blocks + 1)
         }
     }
-    hudger.Shift { busy: busy, work: request_info(s.request).blocks, travel: 1 }
+    loom.Shift { busy: busy, work: request_info(s.request).blocks, travel: 1 }
 }
 
 priv fn placed_visit(s: Planner, request: u32) -> Option<VisitSlot> {
@@ -112,7 +112,7 @@ priv fn placed_visit(s: Planner, request: u32) -> Option<VisitSlot> {
 
 priv fn plan_proposal(s: Planner) -> Option<VisitSlot> {
     if s.request >= 3 || s.day >= 7 || s.crew >= 3 || placed_visit(s, s.request) is .Some(_) { return .None }
-    if s.start is .Some(start) && hudger.fits_shift(plan_shift(s, s.day, s.crew), start) {
+    if s.start is .Some(start) && loom.fits_shift(plan_shift(s, s.day, s.crew), start) {
         return .Some(VisitSlot { request: s.request, day: s.day, crew: s.crew, start: start })
     }
     .None
@@ -126,7 +126,7 @@ priv fn plan_alternate(s: Planner) -> Option<VisitSlot> {
         let earliest: Option<VisitSlot> = .None
         for i in 0..3 {
             let crew = i.to_u32()
-            if hudger.first_start(plan_shift(s, day, crew)) is .Some(start) {
+            if loom.first_start(plan_shift(s, day, crew)) is .Some(start) {
                 if earliest is .Some(best) && best.start <= start { continue }
                 earliest = .Some(VisitSlot { request: s.request, day: day, crew: crew, start: start })
             }
@@ -137,7 +137,7 @@ priv fn plan_alternate(s: Planner) -> Option<VisitSlot> {
 }
 
 priv fn plan_first(mut s: Planner) {
-    s.start = hudger.first_start(plan_shift(s, s.day, s.crew))
+    s.start = loom.first_start(plan_shift(s, s.day, s.crew))
 }
 
 pub fn update_planner(mut s: Planner, msg: PlannerMsg) {
@@ -166,7 +166,7 @@ pub fn update_planner(mut s: Planner, msg: PlannerMsg) {
             s.crew = crew
             plan_first(mut s)
         },
-        .Start(start) => if hudger.fits_shift(plan_shift(s, s.day, s.crew), start) { s.start = .Some(start) },
+        .Start(start) => if loom.fits_shift(plan_shift(s, s.day, s.crew), start) { s.start = .Some(start) },
         .Find => if plan_alternate(s) is .Some(visit) {
             s.day = visit.day
             s.crew = visit.crew
@@ -194,7 +194,7 @@ pub fn update_planner(mut s: Planner, msg: PlannerMsg) {
 
 priv fn plan_window(visit: VisitSlot) -> str {
     let end = visit.start + request_info(visit.request).blocks
-    "${hudger.shift_time(visit.start)} – ${hudger.shift_time(end)}"
+    "${loom.shift_time(visit.start)} – ${loom.shift_time(end)}"
 }
 
 priv fn planner_requests(s: Planner, mut v: web.View<PlannerMsg>) {
@@ -208,34 +208,34 @@ priv fn planner_requests(s: Planner, mut v: web.View<PlannerMsg>) {
             let id = i.to_u32()
             let job = request_info(id)
             let assignment = match placed_visit(s, id) {
-                .Some(visit) => "${plan_day(visit.day)} · ${hudger.shift_time(visit.start)} · ${crew_name(visit.crew)}",
+                .Some(visit) => "${plan_day(visit.day)} · ${loom.shift_time(visit.start)} · ${crew_name(visit.crew)}",
                 .None => "",
             }
-            let item = hudger_web.RequestOption {
+            let item = loom_web.RequestOption {
                 key: "job-$id", account: job.account, service: job.service, photo: job.photo,
-                duration: hudger.block_duration(job.blocks), assignment: assignment, selected: id == s.request,
+                duration: loom.block_duration(job.blocks), assignment: assignment, selected: id == s.request,
             }
-            hudger_web.request_row(mut v, item) { => .Job(id) }
+            loom_web.request_row(mut v, item) { => .Job(id) }
         }
         v.div(class: "h-request-note") { v =>
-            v.el("strong") { v => hudger_web.icon(mut v, "map-pin"); v.text(current.address) }
+            v.el("strong") { v => loom_web.icon(mut v, "map-pin"); v.text(current.address) }
             v.p { v => v.text(current.instruction) }
         }
         if s.undoable && placed_visit(s, s.request) == .None {
-            hudger_web.tool(mut v, hudger_web.Tool { key: "undo-last", title: "Undo last visit", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
+            loom_web.tool(mut v, loom_web.Tool { key: "undo-last", title: "Undo last visit", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
         }
     }
 }
 
 priv fn planner_week(s: Planner, mut v: web.View<PlannerMsg>) {
-    let week: Vec<hudger_web.ScheduleDay> = []
+    let week: Vec<loom_web.ScheduleDay> = []
     for i in 0..7 {
         let day = i.to_u32()
         let available = 0u32
         for team in 0..3 {
-            if hudger.first_start(plan_shift(s, day, team.to_u32())) is .Some(_) { available += 1 }
+            if loom.first_start(plan_shift(s, day, team.to_u32())) is .Some(_) { available += 1 }
         }
-        week.push(hudger_web.ScheduleDay {
+        week.push(loom_web.ScheduleDay {
             key: "day-$day", name: plan_day(day), date: "${day + 22}", label: plan_date(day), crews: available,
         })
     }
@@ -244,7 +244,7 @@ priv fn planner_week(s: Planner, mut v: web.View<PlannerMsg>) {
             v.el("strong") { v => v.text("June 22–28, 2026") }
             v.span { v => v.text("Crews with an opening") }
         }
-        hudger_web.day_picker(mut v, week, s.day) { id => .Day(id) }
+        loom_web.day_picker(mut v, week, s.day) { id => .Day(id) }
     }
 }
 
@@ -253,18 +253,18 @@ priv fn planner_crews(s: Planner, mut v: web.View<PlannerMsg>) {
     v.section(class: "h-plan-crews", label: "Select a crew") { v =>
         v.header { v =>
             v.el("strong") { v => v.text("Crew availability") }
-            v.html(web.Html.trusted(hudger.shift_key()))
+            v.html(web.Html.trusted(loom.shift_key()))
         }
         v.div(class: "h-plan-axis", decorative: true) { v =>
             for label in ["8 AM", "10", "12 PM", "2", "4", "6 PM"] { v.span { v => v.text(label) } }
         }
         for i in 0..3 {
             let id = i.to_u32()
-            let row = hudger_web.CrewShift {
+            let row = loom_web.CrewShift {
                 key: "crew-$id", lead: crew_name(id), portrait: photos[i].clone(),
                 shift: plan_shift(s, s.day, id), selected: s.crew == id, proposed: s.start,
             }
-            hudger_web.crew_shift(mut v, row) { => .Crew(id) }
+            loom_web.crew_shift(mut v, row) { => .Crew(id) }
         }
     }
 }
@@ -274,12 +274,12 @@ priv fn planner_times(s: Planner, mut v: web.View<PlannerMsg>) {
     v.div(class: "h-plan-timebox") { v =>
         v.header { v =>
             v.el("strong") { v => v.text("Start time") }
-            v.span { v => v.text("${hudger.block_duration(shift.work)} on site + 30 min travel") }
+            v.span { v => v.text("${loom.block_duration(shift.work)} on site + 30 min travel") }
         }
-        hudger_web.start_times(mut v, shift, s.start) { id => .Start(id) }
+        loom_web.start_times(mut v, shift, s.start) { id => .Start(id) }
         if s.start == .None && plan_alternate(s) is .Some(visit) {
-            let title = "Try ${plan_day(visit.day)} at ${hudger.shift_time(visit.start)} with ${crew_name(visit.crew)}"
-            hudger_web.tool(mut v, hudger_web.Tool { key: "alternate", title: title, glyph: "arrow-right" }) { => .Find }
+            let title = "Try ${plan_day(visit.day)} at ${loom.shift_time(visit.start)} with ${crew_name(visit.crew)}"
+            loom_web.tool(mut v, loom_web.Tool { key: "alternate", title: title, glyph: "arrow-right" }) { => .Find }
         }
     }
 }
@@ -287,13 +287,13 @@ priv fn planner_times(s: Planner, mut v: web.View<PlannerMsg>) {
 priv fn planner_review(s: Planner, mut v: web.View<PlannerMsg>) {
     if plan_proposal(s) is .Some(visit) {
         let job = request_info(visit.request)
-        let next = hudger.shift_time(visit.start + job.blocks + 1)
+        let next = loom.shift_time(visit.start + job.blocks + 1)
         v.div(class: "h-plan-review") { v =>
             v.div(role: "status") { v =>
                 v.el("strong") { v => v.text("${job.account} · ${plan_date(visit.day)}") }
                 v.span { v => v.text("${plan_window(visit)} · ${crew_name(visit.crew)} · Travel until $next") }
             }
-            hudger_web.button(mut v, hudger_web.Action { key: "add", title: "Add to schedule" }, .Schedule(visit, s.revision))
+            loom_web.button(mut v, loom_web.Action { key: "add", title: "Add to schedule" }, .Schedule(visit, s.revision))
         }
     }
 }
@@ -302,7 +302,7 @@ priv fn planner_receipt(s: Planner, visit: VisitSlot, mut v: web.View<PlannerMsg
     let job = request_info(visit.request)
     let remaining = 3u64 - s.placed.len()
     v.div(class: "h-plan-receipt") { v =>
-        hudger_web.icon(mut v, "circle-check")
+        loom_web.icon(mut v, "circle-check")
         v.div(role: "status") { v =>
             v.el("h3") { v => v.text(if remaining == 0 { "All visits scheduled" } else { "${job.account} scheduled" }) }
             v.p { v => v.text("${job.service} · ${job.address}") }
@@ -312,11 +312,11 @@ priv fn planner_receipt(s: Planner, visit: VisitSlot, mut v: web.View<PlannerMsg
             v.span { v => v.text("${crew_name(visit.crew)} · 30 min travel after the visit") }
         }
         v.div(class: "h-row") { v =>
-            hudger_web.tool(mut v, hudger_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
+            loom_web.tool(mut v, loom_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
             for i in 0..3 {
                 let id = i.to_u32()
                 if placed_visit(s, id) == .None {
-                    hudger_web.button(mut v, hudger_web.Action { key: "next", title: "Next request" }, .Job(id))
+                    loom_web.button(mut v, loom_web.Action { key: "next", title: "Next request" }, .Job(id))
                     break
                 }
             }
@@ -351,7 +351,7 @@ priv fn planner_draw(s: Planner, mut v: web.View<PlannerMsg>) {
             },
             .Crews => {
                 planner_crews(s, mut v)
-                let time = match s.start { .Some(at) => "First opening at ${hudger.shift_time(at)}", .None => "No two-hour opening" }
+                let time = match s.start { .Some(at) => "First opening at ${loom.shift_time(at)}", .None => "No two-hour opening" }
                 v.p(class: "h-plan-readout", role: "status") { v => v.text("${crew_name(s.crew)} · $time") }
             },
             .Times => {

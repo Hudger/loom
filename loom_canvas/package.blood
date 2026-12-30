@@ -1,0 +1,5 @@
+Package {
+    name: "loom_canvas"
+    caps: []
+    deps: [Dep { name: "loom" }]
+}

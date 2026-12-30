@@ -2,14 +2,14 @@ namespace showroom
 
 priv fn clay_thumb(slug: str, name: str, variant: str, kind: str, blurb: str) -> str {
     let pressed = if slug == "plant" { "true" } else { "false" }
-    "<button type='button' class='clay-thumb' data-clay-piece data-slug='$slug' data-name='${hudger.attr(name)}' data-variant='$variant' data-kind='$kind' data-blurb='${hudger.attr(blurb)}' aria-pressed='$pressed'><img src='assets/clay/$slug.png' alt='' width='256' height='256' loading='lazy' decoding='async'><span>$name</span></button>"
+    "<button type='button' class='clay-thumb' data-clay-piece data-slug='$slug' data-name='${loom.attr(name)}' data-variant='$variant' data-kind='$kind' data-blurb='${loom.attr(blurb)}' aria-pressed='$pressed'><img src='assets/clay/$slug.png' alt='' width='256' height='256' loading='lazy' decoding='async'><span>$name</span></button>"
 }
 
 priv fn clay_seg(name: str, label: str, first: str, second: str, third: str = "") -> str {
     let first_label = if first == "white" { "White" } else if first == "ink" { "Ink" } else { first }
     let second_label = if second == "white" { "White" } else if second == "ink" { "Ink" } else { second }
     let third_opt = if third.is_empty() { "" } else { "<label class='h-seg-opt'><input type='radio' name='$name' value='checker'><span class='clay-segtext'>$third</span></label>" }
-    "<fieldset class='clay-fieldset'><legend class='clay-label'>$label</legend><div class='h-seg' role='radiogroup' aria-label='${hudger.attr(label)}'><label class='h-seg-opt is-on'><input type='radio' name='$name' value='$first' checked><span class='clay-segtext'>$first_label</span></label><label class='h-seg-opt'><input type='radio' name='$name' value='$second'><span class='clay-segtext'>$second_label</span></label>$third_opt</div></fieldset>"
+    "<fieldset class='clay-fieldset'><legend class='clay-label'>$label</legend><div class='h-seg' role='radiogroup' aria-label='${loom.attr(label)}'><label class='h-seg-opt is-on'><input type='radio' name='$name' value='$first' checked><span class='clay-segtext'>$first_label</span></label><label class='h-seg-opt'><input type='radio' name='$name' value='$second'><span class='clay-segtext'>$second_label</span></label>$third_opt</div></fieldset>"
 }
 
 priv fn clay_lab() -> str {
@@ -29,7 +29,7 @@ priv fn clay_lab() -> str {
         let n = i + 1
         let hidden = if i > 0 { " hidden" } else { "" }
         let value = if i == 0 { "A potted plant with three sage leaves and a honey-yellow bud" } else { "" }
-        subjects.push("<div data-clay-row$hidden>${hudger.text_input("clay-subject-$n", "Subject $n", "One subject, one line: shape, color, one telling detail", value, "1 to 360 characters, on a single line.", "", "text", i == 0)}</div>")
+        subjects.push("<div data-clay-row$hidden>${loom.text_input("clay-subject-$n", "Subject $n", "One subject, one line: shape, color, one telling detail", value, "1 to 360 characters, on a single line.", "", "text", i == 0)}</div>")
     }
     """
     <section class="clay-lab" data-clay-lab aria-label="Clay workshop">
@@ -40,7 +40,7 @@ priv fn clay_lab() -> str {
                     <img src="assets/clay/truck.png" alt="" width="48" height="48">
                     <img src="assets/clay/weather.png" alt="" width="48" height="48">
                 </span>
-                <span>Browse 10 ready-made pieces</span>${hudger.icon("chevron-down", 17)}
+                <span>Browse 10 ready-made pieces</span>${loom.icon("chevron-down", 17)}
             </summary>
         <div class="clay-strip" role="group" aria-label="Choose a clay piece" data-clay-strip>
             $thumbs
@@ -53,8 +53,8 @@ priv fn clay_lab() -> str {
                 </div>
                 <div class="clay-controls">
                     <fieldset class="clay-fieldset"><legend class="clay-label">Still or loop</legend><div class="h-seg" role="radiogroup" aria-label="Still or loop">
-                        <label class="h-seg-opt is-on"><input type="radio" name="clay-format" value="still" checked><span class="clay-segtext">${hudger.icon("image", 16)}Still</span></label>
-                        <label class="h-seg-opt"><input type="radio" name="clay-format" value="loop"><span class="clay-segtext">${hudger.icon("play", 16)}Loop</span></label>
+                        <label class="h-seg-opt is-on"><input type="radio" name="clay-format" value="still" checked><span class="clay-segtext">${loom.icon("image", 16)}Still</span></label>
+                        <label class="h-seg-opt"><input type="radio" name="clay-format" value="loop"><span class="clay-segtext">${loom.icon("play", 16)}Loop</span></label>
                     </div></fieldset>
                     ${clay_seg("clay-surface", "Stage", "white", "ink", "Checker")}
                 </div>
@@ -65,16 +65,16 @@ priv fn clay_lab() -> str {
                 <h2 class="clay-name" data-clay-name>Plant</h2>
                 <p class="clay-blurb" data-clay-blurb aria-live="polite">A potted plant with three sage leaves and a honey-yellow bud. The piece the family grew from.</p>
                 <p class="clay-kindnote" data-clay-kindnote hidden>Use this larger scene in a welcome banner or a seasonal offer.</p>
-                <div class="clay-code"><pre><code data-clay-call>${hudger.text(r#"hudger.clay(.Plant, "Plant", size: 112, animated: false)"#)}</code></pre></div>
+                <div class="clay-code"><pre><code data-clay-call>${loom.text(r#"loom.clay(.Plant, "Plant", size: 112, animated: false)"#)}</code></pre></div>
                 <div class="clay-actions">
-                    <button type="button" class="h-btn h-primary" data-clay-copy-call>${hudger.icon("copy", 17)}Copy Blood call</button>
-                    <a class="h-btn h-outline" data-clay-download href="assets/clay/plant.png" download="plant.png">${hudger.icon("download", 17)}<span data-clay-download-label>Download PNG</span></a>
+                    <button type="button" class="h-btn h-primary" data-clay-copy-call>${loom.icon("copy", 17)}Copy Blood call</button>
+                    <a class="h-btn h-outline" data-clay-download href="assets/clay/plant.png" download="plant.png">${loom.icon("download", 17)}<span data-clay-download-label>Download PNG</span></a>
                 </div>
                 <ul class="clay-guidance">
                     <li>Switch the backdrop to check the transparent edges.</li>
                     <li>Use motion on request. The Blood component keeps the still for people who prefer reduced motion.</li>
                 </ul>
-                <a class="clay-examples" href="#illustrations">See the reusable clay examples ${hudger.icon("arrow-right", 16)}</a>
+                <a class="clay-examples" href="#illustrations">See the reusable clay examples ${loom.icon("arrow-right", 16)}</a>
             </div>
         </div>
         </details>
@@ -104,8 +104,8 @@ priv fn clay_lab() -> str {
                     <div class="clay-subjects">$subjects</div>
                 </fieldset>
                 <div class="clay-grid2">
-                    ${hudger.select_input("clay-motion", "Motion", ["Float gently", "Sway", "Pop", "None"], 0, "How the finished loop moves.")}
-                    ${hudger.text_input("clay-size", "Size in pixels", "512", "512", "One image, from 64 to 2048 pixels per side.", "", "number")}
+                    ${loom.select_input("clay-motion", "Motion", ["Float gently", "Sway", "Pop", "None"], 0, "How the finished loop moves.")}
+                    ${loom.text_input("clay-size", "Size in pixels", "512", "512", "One image, from 64 to 2048 pixels per side.", "", "number")}
                 </div>
                 <div class="clay-grid2">
                     <fieldset class="clay-fieldset"><legend class="clay-label">Background</legend>
@@ -124,7 +124,7 @@ priv fn clay_lab() -> str {
                     </div>
                 </div>
                 <div class="clay-generate">
-                    <button type="button" class="h-btn h-primary" data-clay-generate>${hudger.icon("shapes", 17)}Generate art</button>
+                    <button type="button" class="h-btn h-primary" data-clay-generate>${loom.icon("shapes", 17)}Generate art</button>
                     <button type="button" class="h-btn h-outline" data-clay-recheck hidden>Recheck status</button>
                     <p class="clay-quota">Uses your ChatGPT subscription for one image or sheet. Results appear here automatically.</p>
                 </div>
@@ -134,13 +134,13 @@ priv fn clay_lab() -> str {
                     <p class="clay-result-meta" data-clay-result-meta></p>
                     <ul class="clay-results" data-clay-results></ul>
                     <div class="clay-actions">
-                        <a class="h-btn h-outline" data-clay-source-link href="#" download="clay-source.png">${hudger.icon("download", 17)}Download source PNG</a>
+                        <a class="h-btn h-outline" data-clay-source-link href="#" download="clay-source.png">${loom.icon("download", 17)}Download source PNG</a>
                         <button type="button" class="h-btn h-outline" data-clay-play hidden aria-pressed="false">Play loops</button>
                     </div>
                 </div>
                 <p class="clay-error" data-clay-error role="status" hidden></p>
                 <details class="clay-disclosure">
-                    <summary>Recipe and prompt ${hudger.icon("chevron-down", 16)}</summary>
+                    <summary>Recipe and prompt ${loom.icon("chevron-down", 16)}</summary>
                 <div class="clay-outputs">
                     <div>
                         <h3 class="clay-output-title">Recipe JSON</h3>
@@ -154,9 +154,9 @@ priv fn clay_lab() -> str {
                     </div>
                 </div>
                 <div class="clay-actions">
-                    <button type="button" class="h-btn h-primary" data-clay-copy-json>${hudger.icon("copy", 17)}Copy recipe JSON</button>
-                    <button type="button" class="h-btn h-outline" data-clay-copy-prompt>${hudger.icon("file-code", 17)}Copy prompt</button>
-                    <button type="button" class="h-btn h-outline" data-clay-save-json>${hudger.icon("download", 17)}Save recipe.json</button>
+                    <button type="button" class="h-btn h-primary" data-clay-copy-json>${loom.icon("copy", 17)}Copy recipe JSON</button>
+                    <button type="button" class="h-btn h-outline" data-clay-copy-prompt>${loom.icon("file-code", 17)}Copy prompt</button>
+                    <button type="button" class="h-btn h-outline" data-clay-save-json>${loom.icon("download", 17)}Save recipe.json</button>
                 </div>
                 </details>
             </form>

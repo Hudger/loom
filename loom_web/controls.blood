@@ -1,0 +1,61 @@
+namespace loom_web
+
+// Blood Web counterpart to the static kit. Match Hudger's classes and
+// tokens, with typed messages instead of strings identifying actions.
+
+priv fn search_fold(value: str) -> str {
+    let bytes = std.bytes.Bytes.with_capacity(value.len())
+    for i in 0..value.len() {
+        bytes.push_byte(web.to_lower_ascii(value.byte(i)))
+    }
+    std.text.from_utf8_lossy(bytes.view_of())
+}
+
+/// A small ASCII-insensitive substring match for local, already loaded records.
+pub fn matches_query(value: str, query: str) -> bool {
+    let q = query.trim()
+    q.is_empty() || search_fold(value).contains(search_fold(q))
+}
+
+pub struct Action {
+    pub key: str
+    pub title: str
+    pub kind: loom.Variant = .Primary
+    pub small: bool = false
+    pub disabled: bool = false
+    pub label: str = ""
+}
+
+pub fn button<M>(mut v: web.View<M>, a: Action, move event: M) {
+    let size = if a.small { " h-sm" } else { "" }
+    let css = "h-btn h-${loom.variant(a.kind)}$size"
+    v.button(a.key, a.title, move event, class: css, label: a.label, disabled: a.disabled)
+}
+
+pub fn badge<M: Storable>(mut v: web.View<M>, label: str, tone: loom.Tone, dot: bool = true) {
+    let css = "h-badge h-${loom.tone(tone)}"
+    v.span(class: css) { v =>
+        if dot { v.el("i", decorative: true) { _v => } }
+        v.text(label)
+    }
+}
+
+pub fn choice<M: Clone + Storable>(mut v: web.View<M>, item: loom.PlanOption, event: M) {
+    v.el("button", key: item.key, class: "h-choice") { v =>
+        v.attr("type", "button")
+        v.attr("aria-pressed", if item.selected { "true" } else { "false" })
+        v.on_click(event.clone())
+        v.el("strong") { v => v.text(item.title) }
+        if !item.note.is_empty() { v.el("small") { v => v.text(item.note) } }
+    }
+}
+
+pub fn counter<M: Clone + Storable>(mut v: web.View<M>, item: loom.CountDisplay, less: M, more: M) {
+    let decrease = "Decrease ${item.label}"
+    let increase = "Increase ${item.label}"
+    v.div(key: item.key, class: "h-count", role: "group", label: item.label) { v =>
+        v.button("less", "−", less.clone(), label: decrease, disabled: item.at_min)
+        v.el("output") { v => v.text(item.value) }
+        v.button("more", "+", more.clone(), label: increase, disabled: item.at_max)
+    }
+}

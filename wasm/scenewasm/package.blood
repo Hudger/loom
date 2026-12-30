@@ -1,6 +1,6 @@
 Package {
     name: "scenewasm"
     caps: []
-    deps: [Dep { name: "hudger_ui" }]
+    deps: [Dep { name: "loom_canvas" }]
     ffi: Ffi { symbols: ["render_scene"] }
 }

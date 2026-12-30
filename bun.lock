@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "hudger-showroom",
+      "name": "loom",
       "devDependencies": {
         "@fontsource-variable/archivo": "6.0.1",
         "@fontsource-variable/jetbrains-mono": "6.0.1",

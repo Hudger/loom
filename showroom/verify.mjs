@@ -2,7 +2,7 @@
 import { $ } from 'bun'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { takeoff } from '../hudger/masonry.js'
+import { takeoff } from '../loom/masonry.js'
 import { componentRoute, composition, matches, moveSaved, normalize, savedRoute, searchRank, starterModule, starterSets } from './component-index.js'
 
 const pages = (await Bun.file('out/sites.txt').text()).trim().split('\n')
@@ -22,7 +22,7 @@ const snippets = []
 const components = []
 const webViews = []
 const scenes = new Map()
-const webIcons = new Set((await Bun.file('hudger_web/icons.txt').text()).trim().split(/\s+/))
+const webIcons = new Set((await Bun.file('loom_web/icons.txt').text()).trim().split(/\s+/))
 const references = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls']
 const element = (callback) => ({ element: callback })
 for (const slug of ['index', ...pages]) {
@@ -176,13 +176,13 @@ for (const file of required) {
     if (ref.path.startsWith('./')) assert.ok(imports[`./assets/${ref.path.slice(2)}`], `unmapped ${ref.path} in ${file}`)
   }
 }
-for (const wasm of ['hudger', 'canvas', 'recipe']) assert.ok(imports[`./assets/${wasm}.wasm`])
+for (const wasm of ['loom', 'canvas', 'recipe']) assert.ok(imports[`./assets/${wasm}.wasm`])
 for (const name of ['plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weather', 'tools', 'garden', 'watering-can']) {
   for (const ext of ['png', 'gif']) {
     const path = `assets/clay/${name}.${ext}`
     assert.deepEqual(
       await Bun.file(`dist/${path}`).bytes(),
-      await Bun.file(`hudger/${path}`).bytes(),
+      await Bun.file(`loom/${path}`).bytes(),
       `missing clay art: ${path}`,
     )
     required.add(path)
@@ -194,7 +194,7 @@ assert.deepEqual(WebAssembly.Module.imports(recipe), [])
 required.add('assets/recipe.wasm')
 console.log(`Verified ${pages.length + 1} pages and ${required.size} referenced assets.`)
 const { instance } = await WebAssembly.instantiate(
-  await Bun.file('dist/assets/hudger.wasm').arrayBuffer(),
+  await Bun.file('dist/assets/loom.wasm').arrayBuffer(),
   {},
 )
 instance.exports.__wasm_call_ctors?.()
@@ -219,7 +219,7 @@ for (const file of [
   'package.lock',
   'apps/package.blood',
   'wasm/browser/package.blood',
-  'hudger_web/package.blood',
+  'loom_web/package.blood',
 ])
   assert.ok((await Bun.file(file).text()).includes(revision), `unmatched runtime pin in ${file}`)
 const web = await Bun.file('dist/fairway.html').text()
@@ -273,7 +273,7 @@ for (const item of components) {
   assert.ok(!routes.has(item.route), `duplicate component address: ${item.route}`)
   routes.add(item.route)
 }
-const bundledKit = await Bun.file('dist/assets/kit.css').text()
+const bundledKit = await Bun.file('dist/assets/loom.css').text()
 assert.equal(scenes.size, 6)
 for (const [name, token] of scenes) {
   assert.ok(bundledKit.includes(`@keyframes h-${name} {`), `motion missing from kit: ${name}`)
@@ -281,12 +281,12 @@ for (const [name, token] of scenes) {
 }
 assert.ok(routes.has('#charts/metrics-sparklines'))
 assert.ok(routes.has('#fields/measurement-with-units'))
-assert.ok(matches(normalize('Job fields hudger.measure_field'), 'measure field'))
-assert.ok(!matches(normalize('Job fields hudger.money_field'), 'money address'))
-const metric = { title: 'Metrics & sparklines', functions: ['hudger.metric'] }
-const nested = { title: 'Switcher columns', functions: ['hudger.switcher', 'hudger.metric'] }
-assert.ok(searchRank(metric, 'hudger.metric') < searchRank(nested, 'hudger.metric'))
-assert.ok(searchRank(metric, 'hudger.metric()') < searchRank(nested, 'hudger.metric()'))
+assert.ok(matches(normalize('Job fields loom.measure_field'), 'measure field'))
+assert.ok(!matches(normalize('Job fields loom.money_field'), 'money address'))
+const metric = { title: 'Metrics & sparklines', functions: ['loom.metric'] }
+const nested = { title: 'Switcher columns', functions: ['loom.switcher', 'loom.metric'] }
+assert.ok(searchRank(metric, 'loom.metric') < searchRank(nested, 'loom.metric'))
+assert.ok(searchRank(metric, 'loom.metric()') < searchRank(nested, 'loom.metric()'))
 assert.equal(searchRank(metric, 'no such chart'), Infinity)
 const saved = { title: 'Open saved components', aliases: ['saved'] }
 assert.ok(searchRank(saved, 'saved') < searchRank({ title: 'Remove from saved' }, 'saved'))
@@ -295,7 +295,7 @@ assert.deepEqual(moveSaved(order, ['address', 'dates'], 'dates', -1), ['dates', 
 assert.deepEqual(moveSaved(order, order, 'phone', 1), ['address', 'dates', 'phone', 'notes'])
 assert.equal(moveSaved(order, order, 'address', -1), order)
 assert.equal(moveSaved(order, order, 'missing', 1), order)
-assert.equal(composition(['hudger.icon("leaf")'], 'invalid'), composition(['hudger.icon("leaf")']))
+assert.equal(composition(['loom.icon("leaf")'], 'invalid'), composition(['loom.icon("leaf")']))
 const starterCalls = Object.entries(starterSets).map(([id, list]) => {
   assert.equal(new Set(list).size, list.length, `duplicate bookmark in ${id}`)
   return list.map(route => {
@@ -304,7 +304,7 @@ const starterCalls = Object.entries(starterSets).map(([id, list]) => {
   })
 })
 await Bun.write('out/components.json', JSON.stringify(components, null, 2))
-const plainCalls = examples.filter((expr) => expr.startsWith('hudger.'))
+const plainCalls = examples.filter((expr) => expr.startsWith('loom.'))
 const webCalls = examples.filter((expr) => expr.startsWith('apps.'))
 assert.equal(examples.length, plainCalls.length + webCalls.length, 'expected a native or Web example')
 assert.equal(webCalls.length, webViews.length, 'each Web example needs the actual view')
@@ -320,16 +320,16 @@ assert.equal(
   await Bun.file('apps/sales.blood').text(),
 )
 const dir = (await $`mktemp -d out/consumer.XXXXXXXX`.text()).trim()
-await $`mkdir ${dir}/consumer ${dir}/hudger`
-await $`cp hudger/*.blood ${dir}/hudger/`
+await $`mkdir ${dir}/consumer ${dir}/loom`
+await $`cp loom/*.blood ${dir}/loom/`
 const toolchain = (await Bun.file('workspace.blood').text()).match(/toolchain:\s*"([^"]+)"/)[1]
 await Bun.write(
   `${dir}/workspace.blood`,
-  `Workspace { members: ["hudger", "consumer"], toolchain: "${toolchain}" }\n`,
+  `Workspace { members: ["loom", "consumer"], toolchain: "${toolchain}" }\n`,
 )
 await Bun.write(
   `${dir}/consumer/package.blood`,
-  'Package { name: "consumer", deps: [Dep { name: "hudger" }] }\n',
+  'Package { name: "consumer", deps: [Dep { name: "loom" }] }\n',
 )
 await $`blood pkg lock --offline`.cwd(dir)
 assert.ok(!(await Bun.file(`${dir}/package.lock`).text()).includes('blood-web'), 'core linked the framework')
@@ -358,7 +358,7 @@ await Bun.write(
 ${composition(plainCalls)}
 pub fn main() {
 ${checks}
-    assert !hudger.care_quote().is_empty()
+    assert !loom.care_quote().is_empty()
     assert !components().is_empty()
 }
 `,
@@ -369,16 +369,16 @@ console.log(
 )
 
 // Add the framework only after checking the independent, plain consumer.
-await $`mkdir ${dir}/apps ${dir}/hudger_web`
+await $`mkdir ${dir}/apps ${dir}/loom_web`
 await $`cp apps/*.blood ${dir}/apps/`
-await $`cp hudger_web/*.blood ${dir}/hudger_web/`
+await $`cp loom_web/*.blood ${dir}/loom_web/`
 await Bun.write(
   `${dir}/workspace.blood`,
-  `Workspace { members: ["hudger", "hudger_web", "apps", "consumer"], toolchain: "${toolchain}" }\n`,
+  `Workspace { members: ["loom", "loom_web", "apps", "consumer"], toolchain: "${toolchain}" }\n`,
 )
 await Bun.write(
   `${dir}/consumer/package.blood`,
-  'Package { name: "consumer", deps: [Dep { name: "hudger" }, Dep { name: "apps" }] }\n',
+  'Package { name: "consumer", deps: [Dep { name: "loom" }, Dep { name: "apps" }] }\n',
 )
 const webChecks = webCalls.map((expr) => `    assert ${expr}.contains("data-bw-island=")`).join('\n')
 await $`blood pkg lock --offline`.cwd(dir)

@@ -7,7 +7,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
             return 1
         },
     }
-    let out = hudger_ui.render_bytes(bytes.view_of())
+    let out = loom_canvas.render_bytes(bytes.view_of())
     if !out.error.is_empty() {
         std.sys.Stdio.eprintln(out.error)
         return 1

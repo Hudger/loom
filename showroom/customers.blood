@@ -5,18 +5,18 @@ namespace showroom
 // Fort Collins landscaping data only; interactivity comes from
 // showroom/records.js initRecords.
 pub fn customers() -> str {
-    let alvarez = hudger.Customer { id: "c-alvarez", name: "Maya Alvarez", place: "Old Town", contact: "maya.alvarez@example.com", phone: "(970) 555-0114", phone_href: "19705550114", email: "maya.alvarez@example.com", address: "218 Maple St, Fort Collins, CO 80524", status: "Active", balance_cents: 124000, initials: "MA", photo: "p1.webp" }
-    let becker = hudger.Customer { id: "c-becker", name: "Tom and Priya Becker", place: "Horsetooth Foothills", contact: "(970) 555-0182", phone: "(970) 555-0182", phone_href: "19705550182", email: "beckers@example.com", address: "47 Ponderosa Way, Fort Collins, CO 80526", status: "Estimate pending", balance_cents: 0, initials: "TB", photo: "p2.webp" }
-    let okafor = hudger.Customer { id: "c-okafor", name: "Daniel Okafor", place: "Fossil Creek", contact: "d.okafor@example.com", phone: "(970) 555-0167", phone_href: "19705550167", email: "d.okafor@example.com", address: "903 Carnelian Dr, Fort Collins, CO 80528", status: "New lead", balance_cents: 0, initials: "DO", photo: "p5.webp" }
-    let lindqvist = hudger.Customer { id: "c-lindqvist", name: "Grace Lindqvist", place: "Midtown", contact: "(970) 555-0149", phone: "(970) 555-0149", phone_href: "19705550149", email: "grace.lindqvist@example.com", address: "1120 S College Ave, Fort Collins, CO 80524", status: "Scheduled", balance_cents: 86050, initials: "GL", photo: "p4.webp" }
-    let whitaker = hudger.Customer { id: "c-whitaker", name: "Sam Whitaker", place: "Old Town", contact: "(970) 555-0123", phone: "(970) 555-0123", phone_href: "19705550123", email: "sam.whitaker@example.com", address: "316 Remington St, Fort Collins, CO 80524", status: "Past due", balance_cents: 231075, initials: "SW", photo: "p6.webp" }
-    let ruiz = hudger.Customer { id: "c-ruiz", name: "Elena Ruiz", place: "Harmony Corridor", contact: "(970) 555-0195", phone: "(970) 555-0195", phone_href: "19705550195", email: "elena.ruiz@example.com", address: "250 E Harmony Rd, Fort Collins, CO 80525", status: "Active", balance_cents: 42000, initials: "ER", photo: "p3.webp" }
+    let alvarez = loom.Customer { id: "c-alvarez", name: "Maya Alvarez", place: "Old Town", contact: "maya.alvarez@example.com", phone: "(970) 555-0114", phone_href: "19705550114", email: "maya.alvarez@example.com", address: "218 Maple St, Fort Collins, CO 80524", status: "Active", balance_cents: 124000, initials: "MA", photo: "p1.webp" }
+    let becker = loom.Customer { id: "c-becker", name: "Tom and Priya Becker", place: "Horsetooth Foothills", contact: "(970) 555-0182", phone: "(970) 555-0182", phone_href: "19705550182", email: "beckers@example.com", address: "47 Ponderosa Way, Fort Collins, CO 80526", status: "Estimate pending", balance_cents: 0, initials: "TB", photo: "p2.webp" }
+    let okafor = loom.Customer { id: "c-okafor", name: "Daniel Okafor", place: "Fossil Creek", contact: "d.okafor@example.com", phone: "(970) 555-0167", phone_href: "19705550167", email: "d.okafor@example.com", address: "903 Carnelian Dr, Fort Collins, CO 80528", status: "New lead", balance_cents: 0, initials: "DO", photo: "p5.webp" }
+    let lindqvist = loom.Customer { id: "c-lindqvist", name: "Grace Lindqvist", place: "Midtown", contact: "(970) 555-0149", phone: "(970) 555-0149", phone_href: "19705550149", email: "grace.lindqvist@example.com", address: "1120 S College Ave, Fort Collins, CO 80524", status: "Scheduled", balance_cents: 86050, initials: "GL", photo: "p4.webp" }
+    let whitaker = loom.Customer { id: "c-whitaker", name: "Sam Whitaker", place: "Old Town", contact: "(970) 555-0123", phone: "(970) 555-0123", phone_href: "19705550123", email: "sam.whitaker@example.com", address: "316 Remington St, Fort Collins, CO 80524", status: "Past due", balance_cents: 231075, initials: "SW", photo: "p6.webp" }
+    let ruiz = loom.Customer { id: "c-ruiz", name: "Elena Ruiz", place: "Harmony Corridor", contact: "(970) 555-0195", phone: "(970) 555-0195", phone_href: "19705550195", email: "elena.ruiz@example.com", address: "250 E Harmony Rd, Fort Collins, CO 80525", status: "Active", balance_cents: 42000, initials: "ER", photo: "p3.webp" }
     """
     <section class='rec' data-records='customers' aria-label='Customers demo'>
-      ${hudger.sample_note()}
+      ${loom.sample_note()}
       <div class='rec-toolbar' role='search'>
         <label class='rec-search'>
-          <span class='rec-search-icon'>${hudger.icon("search", 16)}</span>
+          <span class='rec-search-icon'>${loom.icon("search", 16)}</span>
           <input type='search' class='h-input' data-filter-search placeholder='Search name, place or contact' aria-label='Search customers' autocomplete='off'>
         </label>
         <label class='rec-tool'>Status
@@ -37,7 +37,7 @@ pub fn customers() -> str {
             <option value='balance-asc'>Balance, low to high</option>
           </select>
         </label>
-        ${hudger.button("Add customer", "record-add", hudger.Button { glyph: "plus" })}
+        ${loom.button("Add customer", "record-add", loom.Button { glyph: "plus" })}
       </div>
       <p class='h-muted rec-count' data-count role='status'></p>
       <div class='rec-grid'>
@@ -45,18 +45,18 @@ pub fn customers() -> str {
           <table class='h-table rec-table'>
             <thead><tr><th scope='col'>Customer</th><th scope='col' class='rec-hide-sm'>Contact</th><th scope='col'>Status</th><th scope='col' class='rec-num'>Balance</th><th scope='col'><span class='rec-sr'>Details</span></th></tr></thead>
             <tbody data-rows>
-              ${hudger.customer_row(alvarez)}
-              ${hudger.customer_row(becker)}
-              ${hudger.customer_row(okafor)}
-              ${hudger.customer_row(lindqvist)}
-              ${hudger.customer_row(whitaker)}
-              ${hudger.customer_row(ruiz)}
+              ${loom.customer_row(alvarez)}
+              ${loom.customer_row(becker)}
+              ${loom.customer_row(okafor)}
+              ${loom.customer_row(lindqvist)}
+              ${loom.customer_row(whitaker)}
+              ${loom.customer_row(ruiz)}
             </tbody>
           </table>
-          <div data-empty hidden>${hudger.records_empty("No customers match", "Try a different search word or status filter.")}</div>
+          <div data-empty hidden>${loom.records_empty("No customers match", "Try a different search word or status filter.")}</div>
         </div>
         <aside class='h-panel rec-side' data-side aria-label='Customer details' aria-live='polite'>
-          ${hudger.customer_detail(alvarez)}
+          ${loom.customer_detail(alvarez)}
         </aside>
       </div>
       <dialog class='h-dialog rec-dialog' data-add-dialog aria-labelledby='rec-add-title'>
@@ -70,9 +70,9 @@ pub fn customers() -> str {
           <div class='h-field'><label for='rec-f-status'>Status</label><select id='rec-f-status' class='h-input' name='status'><option>Active</option><option>New lead</option><option>Estimate pending</option><option>Scheduled</option><option>On hold</option></select></div>
           <p class='rec-error' data-form-error hidden role='alert'></p>
           <div class='rec-actions rec-dialog-foot'>
-            ${hudger.button("Cancel", "record-cancel", hudger.Button { kind: .Ghost })}
-            ${hudger.button("Add customer", "record-save", hudger.Button { submit: true })}
-            ${hudger.button("Add and new estimate", "record-save-estimate", hudger.Button { kind: .Outline, small: true, submit: true })}
+            ${loom.button("Cancel", "record-cancel", loom.Button { kind: .Ghost })}
+            ${loom.button("Add customer", "record-save", loom.Button { submit: true })}
+            ${loom.button("Add and new estimate", "record-save-estimate", loom.Button { kind: .Outline, small: true, submit: true })}
           </div>
         </form>
       </dialog>

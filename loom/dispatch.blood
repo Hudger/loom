@@ -1,0 +1,56 @@
+namespace loom
+
+pub struct Crew {
+    pub name: str
+    pub photo: str
+    pub truck: str
+}
+
+pub struct Visit {
+    pub crew: u32
+    pub start: u32
+    pub length: u32
+    pub service: str
+    pub customer: str
+    pub address: str
+    pub color: Tone
+}
+
+pub fn job_tag(v: Visit) -> str {
+    """
+    <button type="button" class="h-job h-${tone(v.color)}" draggable="true" data-crew="${v.crew}"
+        data-start="${v.start}" data-length="${v.length}" data-address="${attr(v.address)}">
+        <strong>${text(v.service)}</strong><span>${text(v.customer)}</span><time></time>
+    </button>
+    """
+}
+
+pub fn lane(member: Crew, index: u64) -> str {
+    """
+    <div class="h-lane">
+        <div class="h-member h-row">${avatar("", member.photo)}<div><strong>${text(member.name)}</strong><small>${text(member.truck)}</small></div></div>
+        <div class="h-track" data-lane="$index"></div>
+    </div>
+    """
+}
+
+/// Render one schedule; the calling page owns date and dialog state.
+pub fn board(team: Vec<Crew>, visits: Vec<Visit>) -> str {
+    let lanes = ""
+    for i in 0..team.len() { lanes.push(lane(team[i], i)) }
+    let times = ""
+    for h in ["8 AM", "9 AM", "10 AM", "11 AM", "12 PM", "1 PM", "2 PM", "3 PM", "4 PM", "5 PM"] {
+        times.push("<span>$h</span>")
+    }
+    let tags = ""
+    for v in visits { tags.push(job_tag(v)) }
+    let blank = job_tag(Visit { crew: 0, start: 0, length: 2, service: "", customer: "", address: "", color: .Rose })
+    """
+    <div class="h-board">
+        <div class="h-axis"><b>Crew</b><div>$times</div></div>
+        $lanes
+        <div hidden data-initial>$tags</div>
+        <template data-blank>$blank</template>
+    </div>
+    """
+}

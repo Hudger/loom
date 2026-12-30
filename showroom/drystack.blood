@@ -1,18 +1,18 @@
 namespace showroom
 
 priv fn ds_chip(length: u64, height: u64, faces: u64, label: str) -> str {
-    "<button type='button' class='ds-chip' data-length='$length' data-height='$height' data-faces='$faces'>${hudger.text(label)}</button>"
+    "<button type='button' class='ds-chip' data-length='$length' data-height='$height' data-faces='$faces'>${loom.text(label)}</button>"
 }
 
 priv fn drystack() -> str {
-    let spec = hudger.WallInput {}
-    let stone = hudger.stone_for("fieldstone")
-    let take = hudger.takeoff(spec, stone)
+    let spec = loom.WallInput {}
+    let stone = loom.stone_for("fieldstone")
+    let take = loom.takeoff(spec, stone)
     """
     <a class="ds-skip" href="#ds-form">Skip to the calculator</a>
     <main class="ds-sheet">
         <header class="ds-ticket">
-            <p class="ds-firm">${hudger.icon("mountain", 22)}Hudger Stone Office <span>Est. 1987 · Portland OR</span></p>
+            <p class="ds-firm">${loom.icon("mountain", 22)}Hudger Stone Office <span>Est. 1987 · Portland OR</span></p>
             <p class="ds-job">Job DS-2481 · Sample takeoff · Not for permit</p>
             <nav class="ds-nav" aria-label="On this sheet">
                 <a href="#ds-form">Calculator</a>
@@ -25,14 +25,14 @@ priv fn drystack() -> str {
             <h1 id="ds-title">Dry<br>stack.</h1>
             <p class="ds-lede">Measure the wall. We course the stone, count the pallets and price the job before lunch.</p>
             <ul class="ds-meta">
-                <li>${hudger.icon("ruler", 16)}Feet, tons and dollars</li>
-                <li>${hudger.icon("weight", 16)}Three sample stones</li>
-                <li>${hudger.icon("receipt-text", 16)}No mortar, no guesswork</li>
+                <li>${loom.icon("ruler", 16)}Feet, tons and dollars</li>
+                <li>${loom.icon("weight", 16)}Three sample stones</li>
+                <li>${loom.icon("receipt-text", 16)}No mortar, no guesswork</li>
             </ul>
         </section>
         <div class="ds-bench">
             <form id="ds-form" class="ds-spec" aria-label="Wall specification">
-                <h2>${hudger.icon("drafting-compass", 18)}01 · Spec</h2>
+                <h2>${loom.icon("drafting-compass", 18)}01 · Spec</h2>
                 <div class="ds-presets">
                     <span id="ds-preset-label">Start from</span>
                     <div role="group" aria-labelledby="ds-preset-label">
@@ -41,26 +41,26 @@ priv fn drystack() -> str {
                         ${ds_chip(40u64, 4u64, 2u64, "Boundary · 40 x 4")}
                     </div>
                 </div>
-                ${hudger.dimension_field(hudger.Quantity { name: "ds-length", label: "Length", initial: 24, min: 4, max: 120 }, "ft", "Measure the full run along the wall.")}
-                ${hudger.dimension_field(hudger.Quantity { name: "ds-height", label: "Height", initial: 3, min: 1, max: 6 }, "ft", "Measure the face without the cap.")}
-                ${hudger.face_toggle(2u64)}
-                ${hudger.stone_cards("fieldstone")}
-                ${hudger.cap_row(true)}
-                ${hudger.waste_field(10u64)}
+                ${loom.dimension_field(loom.Quantity { name: "ds-length", label: "Length", initial: 24, min: 4, max: 120 }, "ft", "Measure the full run along the wall.")}
+                ${loom.dimension_field(loom.Quantity { name: "ds-height", label: "Height", initial: 3, min: 1, max: 6 }, "ft", "Measure the face without the cap.")}
+                ${loom.face_toggle(2u64)}
+                ${loom.stone_cards("fieldstone")}
+                ${loom.cap_row(true)}
+                ${loom.waste_field(10u64)}
             </form>
             <section class="ds-elevblk" aria-label="Live wall elevation">
-                <h2>${hudger.icon("ruler", 18)}02 · Elevation</h2>
+                <h2>${loom.icon("ruler", 18)}02 · Elevation</h2>
                 <p class="ds-scale">True scale · one face shown · lifts near 7 in</p>
-                ${hudger.elevation_shell(spec)}
+                ${loom.elevation_shell(spec)}
             </section>
             <aside class="ds-takeoff" aria-label="Priced takeoff">
-                <h2>${hudger.icon("receipt-text", 18)}03 · Takeoff</h2>
-                ${hudger.takeoff_panel(take, "Fieldstone")}
+                <h2>${loom.icon("receipt-text", 18)}03 · Takeoff</h2>
+                ${loom.takeoff_panel(take, "Fieldstone")}
                 <p class="ds-status" id="ds-status" role="status"></p>
                 <div class="ds-actions">
-                    <button type="button" class="ds-btn ds-go" id="ds-download" data-requires-wall>${hudger.icon("download", 17)}Download cut sheet</button>
-                    <button type="button" class="ds-btn" id="ds-copy" data-requires-wall>${hudger.icon("copy", 17)}Copy spec</button>
-                    <button type="button" class="ds-btn ds-quiet" id="ds-reset">${hudger.icon("rotate-ccw", 17)}Start over</button>
+                    <button type="button" class="ds-btn ds-go" id="ds-download" data-requires-wall>${loom.icon("download", 17)}Download cut sheet</button>
+                    <button type="button" class="ds-btn" id="ds-copy" data-requires-wall>${loom.icon("copy", 17)}Copy spec</button>
+                    <button type="button" class="ds-btn ds-quiet" id="ds-reset">${loom.icon("rotate-ccw", 17)}Start over</button>
                 </div>
                 <p class="ds-fine">Installed price includes setting labor at $$58 per square foot. For materials only, use Stone + caps.</p>
             </aside>
@@ -95,9 +95,9 @@ priv fn drystack() -> str {
         <section class="ds-limits" id="ds-limits" aria-labelledby="ds-limits-title">
             <h2 id="ds-limits-title">Read before you dig</h2>
             <div class="ds-limits-grid">
-                ${hudger.assumption_list()}
-                <p class="ds-warn">${hudger.icon("circle-alert", 18)}<span><strong>Retaining soil or taller than 4 ft?</strong> This sheet stops here. Bring the sketch to a structural engineer.</span></p>
-                <p class="ds-warn ds-calm">${hudger.icon("info", 18)}<span><strong>Water decides.</strong> Daylight the drain behind every freestanding run and keep splash off the footing.</span></p>
+                ${loom.assumption_list()}
+                <p class="ds-warn">${loom.icon("circle-alert", 18)}<span><strong>Retaining soil or taller than 4 ft?</strong> This sheet stops here. Bring the sketch to a structural engineer.</span></p>
+                <p class="ds-warn ds-calm">${loom.icon("info", 18)}<span><strong>Water decides.</strong> Daylight the drain behind every freestanding run and keep splash off the footing.</span></p>
             </div>
         </section>
     </main>
