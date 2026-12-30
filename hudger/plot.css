@@ -45,7 +45,7 @@
   font: 650 12px/1.2 var(--font);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  animation: h-change 0.38s 0.1s var(--ease) backwards;
+  animation: h-change var(--fast) var(--ease);
 }
 .h-story > div,
 .h-pair-key,
@@ -122,7 +122,7 @@
   max-width: 88px;
   border-radius: 6px 6px 0 0;
   background: color-mix(in srgb, var(--tone) 7%, transparent);
-  animation: h-column 0.54s calc(var(--i) * 32ms) var(--ease) backwards;
+  animation: h-column var(--reveal) min(var(--snap), calc(var(--i) * 18ms)) var(--ease) backwards;
 }
 .h-bar i,
 .h-pair-key i {
@@ -184,12 +184,12 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
-  animation: h-line 0.7s var(--ease);
+  animation: h-line var(--reveal) var(--ease);
 }
 .h-trace polygon {
   fill: currentColor;
   opacity: 0.48;
-  animation: h-fill 0.5s 0.15s backwards;
+  animation: h-fill var(--move) var(--snap) backwards;
 }
 .h-reading {
   position: absolute;
@@ -314,7 +314,7 @@
   height: 100%;
   background: var(--tone);
   transform-origin: left;
-  animation: h-ins-grow 0.69s var(--ease);
+  animation: h-ins-grow var(--reveal) var(--ease);
 }
 .h-pulse ol {
   display: flex;
@@ -338,7 +338,7 @@
   mask-image: var(--chart-dense);
   mask-size: 4px 4px;
   transform-origin: bottom;
-  animation: h-pulse-rise 0.44s var(--ease) calc(var(--i) * 18ms) backwards;
+  animation: h-pulse-rise var(--reveal) var(--ease) min(var(--snap), calc(var(--i) * 12ms)) backwards;
   transition: opacity var(--fast);
 }
 .h-pulse li span {
@@ -374,6 +374,7 @@
   background: var(--tone);
   transform-origin: bottom;
   transform: scaleY(0.6);
+  mask-image: var(--chart-slash);
   animation: h-wave 1.8s calc(-1.8s + var(--i) * 100ms) ease-in-out infinite;
 }
 .h-plot-wait i:nth-child(3n) {
@@ -434,7 +435,7 @@
   font-weight: 650;
 }
 .h-periods [data-period] {
-  animation: h-fill 0.22s;
+  animation: h-fill var(--move);
 }
 .h-periods h4 {
   margin-block: 14px;

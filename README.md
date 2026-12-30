@@ -95,7 +95,9 @@ Showroom pages use content hashes in asset URLs and an import map for nested mod
 - [Landing page](http://localhost:4418/#landing): request a site visit and follow the receipt to Dispatch. The template reserves the earliest open hour on the sample board across seven days, starting with the sample morning.
 - [Customers](http://localhost:4418/#customers): filter, sort, select or add a contact, then open an estimate for them.
 - [Estimates](http://localhost:4418/#estimates): edit lines, discount and tax. Discount rounds first to the nearest cent (half up), then tax on the net amount rounds the same way. Save a local draft, copy a summary or print.
-- [Icons](http://localhost:4418/#icons): 45 picks for landscaping and the full searchable Kineticons library. Try `mower`, `irrigation` or `mulch`. Select an icon to copy a Blood call. [Motion](http://localhost:4418/#motion) has replayable CSS examples.
+- [Icons](http://localhost:4418/#icons): 45 picks for landscaping and the full searchable Kineticons library. Try `mower`, `irrigation` or `mulch`. Select an icon to copy a Blood call.
+- [Motion](http://localhost:4418/#motion): replay six real interface states at normal or quarter speed, or view the static result. The device's reduced-motion setting always wins. Copy a scene's CSS for its keyframes, durations and standalone fallbacks.
+- [Type & spacing](http://localhost:4418/#typography): copy a role such as `font: var(--type-label)` or `padding: var(--space-4)`. Check the current [theme colors and contrast](http://localhost:4418/#colors) before pairing text and backgrounds.
 
 ### Studio sites
 

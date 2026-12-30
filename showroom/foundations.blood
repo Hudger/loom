@@ -108,8 +108,8 @@ priv fn colors() -> str {
     <h2>Check contrast</h2>
     <p class="h-muted">Compare any two tokens. Switch between light and dark to check the same pair on both surfaces.</p>
     ${hudger.contrast_checker("ink", "bg")}
-    <h2>Semantic colors</h2><p class="h-muted">Select a role to copy its CSS variable. Switch theme to see the dark palette.</p>
-    <div class="swatches semantic"></div>
+    <h2>Color roles</h2><p class="h-muted">Select a role to copy the variable. Its value follows the current theme.</p>
+    <div class="role-swatches"></div>
     <h2>Loop artwork</h2><p class="h-muted">The Hudger wordmark is set in Recoleta Regular. Select a lockup to download the outlined, transparent SVG.</p>
     <div class="brand-files">
     <a href="assets/hudger-horizontal-primary.svg" download><img src="assets/hudger-horizontal-primary.svg" alt="Horizontal"></a>
@@ -123,18 +123,49 @@ priv fn colors() -> str {
     """
 }
 
-priv fn typography() -> str {
+priv fn type_specimen(role: str, label: str, example: str) -> str {
     """
-    <div class="type-list h-panel">
-        <div><code>Display · Recoleta 400</code><h1>Out in the field.</h1></div>
-        <div><code>Heading · Recoleta 400</code><h2>Schedule a visit</h2></div>
-        <div><code>Body · Manrope 500</code><p>Meet the crew by the east gate. The irrigation shutoff is behind the fence.</p></div>
-        <div><code>Label · Manrope 700</code><strong>Next available appointment</strong></div>
-        <div><code>Technical · JetBrains Mono 500</code><code>JOB-0482 · 10:30 AM · 40.58° N</code></div>
+    <button type="button" class="type-specimen" data-copy="var(--type-$role)" aria-label="Copy --type-$role">
+        <span class="type-meta"><strong>$label</strong><code>--type-$role</code></span>
+        <span class="type-preview" style="font:var(--type-$role)">$example</span>
+        ${hudger.icon("copy", 16)}
+    </button>
+    """
+}
+
+priv fn typography() -> str {
+    let spaces = ""
+    for size in ["1", "2", "3", "4", "5", "6", "8", "12"] {
+        spaces.push("""
+        <button type="button" data-copy="var(--space-$size)" class="scale-key" style="--unit:var(--space-$size)">
+            <span aria-hidden="true"><i></i></span><code>--space-$size</code><small></small>
+        </button>
+        """)
+    }
+    let corners = ""
+    for radius in ["sm", "md", "lg", "pill"] {
+        corners.push("""
+        <button type="button" data-copy="var(--$radius)" class="scale-key" style="--unit:var(--$radius)">
+            <span aria-hidden="true"><i></i></span><code>--$radius</code><small></small>
+        </button>
+        """)
+    }
+    """
+    <div class="type-list">
+        ${type_specimen("display", "Recoleta · 38 / 400", "A week in the field")}
+        ${type_specimen("heading", "Recoleta · 24 / 400", "Thursday’s schedule")}
+        ${type_specimen("title", "Manrope · 18 / 640", "Willow Creek Garden")}
+        ${type_specimen("body", "Manrope · 14 / 500", "Use the side gate. The irrigation shutoff is behind the fence.")}
+        ${type_specimen("label", "Manrope · 13 / 620", "Next available appointment")}
+        ${type_specimen("caption", "Manrope · 12 / 550", "Updated 4 minutes ago")}
+        ${type_specimen("code", "JetBrains Mono · 13 / 500", "JOB-0482 · 10:30 AM · 40.58° N")}
     </div>
-    <h2>Spacing & corners</h2>
-    <div class="h-row scales wrap"><span>4</span><span>8</span><span>12</span><span>16</span><span>24</span><span>32</span><span>48</span></div>
-    <div class="h-row scales corners wrap"><span>4px</span><span>7px</span><span>12px</span><span>Full</span></div>
+    <h2>Spacing</h2>
+    <p class="h-muted">Start with 4px. Use 8px between an icon and text, 16px inside a form and 32px between sections.</p>
+    <div class="scale-keys">$spaces</div>
+    <h2>Corners</h2>
+    <p class="h-muted">Use small corners for nested selections, medium for controls and large for surfaces. Reserve pills for short status labels.</p>
+    <div class="scale-keys corners">$corners</div>
     """
 }
 
@@ -153,17 +184,67 @@ priv fn icons() -> str {
     """
 }
 
-priv fn motion() -> str {
-    let items = ""
-    for name in ["Lift", "Slide", "Settle", "Reveal", "Pulse", "Draw"] {
-        items.push("<button class='motion-cell h-panel' data-effect='$name'>${hudger.icon("tractor", 38)}<strong>$name</strong>${hudger.icon("play", 15)}</button>")
-    }
+priv fn motion_scene(name: str, effect: str, speed: str, scene: str, note: str) -> str {
     """
-    <div class="motions">$items</div>
-    <h2>Timing</h2>
-    <p class="h-muted">Use 150ms for feedback and 230ms for changes in position. Respect the device’s reduced motion setting.</p>
-    ${code_block("transition: transform var(--move) var(--ease);")}
-    <h2>On intent</h2><p class="h-muted">Hover or focus an action to play its icon.</p>
+    <div class="motion-example">
+        <button type="button" class="motion-scene" aria-pressed="false" data-effect="$effect" data-duration="$speed" data-note="$note">
+            <span class="motion-stage" aria-hidden="true">$scene</span>
+            <span class="motion-caption">${hudger.icon("play", 15)}<strong>$name</strong><small></small></span>
+        </button>
+        ${hudger.icon_button("Copy $name CSS", "copy", "copy-motion")}
+    </div>
+    """
+}
+
+priv fn motion() -> str {
+    let press = "<span class='h-btn h-primary' data-actor>${hudger.icon("plus", 17)}New estimate</span>"
+    let confirm = """
+    <span class="scene-paid scene-tile">${hudger.icon("receipt-text", 21)}
+      <span><strong>INV-1042</strong><small>$$1,240.00</small></span>
+      <span data-actor>${hudger.icon("check", 15)}Paid</span>
+    </span>
+    """
+    let notice = "<span class='scene-notice' data-actor>Visit moved to Thursday <b>Undo</b></span>"
+    let command = """
+    <span class="scene-menu" data-actor>
+      <span>${hudger.icon("calendar-clock", 16)}Schedule a visit</span>
+      <span>${hudger.icon("users", 16)}Assign a crew</span>
+      <span>${hudger.icon("copy", 16)}Duplicate</span>
+    </span>
+    """
+    let detail = """
+    <span class="scene-tile scene-site" data-actor>
+      <img src="assets/afterlight-dusk.webp" alt="">
+      <span><strong>Maple House</strong><small>Use the side gate</small></span>
+      ${hudger.icon("chevron-right", 16)}
+    </span>
+    """
+    let reveal = """
+    <span class="scene-trend">
+      <span>Revenue <strong>$$18,640</strong></span>
+      <span data-actor>${hudger.sparkline([5, 8, 7, 11, 8, 6, 9, 13, 11, 12, 17, 16, 18], .Violet)}</span>
+    </span>
+    """
+    """
+    <div class="motion-lab">
+        <div class="motion-tools">
+            ${hudger.segmented("Playback speed", ["1×", "0.25×", "Off"])}
+            <span role="status"></span>
+        </div>
+        <div class="motion-grid">
+            ${motion_scene("Button press", "press", "snap", press, "Acknowledge the press without moving nearby controls.")}
+            ${motion_scene("Payment received", "change", "fast", confirm, "Bring in the new status while keeping the amount still.")}
+            ${motion_scene("Quick actions", "command-in", "move", command, "Open close to the trigger so the first action stays easy to reach.")}
+            ${motion_scene("Visit changed", "rise", "move", notice, "Show what changed and put Undo in the same notice.")}
+            ${motion_scene("Property details", "slide-in", "move", detail, "Keep the work list in place while the record enters from the right.")}
+            ${motion_scene("Chart reveal", "ink-in", "reveal", reveal, "Reveal just the dithered series. Keep the total readable from the first frame.")}
+        </div>
+        <div class="motion-code">
+            <div><h2></h2><p class="h-muted"></p></div>
+            ${code_block("", "Copy animation CSS")}
+        </div>
+    </div>
+    <h2>Icon feedback</h2><p class="h-muted">Hover or focus to preview a Kineticon. Select it to copy the Blood button.</p>
     <div class="h-row wrap">${hudger.button("Assign crew", "example", hudger.Button { glyph: "truck" })}${hudger.button("Planting", "example", hudger.Button { kind: .Outline, glyph: "sprout" })}${hudger.button("Weather", "example", hudger.Button { kind: .Soft, glyph: "sun" })}</div>
     """
 }

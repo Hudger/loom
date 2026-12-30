@@ -38,12 +38,12 @@
 }
 .h-spark polygon {
   opacity: .45;
-  animation: h-fill 440ms 180ms backwards;
+  animation: h-fill var(--move) var(--snap) backwards;
 }
 .h-spark polyline {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: h-line 0.75s var(--ease);
+  animation: h-line var(--reveal) var(--ease);
 }
 @keyframes h-line {
   from {
@@ -72,7 +72,7 @@
   border-radius: inherit;
   background: conic-gradient(var(--accent-text) var(--value), var(--line) 0);
   mask-image: repeating-conic-gradient(black 0deg 2.6deg, transparent 2.6deg 4deg);
-  animation: h-dial .56s var(--ease);
+  animation: h-dial var(--reveal) var(--ease);
 }
 .h-ring div {
   position: relative;

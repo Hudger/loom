@@ -21,6 +21,7 @@ function checkVersion(url) {
 const snippets = []
 const components = []
 const webViews = []
+const scenes = new Map()
 const webIcons = new Set((await Bun.file('hudger_web/icons.txt').text()).trim().split(/\s+/))
 const references = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls']
 const element = (callback) => ({ element: callback })
@@ -70,6 +71,10 @@ for (const slug of ['index', ...pages]) {
           if (dest?.startsWith('#') && dest.length > 1) links.push(dest.slice(1))
         }
       }),
+    )
+    .on(
+      '.motion-scene',
+      element((node) => scenes.set(node.getAttribute('data-effect'), node.getAttribute('data-duration'))),
     )
     .on(
       'article[data-page]',
@@ -249,6 +254,12 @@ for (const item of components) {
   item.route = componentRoute(item.group, item.title)
   assert.ok(!routes.has(item.route), `duplicate component address: ${item.route}`)
   routes.add(item.route)
+}
+const bundledKit = await Bun.file('dist/assets/kit.css').text()
+assert.equal(scenes.size, 6)
+for (const [name, token] of scenes) {
+  assert.ok(bundledKit.includes(`@keyframes h-${name} {`), `motion missing from kit: ${name}`)
+  assert.ok(bundledKit.includes(`--${token}:`), `motion duration missing: ${token}`)
 }
 assert.ok(routes.has('#charts/metrics-sparklines'))
 assert.ok(routes.has('#fields/measurement-with-units'))
