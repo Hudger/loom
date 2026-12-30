@@ -286,22 +286,24 @@ priv fn check_tree(
     total
 }
 
-priv fn render_node(id: str, elements: Map<str, Element>) -> str fails { Fault } {
+priv fn render_node(id: str, elements: Map<str, Element>, level: u64) -> str fails { Fault } {
     let el_opt = elements.get_cloned(id)
     let el = match el_opt {
         .Some(value) => value,
         .None => fail Fault { msg: "elements.${id}: missing" },
     }
+    let titled = (el.kind == "Card" || el.kind == "Report") && !word(el.props, "title").is_empty()
+    let below = if titled && level < 6 { level + 1 } else { level }
     let inner = ""
     for i in 0..el.children.len() {
         let child = el.children[i]
-        let child_html = render_node(child, elements)?
+        let child_html = render_node(child, elements, below)?
         if inner.len() + child_html.len() > MAX_OUTPUT_BYTES {
             fail Fault { msg: "output exceeds 262144 bytes" }
         }
         inner.push(child_html)
     }
-    let result = draw_node(id, el.kind, el.props, inner, el.children.len())
+    let result = draw_node(id, el.kind, el.props, inner, el.children.len(), level)
     if !result.error.is_empty() {
         if !result.html.is_empty() {
             fail Fault { msg: "elements.${id}: ambiguous render result" }
@@ -419,7 +421,7 @@ priv fn validate_and_render(root: std.json.DocNode) -> str fails { Fault } {
         }
         fail Fault { msg: "elements: unreachable element" }
     }
-    render_node(root_id, elements)?
+    render_node(root_id, elements, 2)?
 }
 
 pub fn render_bytes(input: [u8]) -> Render {

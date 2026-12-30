@@ -29,14 +29,14 @@ priv fn illustrated(kind: str, p: std.json.Value) -> str {
     }
 }
 
-priv fn frame(kind: str, p: std.json.Value, inner: str) -> str {
+priv fn frame(kind: str, p: std.json.Value, inner: str, level: u64) -> str {
     let layout = if kind == "Report" { "hc-report" } else { "hc-card" }
     let title = copy(p, "title")
     let top = copy(p, "eyebrow")
     let subtitle = copy(p, "subtitle")
     let header = ""
     if !top.is_empty() { header.push("<small>$top</small>") }
-    if !title.is_empty() { header.push("<h2>$title</h2>") }
+    if !title.is_empty() { header.push("<h$level>$title</h$level>") }
     if !subtitle.is_empty() { header.push("<p class='h-muted'>$subtitle</p>") }
     if !header.is_empty() { header = "<header>$header</header>" }
     "<section class='hc-stack $layout'>$header$inner</section>"
@@ -143,7 +143,7 @@ priv fn metric(p: std.json.Value) -> str {
     hudger.metric(hudger.Metric { label: word(p, "label"), value: word(p, "value"), color: tone(p), delta: "", trend })
 }
 
-priv fn draw_node(id: str, kind: str, props: std.json.Value, inner: str, child_count: u64) -> Render {
+priv fn draw_node(id: str, kind: str, props: std.json.Value, inner: str, child_count: u64, level: u64) -> Render {
     let error = validate_props(kind, props, child_count)
     if !error.is_empty() { return Render { error } }
     let html = match kind {
@@ -153,12 +153,15 @@ priv fn draw_node(id: str, kind: str, props: std.json.Value, inner: str, child_c
             "<div class='hc-row$spread' data-gap='${word(props, "gap")}'>$inner</div>"
         },
         "Grid" => "<div class='hc-grid' style='--hc-columns:${num(props, "columns", 2)}'>$inner</div>",
-        "Report" | "Card" => frame(kind, props, inner),
+        "Report" | "Card" => frame(kind, props, inner, level),
         "Text" => {
             let cls = if flag(props, "muted") { " h-muted" } else { "" }
             "<p class='hc-prose$cls'>${copy(props, "text")}</p>"
         },
-        "Heading" => if flag(props, "small") { "<h4>${copy(props, "text")}</h4>" } else { "<h3>${copy(props, "text")}</h3>" },
+        "Heading" => {
+            let size = if flag(props, "small") { "hc-small" } else { "hc-heading" }
+            "<h$level class='$size'>${copy(props, "text")}</h$level>"
+        },
         "Divider" => "<hr>",
         "Badge" => hudger.badge(word(props, "label"), tone(props)),
         "Callout" => "<aside class='hc-callout h-${hudger.tone(tone(props))}'><strong>${copy(props, "title")}</strong><p>${copy(props, "text")}</p></aside>",

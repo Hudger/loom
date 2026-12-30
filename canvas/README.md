@@ -18,7 +18,7 @@ bun canvas/verify.mjs
 
 The CLI accepts JSON on standard input and writes an escaped HTML fragment on success. Failure means nonzero status with a diagnostic on stderr and **no** HTML. Include `assets/kit.css` and then `assets/canvas.css` in the host page, relative to an asset directory created by `build.sh`. Native rendering works without Blood Web, a browser or a model. For a standalone snapshot, use the editor's HTML button. It embeds local styles, the scene's still art and the initial values in a script-free file, not subsequent field edits.
 
-Add `Dep { name: "hudger_ui" }` to a Blood package in this workspace. The [renderer](../hudger_ui/document.blood) depends on `hudger`, not `web` or a network capability.
+For the example below declare both direct dependencies: `deps: [Dep { name: "hudger_ui" }, Dep { name: "hudger" }]`. The second provides `hudger.text` for escaping the error. Neither library needs host capabilities. The CLI only needs standard input and output.
 
 ```blood
 namespace example
@@ -57,6 +57,8 @@ Try `visit.json` for forms, `week.json` for dithered charts or `dispatch.json` f
 ## Browser host
 
 `assets/canvas.js` loads a local import-free Wasm build of the same Blood functions. The wrapper renders an isolated subtree. Keep it outside forms and outside the DOM managed by a Blood Web island. A Blood Web app can supply data and handle actions through a host boundary, without routing generated strings into framework code.
+
+Use the **built** `dist/assets/` directory. Like other showroom modules, the editor imports siblings there: `build.sh` copies `canvas.js` and `standalone.js` from `hudger_ui/` beside `canvas_lab.js` from `showroom/`. The source directories are not web roots.
 
 ```js
 import { loadCanvas } from './assets/canvas.js'

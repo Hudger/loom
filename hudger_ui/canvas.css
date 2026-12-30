@@ -55,11 +55,17 @@
   margin-bottom: 6px;
   font-size: 13px;
 }
-.hc-scene header h2 {
+.hc-scene .hc-heading {
+  font-size: 20px;
+}
+.hc-scene .hc-small {
+  font-size: 17px;
+}
+.hc-scene header :is(h2, h3, h4, h5, h6) {
   font: 660 23px/1.13 var(--display);
   letter-spacing: -0.025em;
 }
-.hc-scene .hc-report > header h2 {
+.hc-scene .hc-report > header :is(h2, h3, h4, h5, h6) {
   font-size: clamp(26px, 6cqi, 38px);
   letter-spacing: -0.035em;
 }

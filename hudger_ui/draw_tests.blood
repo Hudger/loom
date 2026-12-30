@@ -1,5 +1,16 @@
 namespace hudger_ui
 
+test "heading size does not skip levels and layout wrappers do not add levels" {
+    let root = render(doc_with_main(r#"{"type":"Heading","props":{"text":"Work","small":true}}"#))
+    assert root.html.contains("Work</h2>")
+    let doc = r#"{"version":1,"root":"main","elements":{"main":{"type":"Report","props":{"title":"Week"},"children":["wrap"]},"wrap":{"type":"Grid","children":["card"]},"card":{"type":"Card","props":{"title":"Monday"},"children":["sub"]},"sub":{"type":"Heading","props":{"text":"Crew","small":true}}}}"#
+    let result = render(doc)
+    assert result.error.is_empty()
+    assert result.html.contains("Week</h2>")
+    assert result.html.contains("Monday</h3>")
+    assert result.html.contains("Crew</h4>")
+}
+
 test "text and attribute data stay literal" {
     let source = r#"{"type":"Field","props":{"label":"<form>","value":"a' onclick='x","placeholder":"\" autofocus <tag>"}}"#
     let result = render(doc_with_main(source))
