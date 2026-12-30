@@ -1,0 +1,62 @@
+.ink-study {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 36%);
+  column-gap: var(--space-8);
+  row-gap: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.ink-options { grid-column: 2; grid-row: 1; display: grid; gap: var(--space-5); }
+.ink-choice, .ink-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: var(--type-label);
+}
+.ink-choice strong { flex-basis: 100%; font: var(--type-label); }
+.ink-choice button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: var(--md);
+  border: 1px solid var(--line);
+  transition: background var(--fast), border-color var(--fast);
+}
+.ink-choice button:hover { background: var(--soft); }
+.ink-choice button[aria-pressed=true] { background: var(--tint); border-color: var(--accent-text); color: var(--accent-text); }
+.ink-choice:not(:first-child) button::before {
+  content: "";
+  display: block;
+  margin: 8px auto 4px;
+  width: 28px;
+  height: 22px;
+  border-radius: var(--sm);
+  background: var(--tone, var(--ink));
+}
+.ink-choice:not(:first-child) button { padding-bottom: 7px; font-size: 12px; }
+.ink-choice[aria-label=Ink] button:nth-of-type(1)::before { mask: var(--hudger-dither) 0 0 / 16px 100%; }
+.ink-choice[aria-label=Ink] button:nth-of-type(2)::before { mask-image: var(--chart-slash); }
+.ink-choice[aria-label=Ink] button:nth-of-type(3)::before { mask-image: repeating-linear-gradient(45deg,#000 0 1px,transparent 1px 5px),var(--chart-slash); }
+.ink-choice[aria-label=Ink] button:nth-of-type(4)::before { mask-image: linear-gradient(#000,#0001),var(--chart-dense); mask-size: auto,5px 5px; mask-composite: intersect; }
+.ink-choice[aria-label=Color] button:nth-of-type(1) { --tone: var(--accent-text); }
+.ink-choice[aria-label=Color] button:nth-of-type(2) { --tone: var(--green); }
+.ink-choice[aria-label=Color] button:nth-of-type(3) { --tone: var(--blue); }
+.ink-choice[aria-label=Color] button:nth-of-type(4) { --tone: var(--amber); }
+.ink-hours label { flex: 1; min-width: 0; }
+.ink-hours .h-input { margin-top: 6px; padding: 0 4px; text-align: center; appearance: textfield; font-variant-numeric: tabular-nums; }
+.ink-hours input::-webkit-inner-spin-button { appearance: none; }
+.ink-options > button { justify-self: start; }
+.ink-preview { min-width: 0; }
+.ink-preview .h-plot { --plot-height: 252px; }
+.ink-preview p { margin-top: 14px; }
+.ink-error { padding: var(--space-6) 0; color: var(--red); }
+.ink-output { grid-column: 1/-1; }
+.ink-output.code-block pre { padding-right: 130px; font: var(--type-code); }
+@container (max-width: 780px) {
+  .ink-study { grid-template-columns: minmax(0,1fr); gap: var(--space-4); }
+  .ink-options { grid-column: 1; grid-row: auto; gap: var(--space-3); }
+  .ink-preview .h-plot { --plot-height: 152px; }
+  .ink-hours .h-input { font-size: 16px; min-height: 44px; }
+  .ink-study button { min-height: 44px; }
+  .ink-output.code-block pre { padding: 64px 12px 16px; font-size: 12px; }
+}

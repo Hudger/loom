@@ -42,6 +42,8 @@ For interactive Blood Web examples, browse [16 controls](http://localhost:4418/#
 
 ### Data and input components
 
+[Chart studio](http://localhost:4418/#ink) is a Blood Web editor for plain Blood charts. Edit five daily readings, compare columns, area and steps, and choose a DitherUI pattern and color. **Copy Blood** exports the same values as a standalone `hudger.bar_chart` or `hudger.area_chart` call. Invalid or missing readings disable the export rather than substituting zeros.
+
 - [Charts](http://localhost:4418/#charts): use `ChartStyle` to select `.Dither`, `.Stripe`, `.Hatch`, `.Gradient` or `.Solid`, a series `color`, a signed `delta` and a `note`. `area_chart` takes `.Linear` or `.Step`. `chart_periods` accepts trusted panels, and shows all periods when JavaScript is unavailable.
 - [Business charts](http://localhost:4418/#insights): revenue vs. forecast, conversion funnel, contribution, targets, capacity, ranked bars, retention, margin, workload and receivables. Money inputs are cents; a negative actual in `ForecastPoint` denotes missing data, not zero.
 - [Job fields](http://localhost:4418/#fields): prices, units, phone extensions, dates, addresses, budget cards, weekdays, service chips and photo capture. `FieldHelp` carries validation messages. The browser submits native input values; always validate on the server too.

@@ -38,6 +38,7 @@ priv fn rail() -> str {
             ${link("icons", "Icons", "shapes")}
             ${link("illustrations", "Illustrations", "flower-2")}
             ${link("motion", "Motion", "orbit")}
+            ${link("ink", "Chart studio", "chart-column-big")}
             </details>
             <details open>
             <summary>Controls ${hudger.icon("chevron-down", 14)}</summary>
@@ -182,12 +183,13 @@ priv fn catalog() -> str {
     ${page("typography", "Typography", "Select a type, spacing or corner token to copy its CSS variable.", typography())}
     ${page("icons", "Icons", "2,850 animated Kineticons. Hover or focus to preview their motion.", icons())}
     ${page("motion", "Motion", "Select a scene to replay it and see the CSS for your own components.", motion())}
+    ${page("ink", "Chart studio", "Change the hours, choose a DitherUI pattern and copy the plain Blood call.", apps.ink_studio())}
     ${page("buttons", "Buttons", "Actions for forms, toolbars, and busy days in the field.", buttons())}
     ${page("forms", "Form controls", "Inputs and selections for collecting job details.", forms())}
     ${page("fields", "Job fields", "Collect prices, dimensions, addresses and service windows with native inputs.", field_examples())}
     ${page("navigation", "Navigation", "Help people switch views and find their way back.", navigation())}
     ${page("data", "Data display", "Turn records into readable customer histories.", data_page())}
-    ${page("charts", "Charts", "Dithered fills, striped comparisons and animated readings. Use the Blood tab for a ready-to-run example.", chart_page())}
+    ${page("charts", "Charts", "Dithered fills, striped comparisons and animated readings. Try your own numbers in <a href='#ink'>Chart studio</a>.", chart_page())}
     ${page("insights", "Business charts", "Compare sales, staffing, collections and margins with accessible business charts.", insight_examples())}
     ${page("feedback", "Feedback", "Show what happened and what comes next.", feedback())}
     ${page("overlays", "Overlays", "Keep context while showing details or asking for a decision.", overlays())}

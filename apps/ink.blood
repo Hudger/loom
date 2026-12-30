@@ -1,0 +1,137 @@
+namespace apps
+
+// Only primitive chart calls leave this editor. Input strings never enter
+// markup or source: both outputs are built from the same parsed readings.
+@derive(Eq, Show, Default, web.Wire)
+pub struct InkStudy {
+    pub chart: u32 = 0
+    pub ink: u32 = 0
+    pub color: u32 = 0
+    pub hours: Vec<str> = ["26", "34", "28", "37", "30"]
+}
+
+pub enum InkMsg {
+    Chart(u32)
+    Ink(u32)
+    Color(u32)
+    Hours(u64, str)
+    Reset
+}
+
+priv fn ink_event(mut s: InkStudy, move msg: InkMsg, mut _cmds: web.Cmds<InkMsg>) {
+    match msg {
+        .Chart(i) => if i < 3 { s.chart = i },
+        .Ink(i) => if i < 4 { s.ink = i },
+        .Color(i) => if i < 4 { s.color = i },
+        .Hours(i, value) => if i < s.hours.len() { s.hours[i] = move value },
+        .Reset => s = InkStudy {},
+    }
+}
+
+priv struct InkResult {
+    figure: str
+    source: str
+    hint: str
+}
+
+priv fn ink_days() -> Vec<str> { ["Mon", "Tue", "Wed", "Thu", "Fri"] }
+
+priv fn ink_result(s: InkStudy) -> Option<InkResult> {
+    let days = ink_days()
+    if s.hours.len() != days.len() || s.color >= 4 || s.ink >= 4 || s.chart >= 3 { return .None }
+    let values: Vec<hudger.Bar> = []
+    let rows = ""
+    for i in 0..days.len() {
+        let n = std.num.parse_u64(s.hours[i]) ?? 1000u64
+        if n > 999 { return .None }
+        let name = days[i].clone()
+        values.push(hudger.Bar { label: name.clone(), value: n.to_u32() })
+        rows.push("    hudger.Bar { label: \"$name\", value: $n },\n")
+    }
+    let style = hudger.ChartStyle {
+        ink: match s.ink { 0 => .Dither, 1 => .Stripe, 2 => .Hatch, _ => .Gradient },
+        color: match s.color { 0 => .Violet, 1 => .Green, 2 => .Blue, _ => .Amber },
+    }
+    let ink = ["Dither", "Stripe", "Hatch", "Gradient"][s.ink.to_u64()].clone()
+    let color = ["Violet", "Green", "Blue", "Amber"][s.color.to_u64()].clone()
+    let title = "Crew hours"
+    let chart = if s.chart == 0 { "bar_chart" } else { "area_chart" }
+    let step = if s.chart == 2 { ", .Step" } else { "" }
+    let figure = match s.chart {
+        0 => hudger.bar_chart(title, values, "h", style),
+        1 => hudger.area_chart(title, values, "h", style),
+        _ => hudger.area_chart(title, values, "h", style, .Step),
+    }
+    let hint = match s.chart {
+        0 => "Compare individual days against a common zero.",
+        1 => "Follow a trend between evenly spaced readings.",
+        _ => "Hold each reading until the next change.",
+    }
+    .Some(InkResult {
+        figure, hint,
+        source: "hudger.$chart(\"$title\", [\n$rows], \"h\", hudger.ChartStyle { ink: .$ink, color: .$color }$step)",
+    })
+}
+
+priv fn ink_choices(mut v: web.View<InkMsg>, group: str, names: Vec<str>, selected: u32, pick: u32 -> InkMsg) {
+    v.div(class: "ink-choice", role: "group", label: group) { v =>
+        v.el("strong") { v => v.text(group) }
+        for i in 0..names.len() {
+            let name = names[i].clone()
+            let key = "$group-$i"
+            v.el("button", key: key) { v =>
+                v.attr("type", "button")
+                v.attr("aria-pressed", if i == selected.to_u64() { "true" } else { "false" })
+                v.on_click(pick(i.to_u32()))
+                v.text(name)
+            }
+        }
+    }
+}
+
+priv fn ink_draw(s: InkStudy, mut v: web.View<InkMsg>) {
+    v.div(class: "ink-study") { v =>
+        v.div(class: "ink-options") { v =>
+            ink_choices(mut v, "Chart", ["Columns", "Area", "Steps"], s.chart, { i => .Chart(i) })
+            ink_choices(mut v, "Ink", ["Dither", "Stripe", "Hatch", "Fade"], s.ink, { i => .Ink(i) })
+            ink_choices(mut v, "Color", ["Violet", "Green", "Blue", "Amber"], s.color, { i => .Color(i) })
+            v.div(class: "ink-hours") { v =>
+                let days = ink_days()
+                for i in 0..days.len() {
+                    let day = days[i].clone()
+                    v.label { v =>
+                        v.text(day)
+                        v.field("day-$i", "$day hours", s.hours[i], class: "h-input", kind: .Number) { move t => .Hours(i, move t) }
+                    }
+                }
+            }
+            v.button("reset", "Reset example", .Reset, class: "h-btn h-ghost h-sm")
+        }
+        if ink_result(s) is .Some(result) {
+            v.div(class: "ink-preview") { v =>
+                v.html(web.Html.trusted(result.figure))
+                v.p(class: "h-muted") { v => v.text(result.hint) }
+            }
+            v.div(class: "ink-output code-block") { v =>
+                v.el("pre") { v => v.el("code") { v => v.text(result.source) } }
+                v.el("button", class: "h-btn h-outline h-sm") { v =>
+                    v.attr("type", "button")
+                    v.attr("data-action", "copy-code")
+                    v.text("Copy Blood")
+                }
+            }
+        } else {
+            v.p(role: "status", class: "ink-error") { v => v.text("Enter a whole number from 0 to 999 for each day to preview and copy your chart.") }
+        }
+    }
+}
+
+pub fn ink_part() -> web.Part<InkStudy, InkMsg, web.Empty> {
+    web.Part.from("hudger-ink", { move _p => InkStudy {} }, ink_draw, ink_event)
+}
+
+pub fn ink_studio() -> str {
+    web.render_html() { v =>
+        v.island(ink_part(), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}
