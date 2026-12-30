@@ -1,0 +1,63 @@
+namespace apps
+
+test "a call carries the scope, gate note and visit time into the work order" {
+    let s = Flex {}
+    change_flex(mut s, .Visit(true))
+    change_flex(mut s, .Access(false))
+    assert s == Flex {}
+    change_flex(mut s, .Scope(false))
+    change_flex(mut s, .Scope(true))
+    assert s.step == .Access && !s.planting
+    change_flex(mut s, .Access(false))
+    change_flex(mut s, .Visit(true))
+    assert s.step == .Saved
+    assert access_note(s).contains("front bell")
+    assert visit_date(s).contains("Fri")
+    change_flex(mut s, .Day(true))
+    change_flex(mut s, .Book)
+    change_flex(mut s, .Book)
+    change_flex(mut s, .Day(false))
+    assert s.booked && s.wednesday && !s.gate
+    assert project(s) == 2138
+    change_flex(mut s, .Reopen)
+    assert !s.booked && s.wednesday && s.step == .Saved
+}
+
+test "estimate credits the visit once and changing the scope reopens a booked day" {
+    let s = Flex {}
+    assert project(s) == 2796 && project(s) - VISIT == 2707
+    change_flex(mut s, .Edging)
+    assert project(s) == 2382
+    change_flex(mut s, .Book)
+    assert s.booked && s.step == .Saved
+    change_flex(mut s, .Planting)
+    assert !s.booked && project(s) == 1724 && project(s) - VISIT == 1635
+    change_flex(mut s, .Book)
+    change_flex(mut s, .Edging)
+    assert !s.booked && project(s) == 2138
+}
+
+test "a sample booking can be revised from the call or reset from any step" {
+    let s = Flex {}
+    change_flex(mut s, .Day(true))
+    change_flex(mut s, .Book)
+    change_flex(mut s, .Back)
+    assert !s.booked && s.step == .Visit
+    change_flex(mut s, .Back)
+    assert s.step == .Access
+    change_flex(mut s, .Back)
+    assert s.step == .Scope
+    change_flex(mut s, .Access(false))
+    assert s.gate
+    change_flex(mut s, .Reset)
+    assert s == Flex {}
+}
+
+test "the sales demo deep links and estimate are present in native HTML" {
+    let html = flex()
+    assert html.contains("data-bw-island=\"flex\"")
+    assert html.contains("id=\"estimate\"") && html.contains("id=\"crew\"")
+    assert html.contains("$$2,796")
+    assert html.contains("$$2,707")
+    assert html.contains("Reply as Maya")
+}
