@@ -170,7 +170,7 @@
   transform: rotate(-1.5deg);
 }
 .h-job.settle {
-  animation: h-rise 0.22s var(--ease);
+  animation: h-rise var(--move) var(--ease);
 }
 .h-job.narrow {
   padding: 6px;

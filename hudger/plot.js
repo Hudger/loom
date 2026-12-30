@@ -49,7 +49,7 @@ function linkRange(panel) {
 
 // Progressive enhancement. Leave the final value in the tree for screen
 // readers, printing and reduced-motion users. Only the visual copy counts up.
-function countUp(el) {
+function countUp(el, preference) {
   const text = el.textContent
   const parts = text.match(/^(\D*)(\d+(?:\.\d+)?)([^\d]*)$/)
   if (!parts || /\d,\d/.test(text)) return
@@ -58,9 +58,12 @@ function countUp(el) {
   const copy = document.createElement('span')
   copy.className = 'h-counting'
   copy.setAttribute('aria-hidden', 'true')
+  const duration = getComputedStyle(el).getPropertyValue('--reveal').trim()
+  const ms = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000)
+  if (!(ms > 0) || !Number.isFinite(ms) || preference.matches) return
   const start = performance.now()
   function tick(now) {
-    const t = Math.min(1, Math.max(0, (now - start) / 480))
+    const t = preference.matches ? 1 : Math.min(1, Math.max(0, (now - start) / ms))
     if (t === 1) {
       copy.remove()
       el.classList.remove('is-counting')
@@ -77,12 +80,13 @@ function countUp(el) {
 export function initPlots(root) {
   root.querySelectorAll('.h-ins-donutwrap').forEach(linkLegend)
   root.querySelectorAll('.h-periods').forEach(linkRange)
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const preference = matchMedia('(prefers-reduced-motion: reduce)')
+  if (preference.matches) return
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
       observer.unobserve(entry.target)
-      countUp(entry.target)
+      countUp(entry.target, preference)
     }
   })
   root.querySelectorAll('.h-plot-number').forEach((el) => observer.observe(el))

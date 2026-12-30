@@ -147,7 +147,7 @@
 .h-ins-dots {
   fill: var(--accent-text);
   opacity: 0.36;
-  animation: h-fill 420ms 0.15s backwards;
+  animation: h-fill var(--move) var(--snap) backwards;
 }
 .h-ins-axis {
   stroke: var(--edge);
@@ -158,7 +158,7 @@
   stroke: var(--accent-text);
   stroke-width: 1.9;
   stroke-dasharray: 1;
-  animation: h-line 0.64s var(--ease);
+  animation: h-line var(--reveal) var(--ease);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -184,7 +184,7 @@
   stroke: none;
   mask-origin: fill-box;
   mask-clip: fill-box;
-  animation: h-ins-wf-pop 0.48s var(--ease);
+  animation: h-ins-wf-pop var(--reveal) var(--ease);
   transform-box: fill-box;
   transform-origin: bottom;
 }
@@ -441,7 +441,7 @@
   transition:
     stroke-width 0.22s var(--ease),
     opacity 0.2s;
-  animation: h-dial 0.55s var(--ease);
+  animation: h-dial var(--reveal) var(--ease);
   transform-origin: center;
 }
 .h-ins-donutwrap.is-inspecting .h-ins-dseg:not(.is-current) {
@@ -578,7 +578,7 @@
   mask-image: var(--chart-ticks);
   border-radius: 2px;
   background: var(--tone, var(--accent));
-  animation: h-ins-grow 0.5s var(--ease);
+  animation: h-ins-grow var(--reveal) var(--ease);
   transform-origin: left;
 }
 .h-ins-tick {
@@ -619,7 +619,7 @@
   min-width: 0;
   background: var(--tone, var(--muted));
   border-right: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
-  animation: h-ins-grow 0.48s var(--ease);
+  animation: h-ins-grow var(--reveal) var(--ease);
   transform-origin: left;
 }
 .h-ins-seg:nth-child(3n + 1) {
@@ -702,7 +702,7 @@
   border-radius: inherit;
   background: var(--accent-text);
   mask-image: var(--chart-slash);
-  animation: h-ins-grow 0.5s var(--ease);
+  animation: h-ins-grow var(--reveal) var(--ease);
   transform-origin: left;
 }
 .h-ins-rank.is-top .h-ins-ranktrack > span {
@@ -732,7 +732,7 @@
   border-radius: inherit;
   background: var(--tone, var(--amber));
   mask-image: var(--chart-fine-ticks);
-  animation: h-ins-grow 0.5s var(--ease);
+  animation: h-ins-grow var(--reveal) var(--ease);
   transform-origin: left;
 }
 /* Narrow cards: keep numbers readable at 310px wide. */

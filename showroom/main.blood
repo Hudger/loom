@@ -175,9 +175,9 @@ priv fn catalog() -> str {
     ${page("snow", "Route operations", "Follow the morning shift in Alder Falls. Every example shares the same fictional routes, crews and clock.", snow_examples())}
     ${page("start", "Getting started", "Build your first Hudger interface with Blood.", start())}
     ${page("colors", "Colors & brand", "Select a brand color to copy its hex value.", colors())}
-    ${page("typography", "Typography", "Three families for headlines, everyday work, and code.", typography())}
+    ${page("typography", "Typography", "Select a type, spacing or corner token to copy its CSS variable.", typography())}
     ${page("icons", "Icons", "2,850 animated Kineticons. Hover or focus to preview their motion.", icons())}
-    ${page("motion", "Motion", "Select an effect to replay it and copy its CSS.", motion())}
+    ${page("motion", "Motion", "Select a scene to replay it and see the CSS for your own components.", motion())}
     ${page("buttons", "Buttons", "Actions for forms, toolbars, and busy days in the field.", buttons())}
     ${page("forms", "Form controls", "Inputs and selections for collecting job details.", forms())}
     ${page("fields", "Job fields", "Collect prices, dimensions, addresses and service windows with native inputs.", field_examples())}

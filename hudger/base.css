@@ -51,6 +51,13 @@
   --display: Recoleta, Georgia, serif;
   --font: Manrope, system-ui, sans-serif;
   --mono: 'JetBrains Mono', monospace;
+  --type-display: 400 38px/1.16 var(--display);
+  --type-heading: 400 24px/1.24 var(--display);
+  --type-title: 640 18px/1.35 var(--font);
+  --type-body: 500 14px/1.5 var(--font);
+  --type-label: 620 13px/1.4 var(--font);
+  --type-caption: 550 12px/1.5 var(--font);
+  --type-code: 500 13px/1.5 var(--mono);
   --ease: cubic-bezier(0.2, 0.8, 0.25, 1);
   --ease-exit: cubic-bezier(0.4, 0, 0.8, 0.35);
   --snap: 100ms;
@@ -60,6 +67,7 @@
   --sm: 4px;
   --md: 7px;
   --lg: 12px;
+  --pill: 999px;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -112,7 +120,7 @@ pre {
 body {
   background: var(--bg);
   color: var(--ink);
-  font: 500 14px/1.5 var(--font);
+  font: var(--type-body);
   -webkit-font-smoothing: antialiased;
 }
 h1,
@@ -121,16 +129,16 @@ h3,
 h4,
 h5,
 h6 {
-  font: 640 18px/1.35 var(--font);
+  font: var(--type-title);
   letter-spacing: -0.015em;
 }
 h1,
 h2 {
-  font: 400 24px/1.24 var(--display);
+  font: var(--type-heading);
   letter-spacing: -0.023em;
 }
 h1 {
-  font-size: 38px;
+  font: var(--type-display);
 }
 h4 {
   font-size: 17px;
@@ -232,7 +240,7 @@ pre {
   transition:
     background var(--fast),
     border-color var(--fast),
-    transform var(--fast) var(--ease),
+    transform var(--snap) var(--ease),
     box-shadow var(--fast);
 }
 .h-btn:active:not(:disabled) {
@@ -440,7 +448,7 @@ body:has(dialog[open]) {
   width: max-content;
   box-shadow: var(--shadow);
   font-weight: 650;
-  animation: h-rise 0.2s var(--ease);
+  animation: h-rise var(--move) var(--ease);
 }
 .h-notice button {
   margin-left: 14px;
@@ -459,6 +467,19 @@ body:has(dialog[open]) {
     opacity: 0;
   }
 }
+@keyframes h-press {
+  50% {
+    transform: translateY(1px) scale(.98);
+  }
+}
+@keyframes h-ink-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
 @media (pointer: coarse) {
   .h-btn,
   .h-input {
@@ -474,11 +495,13 @@ body:has(dialog[open]) {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     scroll-behavior: auto !important;
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     animation-delay: 0s !important;
+    transition-delay: 0s !important;
   }
 }
