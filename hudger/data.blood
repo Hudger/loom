@@ -1,0 +1,80 @@
+namespace hudger
+
+pub struct Metric {
+    pub label: str
+    pub value: str
+    pub delta: str
+    pub color: Tone
+    pub trend: Vec<u32>
+}
+
+/// Fixed baseline and a shared coordinate space, scaled per supplied series.
+pub fn sparkline(values: Vec<u32>, color: Tone) -> str {
+    if values.len() < 2 { return "" }
+    let high: u64 = 1
+    for v in values { high = std.num.max(high, v.to_u64()) }
+    let points = ""
+    for i in 0..values.len() {
+        points.push("${i * 160 / (values.len() - 1)},${48 - values[i].to_u64() * 44 / high} ")
+    }
+    """
+    <svg class="h-spark h-${tone(color)}" viewBox="0 0 160 50" aria-hidden="true">
+        <polygon points="0,50 $points 160,50" fill="currentColor" opacity=".08"/>
+        <polyline points="$points" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    """
+}
+
+pub fn metric(m: Metric) -> str {
+    """
+    <div class="h-panel h-metric">
+        <span class="h-muted">${text(m.label)}</span>
+        <div class="h-row"><strong>${text(m.value)}</strong>${badge(m.delta, m.color, false)}</div>
+        ${sparkline(m.trend, m.color)}
+    </div>
+    """
+}
+
+pub struct Bar {
+    pub label: str
+    pub value: u32
+}
+
+pub fn bar_chart(title: str, values: Vec<Bar>, unit: str) -> str {
+    let high: u32 = 1
+    for v in values { high = std.num.max(high, v.value) }
+    let bars = ""
+    for v in values {
+        let percent = v.value.to_u64() * 100 / high.to_u64()
+        bars.push("""
+        <div class="h-bar"><span style="--height:$percent%"><b>${v.value}${text(unit)}</b></span>${text(v.label)}</div>
+        """)
+    }
+    "<figure><figcaption>${text(title)}</figcaption><div class='h-bars'>$bars</div></figure>"
+}
+
+pub fn progress_ring(percent: u32, label: str) -> str {
+    let n = std.num.min(percent, 100)
+    """
+    <div class="h-ring" style="--value:$n%"><div><strong>$n%</strong>${text(label)}</div></div>
+    """
+}
+
+pub fn timeline_item(title: str, note: str, glyph: str, color: Tone = .Violet) -> str {
+    """
+    <li class="h-event h-row h-${tone(color)}">
+        <span class="h-avatar">${icon(glyph)}</span>
+        <div><strong>${text(title)}</strong><p class="h-muted">${text(note)}</p></div>
+    </li>
+    """
+}
+
+pub fn contact(name: str, description: str, initials: str, photo: str = "") -> str {
+    """
+    <div class="h-row">${avatar(initials, photo)}<div><strong>${text(name)}</strong><p class="h-muted">${text(description)}</p></div></div>
+    """
+}
+
+pub fn invoice_row(description: str, amount: str, state: str, color: Tone) -> str {
+    "<tr><td>${text(description)}</td><td>${badge(state, color)}</td><td>${text(amount)}</td></tr>"
+}

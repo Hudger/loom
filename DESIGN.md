@@ -1,0 +1,120 @@
+---
+version: alpha
+name: Hudger
+description: A field service toolkit for offices, crews, and the customers who book them.
+colors:
+  primary: "#7342F4"
+  on-primary: "#FFFFFF"
+  neutral: "#FAFAFD"
+  surface: "#FFFFFF"
+  on-surface: "#201A32"
+  muted: "#696478"
+  error: "#B82842"
+typography:
+  display:
+    fontFamily: Gabarito
+    fontWeight: 750
+    fontSize: 56px
+    lineHeight: 1.05
+    letterSpacing: -0.035em
+  headline:
+    fontFamily: Gabarito
+    fontWeight: 650
+    fontSize: 24px
+    lineHeight: 1.2
+  body:
+    fontFamily: Manrope
+    fontWeight: 500
+    fontSize: 14px
+    lineHeight: 1.5
+  label:
+    fontFamily: Manrope
+    fontWeight: 700
+    fontSize: 14px
+    lineHeight: 1.2
+rounded:
+  sm: 6px
+  md: 10px
+  lg: 16px
+  full: 9999px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 48px
+components:
+  page:
+    backgroundColor: "{colors.neutral}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body}"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.lg}"
+    padding: 24px
+  caption:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
+    typography: "{typography.body}"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    height: 38px
+  input-error:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.error}"
+---
+## Overview
+
+Use the showroom to answer two questions: how does this work on a busy day, and which Blood component does it take? Start with a working crew schedule, not a screenshot.
+
+## Colors
+
+Use the Loop artwork on Mist, never reset it in a font. Reserve solid Violet for primary actions. Color identifies work on the board; always show the service and time too.
+
+| Token | Dark |
+|---|---|
+| bg | #15121F |
+| surface | #211D2D |
+| ink | #F7F4FF |
+| muted | #B9B3C9 |
+| accent | #7342F4 |
+
+## Typography
+
+Gabarito gives the big type the same broad curves as the mark. Manrope for controls and records. Use tabular figures on the board, JetBrains Mono for code.
+
+## Layout
+
+Align navigation icons on a common axis. Keep the copy clear of the van. At narrow widths stack the artwork, swap lanes for a day list, and allow the example tabs to scroll.
+
+## Elevation & Depth
+
+A hairline separates the work from its surroundings. Reserve stronger shadow for floating surfaces.
+
+## Shapes
+
+The angled oval in each appointment echoes the counter in the Loop symbol. Use larger radii on containers than on controls.
+
+## Components
+
+Prefer native controls. Keep the pure Blood API in hudger, browser exports in bridge and sample content in showroom. Compose new screens from functions, not copies of their output.
+
+## Do's and Don'ts
+
+Use local assets. Name icon-only actions. Don't rely on dragging or color alone. Never imply a demo sent a message or charged a card.
+
+## Behaviors
+
+Use quiet motion on intent. Short moves settle within 240ms; Kineticons play on focus or hover. Respect reduced motion. Keep undo near the last change.
+
+## Surfaces
+
+Light and dark, touch and pointer. Printed estimates omit the shell. Use a flat ground and a single illustrated brand moment.
+
+## Decisions
+
+Native HTML keeps links, labels, browser search and keyboard interaction intact. Share pricing and placement between native Blood tests and the browser via Wasm.

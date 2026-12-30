@@ -1,0 +1,152 @@
+namespace hudger
+// Money and record-table building blocks for the Customers and Estimates
+// demos. Pure HTML strings; pair with hudger/records.css for layout and
+// showroom/records.js for filtering, sorting and totals. Demo data itself
+// lives in the showroom package.
+
+priv fn pad2(n: u64) -> str {
+    if n < 10u64 { "0$n" } else { "$n" }
+}
+
+priv fn pad3(n: u64) -> str {
+    if n < 10u64 { "00$n" } else if n < 100u64 { "0$n" } else { "$n" }
+}
+
+priv fn grouped(n: u64) -> str {
+    if n < 1000u64 {
+        "$n"
+    } else {
+        loop (x: u64 = n, acc: str = "") {
+            let chunk = x % 1000u64
+            let rest = x / 1000u64
+            let head = if rest == 0u64 { "$chunk" } else { pad3(chunk) }
+            let next = if acc.is_empty() { head } else { std.text.concat("$head,", acc) }
+            if rest == 0u64 {
+                break next
+            }
+            continue(rest, next)
+        }
+    }
+}
+
+/// Integer cents as dollars with thousands separators, e.g. $1,240.00.
+/// A negative balance gains a leading minus.
+pub fn money(cents: i64) -> str {
+    let neg = cents < 0i64
+    let mag = cents.unsigned_abs()
+    let whole = mag / 100u64
+    let rest = mag % 100u64
+    let sign = if neg { "-" } else { "" }
+    "<span class='h-money'>${sign}$$${grouped(whole)}.${pad2(rest)}</span>"
+}
+
+/// Plain dollars for pre-filling number inputs, e.g. 65.00 (no separators).
+pub fn dollars(cents: i64) -> str {
+    let neg = cents < 0i64
+    let mag = cents.unsigned_abs()
+    let whole = mag / 100u64
+    let rest = mag % 100u64
+    let sign = if neg { "-" } else { "" }
+    "${sign}${whole}.${pad2(rest)}"
+}
+
+/// Dot color for a record status. Unknown statuses stay neutral.
+pub fn status_tone(status: str) -> Tone {
+    match status {
+        "Active" | "Approved" => .Green
+        "Scheduled" | "Sent" => .Blue
+        "Lead" | "New lead" => .Violet
+        "Estimate pending" | "On hold" => .Amber
+        "Past due" => .Red
+        _ => .Neutral
+    }
+}
+
+/// Small status pill for tables, cards and detail headers.
+pub fn status_badge(status: str) -> str {
+    badge(status, status_tone(status))
+}
+
+/// One customer record. Callers pass every field by name; the JS layer
+/// reads the rendered data-* attributes to filter, sort and show details.
+pub struct Customer {
+    pub id: str = ""
+    pub name: str = ""
+    pub place: str = ""
+    pub contact: str = ""
+    pub phone: str = ""
+    pub phone_href: str = ""
+    pub email: str = ""
+    pub address: str = ""
+    pub status: str = "New lead"
+    pub balance_cents: i64 = 0
+    pub initials: str = ""
+    pub photo: str = ""
+}
+
+/// One customer table row with the record embedded as data-* attributes.
+pub fn customer_row(c: Customer) -> str {
+    """
+    <tr data-customer='${attr(c.id)}' data-name='${attr(c.name)}' data-place='${attr(c.place)}' data-contact='${attr(c.contact)}' data-phone='${attr(c.phone)}' data-phone-href='${attr(c.phone_href)}' data-email='${attr(c.email)}' data-address='${attr(c.address)}' data-status='${attr(c.status)}' data-balance='${c.balance_cents}' data-initials='${attr(c.initials)}' data-photo='${attr(c.photo)}'>
+      <td><span class='rec-who'>${avatar(c.initials, c.photo)}<span class='rec-who-text'><strong>${text(c.name)}</strong><small>${text(c.place)}</small></span></span></td>
+      <td class='rec-hide-sm'>${text(c.contact)}</td>
+      <td>${status_badge(c.status)}</td>
+      <td class='rec-num'>${money(c.balance_cents)}</td>
+      <td class='rec-act'>${icon_button("Show details", "chevron-right", "record-details")}</td>
+    </tr>
+    """
+}
+
+/// Detail panel for the selected customer: facts plus working actions.
+pub fn customer_detail(c: Customer) -> str {
+    """
+    <div class='rec-detail' data-detail='${attr(c.id)}'>
+      <div class='rec-detail-head'>
+        ${avatar(c.initials, c.photo)}
+        <div class='rec-who-text'><strong>${text(c.name)}</strong><small>${text(c.place)}</small></div>
+        ${status_badge(c.status)}
+      </div>
+      <dl class='rec-facts'>
+        <div><dt>Phone</dt><dd><a href='tel:${attr(c.phone_href)}'>${text(c.phone)}</a></dd></div>
+        <div><dt>Email</dt><dd><a href='mailto:${attr(c.email)}'>${text(c.email)}</a></dd></div>
+        <div><dt>Service address</dt><dd>${text(c.address)}</dd></div>
+        <div><dt>Open balance</dt><dd>${money(c.balance_cents)}</dd></div>
+      </dl>
+      <div class='rec-actions'>
+        ${button("New estimate", "record-new-estimate", Button { glyph: "plus" })}
+        ${button("Copy email", "record-copy-email", Button { glyph: "copy", kind: .Ghost, small: true })}
+      </div>
+    </div>
+    """
+}
+
+/// One editable estimate line. The amount is the first render; the JS layer
+/// recomputes it (and the totals) from the inputs on every keystroke.
+pub fn estimate_line(line: str, desc: str, qty: i64, unit_cents: i64) -> str {
+    let amount = qty * unit_cents
+    """
+    <tr data-line='${attr(line)}'>
+      <td><input class='h-input rec-desc' type='text' value='${attr(desc)}' aria-label='Line item description' maxlength='120'></td>
+      <td><input class='h-input rec-qty' type='number' min='0' max='9999' step='1' value='$qty' aria-label='Quantity for ${attr(desc)}' inputmode='numeric'></td>
+      <td><input class='h-input rec-price' type='number' min='0' max='1000000' step='0.01' value='${dollars(unit_cents)}' aria-label='Unit price in dollars for ${attr(desc)}' inputmode='decimal'></td>
+      <td class='rec-num' data-amount>${money(amount)}</td>
+      <td class='rec-act'>${icon_button("Remove line", "trash-2", "record-remove-line")}</td>
+    </tr>
+    """
+}
+
+/// One row of the totals card. The JS layer swaps the value cell by name.
+pub fn total_row(label: str, cell: str, cents: i64, strong: bool = false) -> str {
+    let cls = if strong { " rec-total-row-strong" } else { "" }
+    "<div class='rec-total-row$cls'><span>${text(label)}</span><span data-total='${attr(cell)}'>${money(cents)}</span></div>"
+}
+
+/// Sample-data marker shown at the top of each records demo.
+pub fn sample_note(message: str = "Sample data only — nothing is sent anywhere.") -> str {
+    "<p class='rec-sample'>${icon("flask", 14)}<span>${text(message)}</span></p>"
+}
+
+/// Placeholder for filtered-to-empty tables.
+pub fn records_empty(title: str, hint: str, glyph: str = "search") -> str {
+    "<div class='rec-empty'>${icon(glyph, 20)}<strong>${text(title)}</strong><span>${text(hint)}</span></div>"
+}

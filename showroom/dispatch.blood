@@ -1,0 +1,60 @@
+namespace showroom
+
+priv fn team() -> Vec<hudger.Crew> {
+    [
+        hudger.Crew { name: "Jack Miller", photo: "p1.webp", truck: "Truck 01" },
+        hudger.Crew { name: "Sofia Reyes", photo: "p2.webp", truck: "Truck 02" },
+        hudger.Crew { name: "Marcus Hill", photo: "p3.webp", truck: "Truck 03" },
+        hudger.Crew { name: "Ava Brooks", photo: "p4.webp", truck: "Truck 04" },
+    ]
+}
+
+priv fn visits() -> Vec<hudger.Visit> {
+    [
+        hudger.Visit { crew: 0, start: 0, length: 4, service: "Lawn care", customer: "Porter residence", address: "18 Maple St", color: .Green },
+        hudger.Visit { crew: 0, start: 5, length: 5, service: "Hedge trimming", customer: "Oak Park HOA", address: "235 W Oak St", color: .Violet },
+        hudger.Visit { crew: 0, start: 13, length: 5, service: "Spring cleanup", customer: "Jameson residence", address: "54 Pine Rd", color: .Amber },
+        hudger.Visit { crew: 1, start: 2, length: 6, service: "Garden design", customer: "Willow Creek", address: "64 Willow Ln", color: .Blue },
+        hudger.Visit { crew: 1, start: 10, length: 4, service: "Planting", customer: "Parker residence", address: "33 W Olive St", color: .Rose },
+        hudger.Visit { crew: 1, start: 15, length: 5, service: "Lawn care", customer: "Northside Offices", address: "140 Elm St", color: .Green },
+        hudger.Visit { crew: 2, start: 0, length: 6, service: "Irrigation repair", customer: "Davis residence", address: "48 Park Ave", color: .Amber },
+        hudger.Visit { crew: 2, start: 8, length: 7, service: "Patio installation", customer: "Mason residence", address: "12 Juniper Ct", color: .Violet },
+        hudger.Visit { crew: 3, start: 3, length: 4, service: "Site visit", customer: "Cottonwood HOA", address: "28 Hickory St", color: .Rose },
+        hudger.Visit { crew: 3, start: 9, length: 5, service: "Tree pruning", customer: "Lee residence", address: "141 Ash Dr", color: .Green },
+        hudger.Visit { crew: 3, start: 16, length: 4, service: "Site visit", customer: "Woodland Park", address: "112 Vine St", color: .Blue },
+    ]
+}
+
+pub fn dispatch() -> str {
+    """
+    <section id="schedule" class="h-panel" aria-label="Dispatch board">
+        <div class="dispatch-head h-row">
+            <h2>Schedule</h2>
+            <div class="dispatch-day h-row">
+                ${hudger.icon_button("Previous day", "chevron-left", "earlier")}
+                <strong></strong>
+                ${hudger.icon_button("Next day", "chevron-right", "later")}
+                ${hudger.button("Today", "today", hudger.Button { kind: .Outline, small: true })}
+            </div>
+            ${hudger.button("New job", "job", hudger.Button { glyph: "plus" })}
+        </div>
+        ${hudger.board(team(), visits())}
+        <footer class="h-row"><span data-usage></span><span>Sample schedule · Select a job to edit</span></footer>
+        <dialog class="h-dialog" aria-labelledby="job-title">
+          <form class="h-stack">
+            <div class="h-row"><h2 id="job-title">New job</h2>${hudger.icon_button("Close", "x", "cancel")}</div>
+            <label class="h-field">Service<input required maxlength="60" name="service" class="h-input" placeholder="Tree pruning"></label>
+            <label class="h-field">Customer<input required maxlength="60" name="customer" class="h-input" placeholder="Customer or property"></label>
+            <label class="h-field">Address<input required maxlength="80" name="address" class="h-input" placeholder="Street address"></label>
+            <label class="h-field">Crew member<select class="h-input" name="crew"></select></label>
+            <div class="h-row">
+              <label class="h-field">Start<select class="h-input" name="start"></select></label>
+              <label class="h-field">Duration<select class="h-input" name="length"></select></label>
+            </div>
+            <p role="alert" hidden></p>
+            <div class="h-row">${hudger.button("Remove", "remove", hudger.Button { kind: .Ghost })}${hudger.button("Save job", "save", hudger.Button { submit: true })}</div>
+          </form>
+        </dialog>
+    </section>
+    """
+}

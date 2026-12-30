@@ -1,0 +1,118 @@
+.h-metric {
+  padding: 18px 20px 0;
+  overflow: hidden;
+}
+.h-metric strong,
+.h-ring strong {
+  font: 650 28px var(--display);
+  letter-spacing: -0.025em;
+}
+.h-metric .h-row {
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.h-spark {
+  color: var(--tone);
+  width: 100%;
+  margin: 12px 0 -5px;
+  overflow: visible;
+}
+.h-spark polyline {
+  stroke-dasharray: 360;
+  stroke-dashoffset: 0;
+  animation: h-line 0.75s var(--ease);
+}
+@keyframes h-line {
+  from {
+    stroke-dashoffset: 360;
+  }
+}
+.h-bars {
+  display: flex;
+  gap: clamp(8px, 2vw, 30px);
+  height: 170px;
+  align-items: end;
+  margin-top: 40px;
+  justify-content: space-around;
+}
+.h-bar {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  align-items: end;
+  gap: 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  flex: 1;
+}
+.h-bar span {
+  position: relative;
+  height: var(--height);
+  background: var(--lilac);
+  border-radius: 6px 6px 0 0;
+  transition: background var(--fast);
+  animation: h-bar 0.45s var(--ease);
+}
+.h-bar:hover span {
+  background: var(--accent);
+}
+.h-bar b {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 5px);
+  color: var(--ink);
+}
+@keyframes h-bar {
+  from {
+    height: 0;
+  }
+}
+.h-ring {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--value), var(--soft) 0);
+  width: 154px;
+  aspect-ratio: 1;
+  padding: 13px;
+}
+.h-ring div {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--surface);
+  display: grid;
+  text-align: center;
+  align-content: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.h-ring strong {
+  display: block;
+  color: var(--ink);
+}
+.h-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.h-event {
+  position: relative;
+  padding-bottom: 22px;
+}
+.h-event:last-child {
+  padding: 0;
+}
+.h-event:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: calc(50% + 10px);
+  height: calc(50% - 19px);
+  border-left: 1px solid var(--edge);
+}
+.h-event p {
+  font-size: 13px;
+}

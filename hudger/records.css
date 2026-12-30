@@ -1,0 +1,424 @@
+/* Customers + Estimates demos. Scoped under .rec; layout only — color,
+type and controls come from the owner tokens and .h-* classes. */
+
+.rec {
+  container-type: inline-size;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rec :where(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.rec-sample {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.rec-sample .h-icon {
+  flex: none;
+}
+
+/* Toolbar: search grows, controls wrap on narrow panels. */
+.rec-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.rec-search {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+  display: block;
+}
+
+.rec-search .h-input {
+  padding-left: 34px;
+}
+
+.rec-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  display: inline-flex;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.rec-tool {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.rec-tool .h-input {
+  width: auto;
+}
+
+.rec-toolbar .h-btn {
+  flex: none;
+}
+
+.rec-count {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* Master / detail grid. */
+.rec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: start;
+}
+
+.rec-tablewrap {
+  position: relative;
+  overflow-x: auto;
+}
+
+.rec-table {
+  min-width: 560px;
+  width: 100%;
+}
+
+.rec-table th:last-child,
+.rec-table td:last-child {
+  width: 48px;
+}
+
+.rec-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rec-who-text {
+  display: grid;
+  min-width: 0;
+}
+
+.rec-who-text strong {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.rec-who-text small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.rec-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-act {
+  text-align: right;
+}
+
+.rec-table tr[data-customer] {
+  cursor: default;
+}
+
+.rec-table tr[data-customer].is-selected {
+  background: var(--tint);
+}
+
+.rec-side {
+  padding: 16px;
+}
+
+.rec-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.rec-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rec-detail-head .h-badge {
+  margin-left: auto;
+}
+
+.rec-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.rec-facts > div {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 13px;
+}
+
+.rec-facts dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.rec-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rec-facts a {
+  color: var(--accent-text);
+}
+
+.rec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rec-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.rec-empty strong {
+  color: var(--ink);
+}
+
+/* Add-customer dialog. */
+.rec-dialog {
+  width: min(440px, calc(100vw - 48px));
+}
+
+.rec-dialog form {
+  display: grid;
+  gap: 12px;
+}
+
+.rec-dialog h3 {
+  font-size: 16px;
+}
+
+.rec-dialog .h-muted {
+  font-size: 13px;
+}
+
+.rec-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rec-dialog-foot {
+  justify-content: end;
+}
+
+/* Estimate composer. */
+.rec-est-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  gap: 14px;
+  align-items: start;
+}
+
+.rec-est-main,
+.rec-totals {
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.rec-est-head {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rec-est-head .rec-who-text {
+  flex: 1 1 auto;
+}
+
+.rec-est-head strong {
+  font-size: 15px;
+}
+
+.rec-lines {
+  position: relative;
+  overflow-x: auto;
+}
+
+.rec-lines table {
+  min-width: 520px;
+  width: 100%;
+}
+
+.rec-lines .rec-desc {
+  min-width: 140px;
+}
+
+.rec-lines .rec-qty {
+  width: 76px;
+}
+
+.rec-lines .rec-price {
+  width: 104px;
+}
+
+.rec-addline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 104px auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.rec-totals h3 {
+  font-size: 14px;
+}
+
+.rec-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rec-total-row:last-of-type {
+  border-bottom: 0;
+}
+
+.rec-total-row-strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.rec-fineprint {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.rec-saved {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Narrow embedded panels: stack, keep the table swipeable. */
+@container (max-width: 760px) {
+  .rec-grid,
+  .rec-est-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rec-side {
+    position: static;
+  }
+  .rec-hide-sm {
+    display: none;
+  }
+  .rec-addline {
+    grid-template-columns: minmax(0, 1fr) 76px;
+  }
+  .rec-addline .rec-add-price,
+  .rec-addline .rec-add-btn {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec *,
+  .rec *::before,
+  .rec *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.rec-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rec-est-status {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rec-addline .h-input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media print {
+  .rec-toolbar,
+  .rec-actions,
+  .rec-addline,
+  .rec-sample,
+  .rec-saved,
+  .rec-fineprint,
+  .rec-est-status,
+  .rec-totals .h-field,
+  .rec-lines :is(th, td):last-child {
+    display: none !important;
+  }
+  .rec-grid,
+  .rec-est-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rec-totals {
+    break-inside: avoid;
+  }
+  .rec-est-main,
+  .rec-totals {
+    padding: 8px;
+    gap: 6px;
+  }
+  .rec-table td,
+  .rec-table th {
+    padding: 6px;
+  }
+  .rec-est-grid .h-input {
+    border: none;
+    appearance: none;
+    padding: 0;
+    height: 26px;
+  }
+  .rec-est-grid textarea.h-input {
+    height: 56px;
+  }
+  .rec-total-row {
+    padding: 4px 0;
+  }
+}

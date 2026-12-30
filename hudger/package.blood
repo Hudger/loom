@@ -1,0 +1,5 @@
+Package {
+    name: "hudger"
+    caps: []
+    deps: [Dep { name: "html", source: .Blood }]
+}
