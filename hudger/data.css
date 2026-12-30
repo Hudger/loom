@@ -37,8 +37,8 @@
   overflow: visible;
 }
 .h-spark polygon {
-  opacity: .45;
-  animation: h-fill var(--move) var(--snap) backwards;
+  opacity: .68;
+  animation: h-fill var(--move) var(--ease);
 }
 .h-spark polyline {
   stroke-dasharray: 1;
@@ -71,8 +71,9 @@
   inset: 0;
   border-radius: inherit;
   background: conic-gradient(var(--accent-text) var(--value), var(--line) 0);
-  mask-image: repeating-conic-gradient(black 0deg 2.6deg, transparent 2.6deg 4deg);
-  animation: h-dial var(--reveal) var(--ease);
+  mask-image: var(--chart-dense);
+  mask-size: 4px 4px;
+  animation: h-fill var(--reveal) var(--ease);
 }
 .h-ring div {
   position: relative;

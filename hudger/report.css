@@ -237,7 +237,7 @@
   position: relative;
   height: 1px;
   margin-left: var(--scale-space);
-  background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 7px);
+  background: var(--chart-rule);
 }
 .h-comparison-axis span:last-child {
   background: var(--edge);
@@ -264,7 +264,7 @@
 }
 .h-comparison-ink polygon {
   fill: currentColor;
-  opacity: 0.28;
+  opacity: 0.52;
 }
 .h-comparison-ink polyline {
   fill: none;
@@ -277,8 +277,12 @@
 }
 .h-trace-prior {
   stroke: var(--muted);
-  stroke-width: 1.5;
+  stroke-width: 1.7;
   stroke-dasharray: 3 5;
+}
+.h-trace-prior.h-trace-halo {
+  stroke: var(--surface);
+  stroke-width: 3.5;
 }
 .h-comparison-labels {
   display: flex;

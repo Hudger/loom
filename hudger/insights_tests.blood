@@ -72,6 +72,19 @@ test "donut segments follow cumulative shares and zero slices stay in the legend
     assert out.contains(">0%<")
 }
 
+test "donut textures match their keys even after a zero slice" {
+    let out = contribution_donut("Mix", [
+        ContributionSlice { label: "Zero", cents: 0 },
+        ContributionSlice { label: "First", cents: 30 },
+        ContributionSlice { label: "Second", cents: 50 },
+    ])
+    assert out.split("h-ink-dense").len() == 2
+    assert out.split("h-ink-stripe").len() == 3
+    assert out.split("h-ink-check").len() == 3
+    assert out.contains("h-ink-stripe' data-slice='1'")
+    assert out.contains("h-ink-check' data-slice='2'")
+}
+
 test "bullets scale to the larger of actual and target and tick the target" {
     let out = bullet_meters("July goals", [
         BulletTarget { label: "Jobs booked", actual: 112, target: 100, tone: .Green },
@@ -109,8 +122,8 @@ test "stacked capacity fills toward capacity and flags the overbooked crew" {
             StackSeg { label: "Travel", value: 6, tone: .Blue },
         ] },
         StackRow { label: "Crew B", capacity: 32, segments: [
-            StackSeg { label: "Mowing", value: 30, tone: .Violet },
             StackSeg { label: "Cleanup", value: 8, tone: .Green },
+            StackSeg { label: "Mowing", value: 30, tone: .Violet },
         ] },
     ], "hrs")
     assert out.contains("width:50%")
@@ -120,6 +133,8 @@ test "stacked capacity fills toward capacity and flags the overbooked crew" {
     assert out.contains("Mowing 20 hrs · Cleanup 12 hrs · Travel 6 hrs")
     assert out.contains("Mowing <strong>50 hrs</strong>")
     assert out.contains("Cleanup <strong>20 hrs</strong>")
+    assert out.split("h-green h-ink-stripe").len() == 4
+    assert out.split("h-violet h-ink-dense").len() == 4
 }
 
 test "ranked bars sort largest first, keep tie order, and share the total" {

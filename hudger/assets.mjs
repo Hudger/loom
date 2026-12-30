@@ -42,30 +42,26 @@ export function inlineIcons(html) {
   return { html: resolveIcons(html, used), css: stylesheet([...used]) }
 }
 
-// One ordered 8×8 threshold field, repeated along the x axis. The same
-// transparent mask can be painted by any theme or series, with no JS runtime.
-export function ditherTile() {
-  let ranks = [[0]]
-  for (let n = 1; n < 8; n *= 2) {
-    const quad = [
-      [0, 2],
-      [3, 1],
-    ]
-    const previous = ranks
-    ranks = Array.from({ length: n * 2 }, (_, y) =>
-      Array.from(
-        { length: n * 2 },
-        (_, x) => 4 * previous[y % n][x % n] + quad[Math.floor(y / n)][Math.floor(x / n)],
-      ),
-    )
-  }
-  let pixels = ''
-  for (let y = 0; y < 64; y++) {
-    for (let x = 0; x < 8; x++) {
-      if (ranks[y % 8][x] < 64 - y) pixels += `M${x},${y}h1v1h-1z`
-    }
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 64" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="${pixels}"/></svg>`
+// Each rank switches on at a different depth. Only that depth is relative:
+// without a viewBox, the pattern cells stay square even on unequal columns.
+const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+const cluster = [12, 5, 6, 13, 4, 0, 1, 7, 11, 3, 2, 8, 15, 10, 9, 14]
+
+export function ditherTile(ranks = bayer, cell = 2) {
+  const pitch = 4 * cell
+  const layers = ranks.map((rank, i) => {
+    const x = (i % 4) * cell
+    const y = Math.floor(i / 4) * cell
+    return `<pattern id="p${rank}" patternUnits="userSpaceOnUse" width="${pitch}" height="${pitch}"><rect x="${x}" y="${y}" width="${cell}" height="${cell}"/></pattern><rect y="${rank * 6}%" width="100%" height="100%" fill="url(#p${rank})"/>`
+  })
+  return `<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">${layers.join('')}</svg>`
+}
+
+// The showroom, installed kit and script-free Canvas exports share one plate.
+export function chartMasks() {
+  // Encode the nested paint references too: an export contains data URLs only.
+  const url = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg).replaceAll('(', '%28').replaceAll(')', '%29')}")`
+  return `:root{--hudger-dither:${url(ditherTile())};--hudger-cluster:${url(ditherTile(cluster))};--hudger-coarse:${url(ditherTile(bayer, 3))}}`
 }
 
 if (import.meta.main) {
@@ -100,8 +96,7 @@ if (import.meta.main) {
   }
   const files = Array.from(new Bun.Glob('*.css').scanSync(import.meta.dir)).sort()
   const kit = await Promise.all(files.map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
-  const masks = `:root{--hudger-dither:url("data:image/svg+xml,${encodeURIComponent(ditherTile())}")}`
-  await write('kit.css', [...display, css, masks, ...kit].join('\n'))
+  await write('kit.css', [...display, css, chartMasks(), ...kit].join('\n'))
   for (const file of new Bun.Glob('assets/**/*.{svg,png,gif}').scanSync(import.meta.dir)) {
     await Bun.write(`${out}/${file}`, Bun.file(`${import.meta.dir}/${file}`))
   }

@@ -60,7 +60,7 @@ priv fn plot_x(i: u64, count: u64) -> u64 {
     (2 * i + 1) * 5000 / count
 }
 
-/// A single decorative SVG with number-only geometry. Pair it with an exact
+/// Mask the fill in screen pixels, independently of the strokes. Pair with an exact
 /// text alternative (see comparison_chart) or with the selectable Web readings.
 pub fn comparison_ink(t: Trend) -> str {
     let count = t.readings.len()
@@ -80,11 +80,16 @@ pub fn comparison_ink(t: Trend) -> str {
     let first = plot_x(0, count)
     let last = plot_x(count - 1, count)
     let prior = if t.compare {
-        "<polyline class='h-trace-prior' vector-effect='non-scaling-stroke' points='$previous'/>"
+        """
+        <polyline class="h-trace-prior h-trace-halo" vector-effect="non-scaling-stroke" points="$previous"/>
+        <polyline class="h-trace-prior" vector-effect="non-scaling-stroke" points="$previous"/>
+        """
     } else { "" }
     """
+    <svg class="h-comparison-ink h-ink-dither" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="$first,10000 $points $last,10000"/>
+    </svg>
     <svg class="h-comparison-ink" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">
-        <polygon class="h-ink-dither" points="$first,10000 $points $last,10000"/>
         $prior
         <polyline class="h-trace-current" vector-effect="non-scaling-stroke" points="$points"/>
     </svg>
