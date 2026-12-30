@@ -14,6 +14,7 @@ import { initCare } from './care.js'
 import { initCatalog, componentSearch, showComponent } from './catalog.js'
 import { initFields } from './fields.js'
 import { initPlots } from './plot.js'
+import { initClayLab } from './clay_lab.js'
 
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
@@ -82,6 +83,10 @@ function route() {
   expand.setAttribute('aria-label', expand.title)
   if (full) selectDemo(slug)
   for (const page of all('article[data-page]')) page.hidden = page.dataset.page !== slug
+  if (slug === 'clay') initClayLab($('[data-page=clay]'))
+  if (slug === 'illustrations') {
+    for (const img of all('[data-page=illustrations] .h-clay img')) img.loading = 'eager'
+  }
   if (slug === 'icons' && !picker) {
     picker = import('./picker.js')
       .then((mod) => mod.initPicker(copy))

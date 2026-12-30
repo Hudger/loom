@@ -70,14 +70,19 @@ for (const slug of ['index', ...pages]) {
         components.at(-1).title += chunk.text
       },
     })
-    .on('section.spec [data-web-view]', element((node) => {
-      webViews.push({ name: node.getAttribute('data-web-view'), body: '' })
-    }))
+    .on(
+      'section.spec [data-web-view]',
+      element((node) => {
+        webViews.push({ name: node.getAttribute('data-web-view'), body: '' })
+      }),
+    )
     .on('section.spec samp[data-source]', {
       element(node) {
         webViews.at(-1).file = node.getAttribute('data-source')
       },
-      text(chunk) { webViews.at(-1).body += chunk.text },
+      text(chunk) {
+        webViews.at(-1).body += chunk.text
+      },
     })
     .on('section.spec pre code', {
       element() {
@@ -118,6 +123,18 @@ for (const file of required) {
     if (ref.path.startsWith('./')) required.add('assets/' + ref.path.slice(2))
   }
 }
+for (const name of ['plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weather', 'tools', 'garden']) {
+  for (const ext of ['png', 'gif']) {
+    const path = `assets/clay/${name}.${ext}`
+    assert.deepEqual(
+      await Bun.file(`dist/${path}`).bytes(),
+      await Bun.file(`hudger/${path}`).bytes(),
+      `missing clay art: ${path}`,
+    )
+    required.add(path)
+  }
+}
+assert.equal(await Bun.file('dist/assets/recipe.js').text(), await Bun.file('clay/recipe.js').text())
 console.log(`Verified ${pages.length + 1} pages and ${required.size} referenced assets.`)
 const { instance } = await WebAssembly.instantiate(
   await Bun.file('dist/assets/hudger.wasm').arrayBuffer(),
@@ -215,7 +232,10 @@ for (const view of webViews) {
   const body = decode(view.body)
   assert.ok(body.includes(`fn ${view.name}(`) && original.includes(body), `stale view: ${view.name}`)
 }
-assert.equal(await Bun.file('dist/assets/sales-model.blood').text(), await Bun.file('apps/sales.blood').text())
+assert.equal(
+  await Bun.file('dist/assets/sales-model.blood').text(),
+  await Bun.file('apps/sales.blood').text(),
+)
 const dir = (await $`mktemp -d out/consumer.XXXXXXXX`.text()).trim()
 await $`mkdir ${dir}/consumer ${dir}/hudger`
 await $`cp hudger/*.blood ${dir}/hudger/`
@@ -260,7 +280,9 @@ await Bun.write(
   'Package { name: "consumer", deps: [Dep { name: "hudger" }, Dep { name: "apps" }] }\n',
 )
 const webChecks = webCalls.map((expr) => `    assert ${expr}.contains("data-bw-island=")`).join('\n')
-await Bun.write(`${dir}/consumer/main.blood`, `namespace consumer
+await Bun.write(
+  `${dir}/consumer/main.blood`,
+  `namespace consumer
 ${composition(examples)}
 pub fn main() {
 ${webChecks}
@@ -269,7 +291,10 @@ ${webChecks}
     assert html.contains("h-plot")
     assert html.contains("pipeline")
 }
-`)
+`,
+)
 await $`blood pkg lock --offline`.cwd(dir)
 await $`blood run consumer.main`.cwd(dir)
-console.log(`Compiled and rendered ${webCalls.length} Web examples and the mixed ${examples.length}-component selection.`)
+console.log(
+  `Compiled and rendered ${webCalls.length} Web examples and the mixed ${examples.length}-component selection.`,
+)

@@ -7,7 +7,7 @@ const families = {
   Controls: ['buttons', 'navigation', 'feedback', 'overlays'],
   Forms: ['forms', 'fields'],
   Data: ['data', 'charts', 'insights'],
-  'Site blocks': ['promo', 'layout', 'media'],
+  'Site blocks': ['promo', 'layout', 'media', 'illustrations'],
   'Field work': ['garden', 'masonry', 'snow'],
 }
 const connected = new Set(['garden', 'masonry', 'snow'])
@@ -16,6 +16,7 @@ const featured = [
   'charts/column-chart',
   'media/before-and-after',
   'web-controls/opportunity-card',
+  'illustrations/clay-feature',
   'buttons/button-variants',
   'insights/contribution-donut',
   'promo/split-intro',
