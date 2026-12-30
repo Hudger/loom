@@ -1,0 +1,6 @@
+Package {
+    name: "canvas"
+    entry: "canvas.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "hudger_ui" }]
+}

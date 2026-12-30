@@ -1,0 +1,248 @@
+/* Canvas output stays inside its host, including long values, nested grids and tables. */
+.hc-scene {
+  container: canvas / inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 500 14px/1.52 var(--font);
+  color: var(--ink);
+}
+.hc-stack,
+.hc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.hc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hc-row.hc-spread {
+  justify-content: space-between;
+}
+.hc-grid {
+  grid-template-columns: repeat(var(--hc-columns), minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+.hc-scene :is(.hc-row, .hc-grid, .hc-stack) > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.hc-scene [data-gap='tight'] {
+  gap: 6px;
+}
+.hc-scene [data-gap='loose'] {
+  gap: 24px;
+}
+.hc-scene hr {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.hc-card {
+  padding: clamp(14px, 4cqi, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--lg);
+  background: var(--surface);
+}
+.hc-scene header small {
+  display: block;
+  color: var(--accent-text);
+  font-weight: 750;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.hc-scene .hc-heading {
+  font-size: 20px;
+}
+.hc-scene .hc-small {
+  font-size: 17px;
+}
+.hc-scene header :is(h2, h3, h4, h5, h6) {
+  font: 660 23px/1.13 var(--display);
+  letter-spacing: -0.025em;
+}
+.hc-scene .hc-report > header :is(h2, h3, h4, h5, h6) {
+  font-size: clamp(26px, 6cqi, 38px);
+  letter-spacing: -0.035em;
+}
+.hc-scene header p {
+  margin-top: 5px;
+}
+.hc-prose {
+  white-space: pre-line;
+}
+.hc-scene :is(.h-btn, .h-badge) {
+  white-space: normal;
+  height: auto;
+  justify-self: start;
+}
+.hc-scene .h-btn {
+  min-height: 40px;
+  padding-block: 8px;
+}
+.hc-scene :is(.h-ring, .h-clay) {
+  justify-self: center;
+}
+.hc-scene .h-ring {
+  max-width: 100%;
+}
+.hc-scene .h-metric {
+  padding: 14px 16px 0;
+}
+.hc-scene .h-metric:not(:has(.h-spark)) {
+  padding-bottom: 14px;
+}
+.hc-scene .h-metric strong {
+  font-size: clamp(22px, 5.6cqi, 32px);
+}
+.hc-scene .h-spark {
+  margin-top: 12px;
+  max-height: 65px;
+}
+.hc-scene .h-gauge {
+  padding: 16px;
+}
+.hc-scene .h-plot {
+  --plot-height: clamp(124px, 30cqi, 168px);
+  margin: 0;
+}
+.hc-scene .h-avatar {
+  flex: none;
+}
+.hc-scene .h-row > div {
+  min-width: 0;
+}
+.hc-key {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 18px;
+}
+.hc-key dt {
+  color: var(--muted);
+}
+.hc-key dd {
+  margin: 0;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.hc-callout {
+  padding: 14px 16px;
+  border-left: 3px solid var(--tone);
+  border-radius: 0 var(--md) var(--md) 0;
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface));
+}
+.hc-callout strong {
+  color: var(--tone);
+}
+.hc-callout p {
+  margin-top: 4px;
+}
+.hc-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.hc-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 300px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.hc-scroll caption {
+  text-align: left;
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.hc-scroll :is(td, th) {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.hc-scroll th {
+  color: var(--muted);
+  font-size: 12px;
+}
+.hc-scroll :is(th, td):first-child {
+  padding-left: 0;
+}
+.hc-scroll :is(th, td):last-child {
+  text-align: right;
+  padding-right: 0;
+}
+.hc-list,
+.hc-timeline {
+  padding-left: 21px;
+  margin: 0;
+  display: grid;
+  gap: 9px;
+}
+.hc-list li::marker {
+  color: var(--accent-text);
+}
+.hc-timeline {
+  list-style: none;
+  gap: 0;
+  padding-left: 5px;
+}
+.hc-timeline li {
+  position: relative;
+  padding: 0 0 16px 19px;
+  border-left: 1px solid var(--edge);
+}
+.hc-timeline li:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+.hc-timeline li::before {
+  position: absolute;
+  content: '';
+  width: 9px;
+  height: 9px;
+  left: -5px;
+  top: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  outline: 3px solid var(--surface);
+}
+.hc-input {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hc-input .h-input {
+  font-weight: 500;
+  font-size: 16px;
+  min-height: 42px;
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.hc-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 32px;
+}
+.hc-check input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+@container canvas (max-width: 420px) {
+  .hc-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  }
+  .hc-scene .h-metric {
+    padding-inline: 12px;
+  }
+}

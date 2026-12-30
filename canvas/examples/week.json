@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type": "Report", "props": {"title": "Weekly crew briefing", "subtitle": "18 jobs booked across four crews.", "eyebrow": "Week of December 28, 2026"}, "children": ["metrics", "jobs-chart", "source-line", "open-plan"]},
+    "metrics": {"type": "Grid", "props": {"columns": 2}, "children": ["jobs-booked", "hours-planned"]},
+    "jobs-booked": {"type": "Metric", "props": {"label": "Jobs booked", "value": "18 jobs", "trend": [12, 14, 15, 13, 16, 18], "tone": "green"}},
+    "hours-planned": {"type": "Metric", "props": {"label": "Hours planned", "value": "126 hours", "trend": [102, 118, 110, 122, 116, 126]}},
+    "jobs-chart": {
+      "type": "AreaChart",
+      "props": {
+        "title": "Jobs booked per day",
+        "unit": "jobs",
+        "tone": "violet",
+        "data": [
+          {"label": "Mon", "value": 3},
+          {"label": "Tue", "value": 4},
+          {"label": "Wed", "value": 3},
+          {"label": "Thu", "value": 4},
+          {"label": "Fri", "value": 2},
+          {"label": "Sat", "value": 2},
+          {"label": "Sun", "value": 0}
+        ],
+        "note": "No jobs are booked on Sunday this week."
+      }
+    },
+    "source-line": {"type": "Text", "props": {"text": "Source: schedule export · Tue, Dec 29 at 7:30 AM.", "muted": true}},
+    "open-plan": {"type": "Button", "props": {"label": "Open week plan", "action": "open_week_plan"}}
+  }
+}

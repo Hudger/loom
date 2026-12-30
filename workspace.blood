@@ -1,4 +1,4 @@
 Workspace {
-    members: ["hudger", "hudger_web", "apps", "browser", "showroom", "bridge"]
+    members: ["hudger", "hudger_web", "hudger_ui", "apps", "browser", "showroom", "bridge", "canvas", "scenewasm"]
     toolchain: "0.0.26"
 }

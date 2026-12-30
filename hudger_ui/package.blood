@@ -1,0 +1,5 @@
+Package {
+    name: "hudger_ui"
+    caps: []
+    deps: [Dep { name: "hudger" }]
+}

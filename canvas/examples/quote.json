@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type": "Card", "props": {"title": "Flagstone repair", "subtitle": "214 Mill Road · Estimate 5821"}, "children": ["items", "divider", "details", "scope", "review"]},
+    "items": {
+      "type": "Table",
+      "props": {
+        "title": "Labor and materials",
+        "headers": ["Item", "Quantity", "Amount"],
+        "rows": [
+          ["Reset flagstone", "3 hrs", "$240.00"],
+          ["Sharp sand", "3 bags", "$24.00"],
+          ["Joint gravel", "4 bags", "$60.00"]
+        ]
+      }
+    },
+    "divider": {"type": "Divider"},
+    "details": {"type": "Stack", "props": {"gap": "tight"}, "children": ["valid", "price"]},
+    "valid": {"type": "KeyValue", "props": {"label": "Valid through", "value": "Jan 12, 2027"}},
+    "price": {"type": "KeyValue", "props": {"label": "Total before tax", "value": "$324.00"}},
+    "scope": {"type": "Text", "props": {"text": "Includes cleanup. Replacement stone is quoted separately.", "muted": true}},
+    "review": {"type": "Button", "props": {"label": "Review estimate", "action": "review_estimate"}}
+  }
+}

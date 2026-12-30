@@ -1,0 +1,123 @@
+namespace hudger_ui
+
+priv fn prop(p: std.json.Value, key: str) -> std.json.Value {
+    p.get(key) catch { NotFound { .. } => std.json.Value.Null }
+}
+
+priv fn at(p: std.json.Value, ix: u64) -> std.json.Value {
+    p.at(ix) catch { NotFound { .. } => std.json.Value.Null }
+}
+
+priv fn word(p: std.json.Value, key: str) -> str {
+    prop(p, key).as_str() ?? ""
+}
+
+priv fn flag(p: std.json.Value, key: str) -> bool {
+    prop(p, key).as_bool() ?? false
+}
+
+priv fn num(p: std.json.Value, key: str, fallback: u64 = 0) -> u64 {
+    prop(p, key).as_u64() ?? fallback
+}
+
+priv fn line_ok(v: std.json.Value, limit: u64) -> bool {
+    if v.as_str() is .Some(s) {
+        return !s.trim().is_empty() && std.text.char_count(s) <= limit
+    }
+    false
+}
+
+priv fn in_range(v: std.json.Value, low: u64, high: u64) -> bool {
+    if v.as_u64() is .Some(n) { return low <= n && n <= high }
+    false
+}
+
+priv fn list_of(v: std.json.Value, kind: str) -> bool {
+    let min: u64 = if kind == "line" || kind == "numbers" { 2 } else { 1 }
+    let max: u64 = if kind == "headers" { 6 } else { 24 }
+    if !v.is_array() || v.len() < min || v.len() > max { return false }
+    for i in 0..v.len() {
+        let e = at(v, i)
+        let good = match kind {
+            "numbers" => in_range(e, 0, 1000000000),
+            "strings" | "headers" => line_ok(e, 160),
+            "rows" => list_of(e, "headers"),
+            "series" | "line" => e.is_object() && e.len() == 2 && line_ok(prop(e, "label"), 48) && in_range(prop(e, "value"), 0, 1000000000),
+            "events" => e.is_object() && e.len() == 2 && line_ok(prop(e, "title"), 160) && line_ok(prop(e, "detail"), 160),
+            _ => false,
+        }
+        if !good { return false }
+    }
+    true
+}
+
+priv fn valid_value(v: std.json.Value, format: str) -> bool {
+    match format {
+        "body" => line_ok(v, 1500),
+        "label" => line_ok(v, 160),
+        "initials" => line_ok(v, 4),
+        "unit" => line_ok(v, 12),
+        "boolean" => v.is_bool(),
+        "columns" => in_range(v, 1, 4),
+        "size" => in_range(v, 24, 320),
+        "number" => in_range(v, 0, 1000000000),
+        "positive" => in_range(v, 1, 1000000000),
+        "percent" => in_range(v, 0, 100),
+        "tone" => match v.as_str() ?? "" {
+            "neutral" | "violet" | "green" | "amber" | "blue" | "red" | "rose" => true,
+            _ => false,
+        },
+        "gap" => match v.as_str() ?? "" {
+            "tight" | "normal" | "loose" => true,
+            _ => false,
+        },
+        "art" => match v.as_str() ?? "" {
+            "plant" | "calendar" | "truck" | "coins" | "map" | "mail" | "weather" | "tools" | "garden" => true,
+            _ => false,
+        },
+        "id" => valid_id(v.as_str() ?? ""),
+        _ => list_of(v, format),
+    }
+}
+
+priv fn validate_props(kind: str, p: std.json.Value, count: u64) -> str {
+    for spec in registry() {
+        if spec.name != kind { continue }
+        if spec.container && count == 0 { return "$kind needs at least one child" }
+        if !spec.container && count > 0 { return "$kind cannot have children" }
+        let seen: u64 = 0
+        for field in spec.fields {
+            if p.get_view(field.name) is .Some(v) {
+                seen += 1
+                if !valid_value(v, field.format) {
+                    return "$kind.props.${field.name}: expected ${field.format}"
+                }
+            } else if field.required {
+                return "$kind.props.${field.name} is required"
+            }
+        }
+        if seen != p.len() { return "$kind.props: unsupported property" }
+        if kind == "Table" {
+            let cols = prop(p, "headers").len()
+            let rows = prop(p, "rows")
+            for i in 0..rows.len() {
+                if at(rows, i).len() != cols { return "Table.props.rows[$i]: expected $cols cells" }
+            }
+        }
+        if kind == "Select" {
+            let options = prop(p, "options")
+            let chosen = word(p, "value")
+            let found = chosen.is_empty()
+            for i in 0..options.len() {
+                let v = at(options, i).as_str() ?? ""
+                if v == chosen { found = true }
+                for j in 0..i {
+                    if v == (at(options, j).as_str() ?? "") { return "Select.props.options: repeated choice" }
+                }
+            }
+            if !found { return "Select.props.value: not in options" }
+        }
+        return ""
+    }
+    "unsupported component type"
+}

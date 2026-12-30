@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type": "Report", "props": {"title": "Room for two more visits", "eyebrow": "North crew · Friday"}, "children": ["gauge", "slots", "tomorrow"]},
+    "gauge": {"type": "Gauge", "props": {"label": "Booked stops", "value": 8, "target": 10, "tone": "green"}},
+    "slots": {"type": "BarChart", "props": {"title": "Where the stops fall", "data": [{"label":"8 AM","value":3},{"label":"10 AM","value":2},{"label":"Noon","value":2},{"label":"2 PM","value":1}]}},
+    "tomorrow": {"type": "Row", "children": ["art", "reason", "review"]},
+    "art": {"type": "Clay", "props": {"art": "calendar", "alt": "Calendar", "size": 64}},
+    "reason": {"type": "Text", "props": {"text": "Two short stops fit after 2 PM."}},
+    "review": {"type": "Button", "props": {"label": "View options", "action": "open_slots"}}
+  }
+}

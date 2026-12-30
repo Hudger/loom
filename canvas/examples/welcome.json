@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type": "Stack", "props": {"gap": "normal"}, "children": ["welcome-banner", "expectations", "welcome-actions"]},
+    "welcome-banner": {"type": "Banner", "props": {"art": "garden", "eyebrow": "New customer", "title": "Welcome to Hudger", "message": "Your garden visits in one place. See who is coming, approve the quote before work starts, and pay after the job is done."}},
+    "expectations": {"type": "Card", "props": {"title": "What to expect"}, "children": ["expectations-list"]},
+    "expectations-list": {"type": "List", "props": {"items": ["Visit date, arrival window and crew name", "Quotes to approve before any work starts", "An itemized estimate for every job", "A message thread on each job if plans change"]}},
+    "welcome-actions": {"type": "Row", "props": {"gap": "normal"}, "children": ["book-visit", "how-it-works"]},
+    "book-visit": {"type": "Button", "props": {"label": "Book a visit", "action": "book_visit"}},
+    "how-it-works": {"type": "Button", "props": {"label": "See how Hudger works", "action": "see_how_hudger_works", "secondary": true}}
+  }
+}

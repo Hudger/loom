@@ -6,6 +6,10 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 Start in the [component library](http://localhost:4418/#components). Filter by collection, name or Blood function. Press `⌘ K` / `Ctrl K` from anywhere for individual results. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
 
+### Generate UI from structured data
+
+[Hudger Canvas](http://localhost:4418/#generative) turns versioned agent JSON into real components using the same Blood renderer natively and in WebAssembly. Edit eight working scenes, try a form, inspect host events, and download the schema or a static snapshot. [Integration guide](canvas/README.md) · [example documents](canvas/examples/).
+
 ### Assemble components quickly
 
 1. Bookmark examples in the order you need them. Try a [split intro](http://localhost:4418/#promo/split-intro), a [price table](http://localhost:4418/#promo/tier-pricing), then [FAQ](http://localhost:4418/#promo/faq-group).

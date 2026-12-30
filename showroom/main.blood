@@ -22,6 +22,7 @@ priv fn rail() -> str {
             ${link("start", "Getting started", "book-open")}
             ${link("integrations", "Blood Web", "code")}
             <h3>Workflows</h3>
+            ${link("generative", "Generative UI", "braces")}
             ${link("crm", "CRM widgets", "kanban")}
             ${link("web-controls", "Web controls", "blocks")}
             ${link("clay", "Clay workshop", "shapes")}
@@ -144,6 +145,7 @@ priv fn page(slug: str, title: str, desc: str, body: str) -> str {
 priv fn catalog() -> str {
     """
     ${component_index()}
+    ${page("generative", "Hudger Canvas", "Edit an agent’s JSON to render working Hudger components in Blood.", canvas_examples())}
     ${page("clay", "Clay workshop", "Choose an illustration or prepare a new one with OpenCode.", clay_lab())}
     ${page("illustrations", "Illustrations", "Give a single message room to stand out. Download the artwork or design your own in the <a href='#clay'>clay workshop</a>.", illustration_examples())}
     ${page("crm", "CRM widgets", "Interactive Blood Web components with local sample data. Open one to work with it independently.", crm_examples())}
@@ -185,6 +187,7 @@ priv fn document() -> str {
         <link rel="preload" as="font" href="assets/manrope.woff2" crossorigin>
         <link rel="preload" as="font" href="assets/gabarito.woff2" crossorigin>
         <link rel="stylesheet" href="assets/kit.css">
+        <link rel="stylesheet" href="assets/canvas.css">
         <link rel="stylesheet" href="assets/site.css">
         <script src="assets/theme.js"></script>
         <script type="module" src="assets/site.js"></script>
@@ -218,6 +221,7 @@ priv fn document() -> str {
 pub fn main() fails { std.sys.IoError } {
     provide { std.sys.Host } {
         std.sys.write_text("out/showroom.html", document())?
+        std.sys.write_text("out/canvas-catalog.json", hudger_ui.catalog())?
         let names = ""
         for item in studies() {
             std.sys.write_text("out/${item.slug}.html", study_page(item))?
