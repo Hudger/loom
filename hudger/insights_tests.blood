@@ -1,5 +1,28 @@
 namespace hudger
 
+test "waterfall centers capped bars on their real slot" {
+    let out = margin_waterfall("Short", [WaterStep { label: "Sold", cents: 10000 }, WaterStep { label: "Net", total: true }])
+    assert out.contains("h-ins-wfpos' x='67'")
+    assert out.contains("h-ins-wftotal' x='247'")
+}
+
+test "forecasts with no reports distinguish a missing actual from no forecast" {
+    let out = forecast_lines("Sales", [
+        ForecastPoint { label: "Apr", forecast_cents: 10000 },
+        ForecastPoint { label: "May", forecast_cents: 20000 },
+    ])
+    assert out.contains("No actuals reported")
+    assert out.contains("$$300.00")
+    assert !out.contains("No forecast yet")
+    let zero = forecast_lines("Zero", [ForecastPoint { actual_cents: 100, forecast_cents: 0 }])
+    assert zero.contains("Zero forecast")
+}
+
+test "forecast axis always identifies the last observation in a thinned series" {
+    let out = forecast_lines("Sales", [ForecastPoint {}, ForecastPoint {}, ForecastPoint {}, ForecastPoint {}, ForecastPoint {}, ForecastPoint { label: "June" }])
+    assert out.contains("text-anchor='end' class='h-ins-svglabel'>June</text>")
+}
+
 test "forecast lines hold actuals at zero baseline and pause unreported weeks" {
     let out = forecast_lines("Revenue vs forecast", [
         ForecastPoint { label: "Jun 7", actual_cents: 1240000, forecast_cents: 1180000 },

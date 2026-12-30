@@ -84,7 +84,7 @@
   gap: clamp(8px, 3cqi, 45px);
   justify-content: space-evenly;
 }
-.h-bars:has(.h-pair) {
+.h-bars:has(.h-bar-pair) {
   min-width: calc(var(--n) * 51px);
 }
 .h-bar {
@@ -245,7 +245,7 @@
     min-width: calc(var(--n) * 38px);
     gap: 6px;
   }
-  .h-plot .h-bars:has(.h-pair) {
+  .h-plot .h-bars:has(.h-bar-pair) {
     min-width: calc(var(--n) * 52px);
   }
   .h-bar b {

@@ -4,6 +4,26 @@ namespace hudger
 // Browser behavior (datalist filtering, color well, file name) is platform
 // native and covered by visual QA, not by string assertions here.
 
+test "addresses retain unknown and blank selections rather than guessing a new location" {
+    let out = address_field(AddressField { id: "site", state: "TX", regions: ["CO", "WY"], countries: ["Canada", "United States"] })
+    assert out.contains("value='TX' selected")
+    assert !out.contains("value='CO' selected")
+    assert out.contains("value='' selected")
+    assert !out.contains("value='Canada' selected")
+}
+
+test "errors on a group reach the focusable inputs" {
+    let help = FieldHelp { error: "Check these values" }
+    let pair = time_window(TimeWindowField { id: "visit", help: help.clone() })
+    assert pair.split("aria-invalid='true'").len() == 3
+    assert pair.split("aria-describedby='visit-error'").len() == 4
+    let address = address_field(AddressField { id: "location", regions: ["CO"], help: help.clone() })
+    assert address.split("aria-invalid='true'").len() == 7
+    assert weekday_picker(WeekdayField { help: help.clone() }).split("aria-invalid='true'").len() == 8
+    assert chip_choices(ChipField { options: [ChipOption { label: "Salt" }], help: help.clone() }).contains("aria-invalid='true'")
+    assert budget_choices(BudgetField { options: [BudgetOption { title: "High" }], help }).contains("aria-invalid='true'")
+}
+
 test "money field renders prefix, bounds and required state" {
     let out = money_field(MoneyField { id: "fld-total", label: "Job total", value: "1250", suffix: "/ visit", min: "0", max: "9999", help: FieldHelp { required: true, hint: "Before tax." } })
     assert out.contains("type='number'")

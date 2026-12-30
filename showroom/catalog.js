@@ -36,7 +36,7 @@ function describe(spec, nav) {
   const label = nav.find((a) => a.hash === `#${group}`).textContent
   const title = spec.querySelector('h2').textContent
   const route = componentRoute(group, title)
-  const code = spec.querySelector('.code-block code').textContent
+  const code = spec.querySelector('.code-block code').textContent.trim()
   const description = spec.querySelector('p').textContent
   const category = Object.keys(families).find((k) => families[k].includes(group)) || 'More'
   const functions = [...code.matchAll(/\b(?:hudger(?:_web)?|apps)\.\w+/g)].map((m) => m[0])
@@ -155,7 +155,10 @@ function mark(record) {
 
 function found(record, query) {
   if (query.includes('_') || query.includes('hudger.')) {
-    return record.functions.some((fn) => fn.toLowerCase().includes(query.toLowerCase()))
+    return (
+      normalize(record.title) === normalize(query) ||
+      record.functions.some((fn) => fn.toLowerCase().includes(query.toLowerCase()))
+    )
   }
   return matches(record.text, query)
 }

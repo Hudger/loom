@@ -56,3 +56,9 @@ test "trend badges expose a deterioration even without seeing color" {
     assert !trend_badge("+<error>").contains("<error>")
     assert !pulse_strip("June", [PulseDay { date: "Jun 9", status: "<alert>" }]).contains("<alert>")
 }
+
+test "paired bars distinguish the second series when the first uses solid ink" {
+    let out = paired_bars("Renewals", "Paid", "Pending", [BarPair { label: "Jun", first: 5, second: 7 }], ChartStyle { ink: .Solid })
+    assert out.split("h-ink-stripe").len() == 3
+    assert out.split("h-ink-solid").len() == 3
+}

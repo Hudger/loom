@@ -181,11 +181,13 @@ pub fn forecast_lines(title: str, points: Vec<ForecastPoint>, note: str = "") ->
     let actual_total: u64 = 0
     let forecast_total: u64 = 0
     let forecast_seen: u64 = 0
+    let reported = false
     for i in 0..n {
         let p = points.get_cloned(i) ?? ForecastPoint {}
         high = std.num.max(high, p.forecast_cents)
         forecast_total = ins_sat_add(forecast_total, p.forecast_cents)
         if p.actual_cents >= 0i64 {
+            reported = true
             high = std.num.max(high, p.actual_cents.to_u64())
             actual_total = ins_sat_add(actual_total, p.actual_cents.to_u64())
             forecast_seen = ins_sat_add(forecast_seen, p.forecast_cents)
@@ -229,7 +231,8 @@ pub fn forecast_lines(title: str, points: Vec<ForecastPoint>, note: str = "") ->
     }
     for i in 0..n {
         let p = points.get_cloned(i) ?? ForecastPoint {}
-        if i % ((n + 4u64) / 5u64) == 0u64 {
+        let stride = (n + 4u64) / 5u64
+        if i + 1u64 == n || (i % stride == 0u64 && n - i > stride) {
             let anchor = if i == 0u64 { "start" } else if i + 1u64 == n { "end" } else { "middle" }
             svg.push("<text x='${ins_fx(i, n)}' y='174' text-anchor='$anchor' class='h-ins-svglabel'>${text(p.label)}</text>")
         }
@@ -237,12 +240,16 @@ pub fn forecast_lines(title: str, points: Vec<ForecastPoint>, note: str = "") ->
     svg.push("</svg>")
     let var_pct = ins_var_pct(actual_total, forecast_seen)
     let var_text = if forecast_seen == 0u64 {
-        "No forecast yet"
+        "Zero forecast · no percentage comparison"
     } else {
         let sign = if var_pct < 0i64 { "-" } else { "+" }
         "$sign${var_pct.unsigned_abs()}% vs forecast"
     }
-    let summary = "<p class='h-ins-summaryline'>Actual <strong>${ins_money_plain(actual_total)}</strong> · Forecast for reported weeks <strong>${ins_money_plain(forecast_seen)}</strong> · $var_text</p>"
+    let summary = if reported {
+        "<p class='h-ins-summaryline'>Actual <strong>${ins_money_plain(actual_total)}</strong> · Forecast for reported weeks <strong>${ins_money_plain(forecast_seen)}</strong> · $var_text</p>"
+    } else {
+        "<p class='h-ins-summaryline'>No actuals reported · Forecast <strong>${ins_money_plain(forecast_total)}</strong></p>"
+    }
     let legend = "<div class='h-ins-legend'><span class='h-ins-legitem'><span class='h-ins-line h-ins-line-actual' aria-hidden='true'></span>Actual</span><span class='h-ins-legitem'><span class='h-ins-line h-ins-line-forecast' aria-hidden='true'></span>Forecast</span></div>"
     let rows: str = ""
     for i in 0..n {
@@ -794,7 +801,7 @@ pub fn margin_waterfall(title: str, steps: Vec<WaterStep>, note: str = "") -> st
         let prev_run = if i == 0u64 { 0i64 } else { runs.get_cloned(i - 1u64) ?? 0i64 }
         let start_level = if s.total { 0i64 } else { prev_run }
         let end_level = if s.total { prev_run } else { run_after }
-        let x: u64 = (i.to_f64() * slotw + (slotw - barw_f) / 2.0 + 0.5).to_u64()
+        let x: u64 = (i.to_f64() * slotw + (slotw - barw.to_f64()) / 2.0 + 0.5).to_u64()
         let cx = x + barw / 2u64
         let y_start = ins_wy(start_level, hi_f, range)
         let y_end = ins_wy(end_level, hi_f, range)

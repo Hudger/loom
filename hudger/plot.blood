@@ -93,13 +93,14 @@ pub fn paired_bars(title: str, first: str, second: str, values: Vec<BarPair>, st
     let bars = ""
     let rows = ""
     let order: u64 = 0
+    let second_ink = if style.ink == .Solid { "h-ink-stripe" } else { "h-ink-solid" }
     for v in values {
         let a = v.first.to_u64() * 100u64 / high
         let b = v.second.to_u64() * 100u64 / high
         bars.push("""
-        <div class="h-bar h-pair" style="--i:$order">
+        <div class="h-bar h-bar-pair" style="--i:$order">
           <div style="--height:$a%"><i class="${chart_ink(style.ink)}"></i><b>${v.first}</b></div>
-          <div style="--height:$b%"><i></i><b>${v.second}</b></div>
+          <div style="--height:$b%"><i class="$second_ink"></i><b>${v.second}</b></div>
           <span>${text(v.label)}</span>
         </div>
         """)
@@ -109,7 +110,7 @@ pub fn paired_bars(title: str, first: str, second: str, values: Vec<BarPair>, st
     """
     <figure class="h-plot h-${tone(style.color)}">
         ${chart_caption(title, style)}
-        <div class="h-pair-key"><span><i class="${chart_ink(style.ink)}"></i>${text(first)}</span><span><i></i>${text(second)}</span></div>
+        <div class="h-pair-key"><span><i class="${chart_ink(style.ink)}"></i>${text(first)}</span><span><i class="$second_ink"></i>${text(second)}</span></div>
         <div class="h-plot-scroll" tabindex="0" role="region" aria-label="${attr(title)}">
             <div class="h-bars" style="--n:${values.len()}" aria-hidden="true">$bars</div>
         </div>
