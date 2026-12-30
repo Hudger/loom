@@ -1,0 +1,287 @@
+namespace hudger
+
+// Dry-stack estimating primitives: wall takeoffs plus the markup for
+// dimension fields, stone pickers, elevations and takeoff panels.
+// Pure Blood strings; pair with hudger/masonry.css and hudger/masonry.js.
+// All caller text escapes through hudger.text / hudger.attr. Amounts reuse
+// hudger.money so tests share one currency path with records.
+
+/// One dry-laid stone choice. Coverage is face square feet per ton.
+pub struct StoneOption {
+    pub id: str = "fieldstone"
+    pub name: str = "Fieldstone"
+    pub blurb: str = ""
+    pub sqft_per_ton: u64 = 35
+    pub price_per_ton_cents: i64 = 42000
+}
+
+/// Wall inputs in whole feet. Faces is 1 (veneer) or 2 (freestanding).
+@derive(Copy)
+pub struct WallInput {
+    pub length_ft: u64 = 24
+    pub height_ft: u64 = 3
+    pub faces: u64 = 2
+    pub cap: bool = true
+    pub waste_percent: u64 = 10
+}
+
+/// A priced takeoff. Tons are tenths so 46 means 4.6 t.
+@derive(Copy)
+pub struct Takeoff {
+    pub face_sqft: u64 = 0
+    pub courses: u64 = 0
+    pub tons_tenths: u64 = 0
+    pub pallets: u64 = 0
+    pub materials_cents: i64 = 0
+    pub cap_cents: i64 = 0
+    pub labor_cents: i64 = 0
+    pub installed_cents: i64 = 0
+}
+
+pub fn stone_options() -> Vec<StoneOption> {
+    [
+        StoneOption { id: "fieldstone", name: "Fieldstone", blurb: "Glacial rounds, tight joints.", sqft_per_ton: 35, price_per_ton_cents: 42000 },
+        StoneOption { id: "ledge", name: "Ledgestone", blurb: "Snapped ledge, coursed ashlar.", sqft_per_ton: 28, price_per_ton_cents: 56500 },
+        StoneOption { id: "granite", name: "Granite", blurb: "Split beds, heavy backbone.", sqft_per_ton: 26, price_per_ton_cents: 61000 },
+    ]
+}
+
+/// Unknown ids fall back to fieldstone so a stale bookmark still prices.
+pub fn stone_for(id: str) -> StoneOption {
+    let opts = stone_options()
+    for i in 0..opts.len() {
+        let s = opts.get_cloned(i) ?? StoneOption {}
+        if s.id == id { return s }
+    }
+    StoneOption {}
+}
+
+/// One face in square feet.
+pub fn face_sqft(length_ft: u64, height_ft: u64) -> u64 {
+    length_ft * height_ft
+}
+
+/// Coursing at roughly 7-inch lifts, at least one course.
+pub fn courses_for(height_ft: u64) -> u64 {
+    if height_ft == 0u64 { return 1u64 }
+    (height_ft * 12u64 + 3u64) / 7u64
+}
+
+/// Stone weight in tenths of a ton, rounded up. Waste pads the order.
+pub fn tons_tenths(face: u64, faces: u64, sqft_per_ton: u64, waste_percent: u64) -> u64 {
+    if sqft_per_ton == 0u64 { return 0u64 }
+    let sides = if faces == 0u64 { 1u64 } else { faces }
+    let need = face * sides * (100u64 + waste_percent) * 10u64
+    let per = sqft_per_ton * 100u64
+    (need + per - 1u64) / per
+}
+
+/// Pallets at 1.5 tons each, rounded up.
+pub fn pallets_for(tons_tenths: u64) -> u64 {
+    (tons_tenths + 14u64) / 15u64
+}
+
+/// Capstones at $14 per linear foot when capped.
+pub fn cap_cents(length_ft: u64, capped: bool) -> i64 {
+    if capped { (length_ft * 1400u64).to_i64() } else { 0i64 }
+}
+
+/// Setting labor at $58 per face square foot. Sample rate, not a bid.
+pub fn labor_cents(face: u64) -> i64 {
+    (face * 5800u64).to_i64()
+}
+
+pub fn takeoff(w: WallInput, stone: StoneOption) -> Takeoff {
+    price_wall(w, stone.sqft_per_ton, stone.price_per_ton_cents.unsigned_abs())
+}
+
+/// This numeric path is shared by the native fallback and browser Wasm.
+pub fn price_wall(w: WallInput, coverage: u64, rate_cents: u64) -> Takeoff {
+    let face = face_sqft(w.length_ft, w.height_ft)
+    let tons = tons_tenths(face, w.faces, coverage, w.waste_percent)
+    let materials = ((tons * rate_cents + 5u64) / 10u64).to_i64()
+    let cap = cap_cents(w.length_ft, w.cap)
+    let labor = labor_cents(face)
+    Takeoff {
+        face_sqft: face
+        courses: courses_for(w.height_ft)
+        tons_tenths: tons
+        pallets: pallets_for(tons)
+        materials_cents: materials
+        cap_cents: cap
+        labor_cents: labor
+        installed_cents: materials + cap + labor
+    }
+}
+
+/// Tenths of a ton as "4.6 t".
+pub fn tons_label(tons_tenths: u64) -> str {
+    let whole = tons_tenths / 10u64
+    let tenth = tons_tenths % 10u64
+    "$whole.$tenth t"
+}
+
+/// Labeled whole-foot stepper with a unit suffix and hint.
+pub fn dimension_field(opts: Quantity, unit: str, hint: str) -> str {
+    let id = attr(opts.name)
+    let label = text(opts.label)
+    let field = Quantity {
+        label: "${opts.label} ($unit)", name: opts.name.clone(), input_id: opts.name.clone(),
+        hint_id: "${opts.name}-hint", min: opts.min, max: opts.max, initial: opts.initial,
+    }
+    """
+    <div class='h-m-field'>
+        <label class='h-m-label' for='$id'>$label <span>(${text(unit)})</span></label>
+        ${stepper(field)}
+        <p class='h-m-hint' id='$id-hint'>${text(hint)}</p>
+    </div>
+    """
+}
+
+/// Single-face veneer against a bank, or a freestanding two-face wall.
+pub fn face_toggle(faces: u64) -> str {
+    let one = if faces == 1u64 { " checked" } else { "" }
+    let two = if faces == 1u64 { "" } else { " checked" }
+    """
+    <fieldset class='h-m-field'>
+        <legend class='h-m-label'>Build</legend>
+        <div class='h-m-build'>
+            <label class='h-m-pick'><input type='radio' name='faces' value='1'$one><span><strong>Single face</strong><small>Veneer against a bank</small></span></label>
+            <label class='h-m-pick'><input type='radio' name='faces' value='2'$two><span><strong>Freestanding</strong><small>Two faces, hearted core</small></span></label>
+        </div>
+    </fieldset>
+    """
+}
+
+/// Radio cards for each stone with coverage and per-ton price.
+pub fn stone_cards(selected: str) -> str {
+    let current = stone_for(selected)
+    let out: str = "<fieldset class='h-m-field'><legend class='h-m-label'>Stone</legend><div class='h-m-cards'>"
+    for s in stone_options() {
+        let on = if s.id == current.id { " checked" } else { "" }
+        out.push("<label class='h-m-pick h-m-stone'><input type='radio' name='stone' value='${attr(s.id)}' data-name='${attr(s.name)}' data-coverage='${s.sqft_per_ton}' data-price='${s.price_per_ton_cents}'$on><span><strong>${text(s.name)}</strong><small>${text(s.blurb)}</small><small>${s.sqft_per_ton} sq ft / ton · ${money(s.price_per_ton_cents)} / ton</small></span></label>")
+    }
+    out.push("</div></fieldset>")
+    out
+}
+
+/// Waste slider with a live percent readout.
+pub fn waste_field(value: u64) -> str {
+    let pct = if value > 20u64 { 20u64 } else if value < 5u64 { 5u64 } else { value }
+    """
+    <div class='h-m-field'>
+        <label class='h-m-label' for='waste'>Cutting waste <span>(percent)</span></label>
+        <div class='h-m-waste'>
+            <input type='range' id='waste' name='waste' min='5' max='20' step='1' value='$pct' aria-describedby='waste-hint'>
+            <output id='waste-out' for='waste'>$pct%</output>
+        </div>
+        <p class='h-m-hint' id='waste-hint'>Chips, shorts and sorting. Tight fieldstone runs near 5%.</p>
+    </div>
+    """
+}
+
+/// Capstone row toggle.
+pub fn cap_row(checked: bool) -> str {
+    let on = if checked { " checked" } else { "" }
+    """
+    <div class='h-m-field'>
+        <div class='h-m-check'><input type='checkbox' id='cap' name='cap'$on><label class='h-m-check-label' for='cap'><span><strong>Capstones</strong><small>Upright caps at $$14 / lin ft</small></span></label></div>
+    </div>
+    """
+}
+
+priv fn elev_rect(x: u64, y: u64, w: u64, h: u64, fill: str) -> str {
+    "<rect x='$x' y='$y' width='$w' height='$h' rx='2' fill='$fill'/>"
+}
+
+priv fn elev_row(y: u64, h: u64, w: u64, stones: u64, course: u64, half: bool) -> str {
+    let fills = ["#dccdaa", "#cdbb90", "#e6dabd"]
+    let out: str = ""
+    if half {
+        let base = w / stones
+        let lead = base / 2u64
+        let middles = stones - 1u64
+        out.push(elev_rect(1u64, y + 1u64, lead - 1u64, h - 2u64, fills[course % 3u64]))
+        let x = lead
+        for k in 0..middles {
+            let tone = fills[(course + k + 1u64) % 3u64]
+            out.push(elev_rect(x + 1u64, y + 1u64, base - 1u64, h - 2u64, tone))
+            x += base
+        }
+        if x < w {
+            let tone = fills[(course + middles + 1u64) % 3u64]
+            out.push(elev_rect(x + 1u64, y + 1u64, w - x - 1u64, h - 2u64, tone))
+        }
+    } else {
+        for k in 0..stones {
+            let x0 = k * w / stones
+            let x1 = (k + 1u64) * w / stones
+            let tone = fills[(course + k) % 3u64]
+            out.push(elev_rect(x0 + 1u64, y + 1u64, x1 - x0 - 1u64, h - 2u64, tone))
+        }
+    }
+    out
+}
+
+/// Server-rendered fallback for the live elevation. JS repaints this SVG
+/// on every input; the caption stays the text alternative either way.
+pub fn elevation_shell(w: WallInput) -> str {
+    let vw = w.length_ft * 10u64
+    let wall_h = w.height_ft * 10u64
+    if vw == 0u64 || wall_h == 0u64 {
+        return "<figure class='h-m-elev' role='img' aria-label='Dry-stack elevation: no wall yet'><p class='h-m-hint'>Enter a length and height to draw the wall.</p></figure>"
+    }
+    let courses = courses_for(w.height_ft)
+    let per = if w.length_ft * 3u64 / 4u64 < 2u64 { 2u64 } else { w.length_ft * 3u64 / 4u64 }
+    let body: str = "<rect x='0' y='0' width='$vw' height='$wall_h' fill='#241f16'/>"
+    for j in 0..courses {
+        let y0 = j * wall_h / courses
+        let y1 = (j + 1u64) * wall_h / courses
+        body.push(elev_row(y0, y1 - y0, vw, per, j, j % 2u64 == 1u64))
+    }
+    let cap_h = 7u64
+    let total_h = if w.cap { wall_h + cap_h } else { wall_h }
+    if w.cap {
+        let count = if w.length_ft * 3u64 / 2u64 < 2u64 { 2u64 } else { w.length_ft * 3u64 / 2u64 }
+        for k in 0..count {
+            let x0 = k * vw / count
+            let x1 = (k + 1u64) * vw / count
+            body.push(elev_rect(x0 + 1u64, wall_h + 1u64, x1 - x0 - 1u64, cap_h - 2u64, "#b9a06c"))
+        }
+    }
+    let feet = "${w.length_ft} ft"
+    let tall = "${w.height_ft} ft"
+    let summary = "${w.length_ft} foot by ${w.height_ft} foot wall, ${courses} courses"
+    """
+    <figure class='h-m-elev' data-length='${w.length_ft}' data-height='${w.height_ft}' data-cap='${w.cap}' role='img' aria-label='Dry-stack elevation: $summary'>
+        <svg class='h-m-elev-svg' viewBox='-4 -6 ${vw + 34u64} ${total_h + 30u64}' aria-hidden='true' focusable='false'><g transform='translate(0 $total_h) scale(1 -1)'>$body</g><line x1='0' y1='${total_h + 8u64}' x2='$vw' y2='${total_h + 8u64}'/><text x='${vw / 2u64}' y='${total_h + 21u64}'>$feet</text><line x1='${vw + 8u64}' y1='0' x2='${vw + 8u64}' y2='$wall_h'/><text x='${vw + 13u64}' y='${wall_h / 2u64}'>$tall</text></svg>
+        <figcaption class='h-m-elev-cap'>$summary · one face shown</figcaption>
+    </figure>
+    """
+}
+
+/// Priced takeoff as a description list. JS refreshes each data-key cell.
+pub fn takeoff_panel(t: Takeoff, stone_name: str) -> str {
+    """
+    <dl class='h-m-take' aria-live='polite'>
+        <div><dt>Face area</dt><dd><output data-key='face'>${t.face_sqft} sq ft</output></dd></div>
+        <div><dt>Courses</dt><dd><output data-key='courses'>${t.courses} lifts</output></dd></div>
+        <div><dt>Stone · <span data-stone-name>${text(stone_name)}</span></dt><dd><output data-key='tons'>${tons_label(t.tons_tenths)}</output></dd></div>
+        <div><dt>Pallets · 1.5 t</dt><dd><output data-key='pallets'>${t.pallets} pallets</output></dd></div>
+        <div><dt>Stone + caps</dt><dd><output data-key='materials'>${money(t.materials_cents + t.cap_cents)}</output></dd></div>
+        <div class='h-m-total'><dt>Installed estimate</dt><dd><output data-key='installed'>${money(t.installed_cents)}</output></dd></div>
+    </dl>
+    """
+}
+
+/// What the numbers assume. Rendered once; shared by page and cut sheet.
+pub fn assumption_list() -> str {
+    """
+    <ul class='h-m-notes'>
+        <li>Whole feet and tenths of a ton. Coverage is face square feet per ton, one side.</li>
+        <li>Freestanding doubles the stone: two faces plus a hearted core.</li>
+        <li>Caps at $$14 / lin ft; setting labor near $$58 / face sq ft.</li>
+        <li>Garden walls only — sample takeoff, never a structural specification.</li>
+    </ul>
+    """
+}

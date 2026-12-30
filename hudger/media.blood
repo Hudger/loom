@@ -1,0 +1,66 @@
+namespace hudger
+
+pub struct PhotoPair {
+    pub before: str
+    pub after: str
+    pub description: str
+    pub start: u64 = 50
+    pub left: str = "Before"
+    pub right: str = "After"
+}
+
+priv fn percent(value: u64) -> u64 { if value > 100 { 100 } else { value } }
+
+/// A reveal control with a native, keyboard-operable range. Pass trusted asset names.
+pub fn photo_reveal(pair: PhotoPair) -> str {
+    let start = percent(pair.start)
+    """
+    <figure class="h-reveal" style="--split:$start%">
+        <img loading="lazy" src="assets/${attr(pair.before)}" alt="${attr(pair.left)}">
+        <img loading="lazy" src="assets/${attr(pair.after)}" alt="${attr(pair.right)}">
+        <span>${text(pair.left)}</span><span>${text(pair.right)}</span>
+        <div aria-hidden="true">${icon("arrow-left-right", 18)}</div>
+        <input type="range" aria-label="Compare ${attr(pair.description)}" value="$start" min="0" max="100">
+        <figcaption>${text(pair.description)}</figcaption>
+    </figure>
+    """
+}
+
+/// Zero is the first photo; 100 is the second. A dimmer can be styled independently.
+pub fn light_dimmer(label: str, value: u64 = 100) -> str {
+    let start = percent(value)
+    """
+    <div class="h-dimmer" role="group" aria-label="${attr(label)}">
+        <button type="button" aria-label="Lights off">${icon("moon", 19)}</button>
+        <input type="range" aria-label="${attr(label)}" value="$start" min="0" max="100">
+        <button type="button" aria-label="Full brightness">${icon("sun", 21)}</button>
+        <output>$start%</output>
+    </div>
+    """
+}
+
+pub struct Quantity {
+    pub label: str
+    pub name: str
+    pub input_id: str = ""
+    pub hint_id: str = ""
+    pub min: u64 = 0
+    pub max: u64 = 99
+    pub initial: u64 = 1
+}
+
+/// Bounded whole units, also editable directly from a numeric keyboard.
+pub fn stepper(opts: Quantity) -> str {
+    let upper = if opts.max < opts.min { opts.min } else { opts.max }
+    let count = if opts.initial > upper { upper } else if opts.initial < opts.min { opts.min } else { opts.initial }
+    let label = attr(opts.label)
+    let id = if opts.input_id.is_empty() { "" } else { " id='${attr(opts.input_id)}'" }
+    let hint = if opts.hint_id.is_empty() { "" } else { " aria-describedby='${attr(opts.hint_id)}'" }
+    """
+    <div class="h-stepper" role="group" aria-label="$label">
+        <button type="button" aria-label="Decrease $label">${icon("minus", 16)}</button>
+        <input$id$hint name="${attr(opts.name)}" aria-label="$label" type="number" inputmode="numeric" min="${opts.min}" max="$upper" value="$count" step="1" required>
+        <button type="button" aria-label="Increase $label">${icon("plus", 16)}</button>
+    </div>
+    """
+}

@@ -1,0 +1,15 @@
+namespace showroom
+
+priv fn media_examples() -> str {
+    let pair = hudger.PhotoPair { before: "afterlight-off.webp", after: "afterlight-dusk.webp", description: "The Japanese maple and the path, before and after lighting" }
+    let out = spec("Before and after", "Drag across the image or focus the handle and use the arrow keys.", hudger.photo_reveal(pair), r#"hudger.photo_reveal(hudger.PhotoPair { before: "afterlight-off.webp", after: "afterlight-dusk.webp", description: "Path lighting" })"#)
+    out.push(spec("Scene dimmer", "Set the light level with a slider or jump to either end. Try it on a full garden in Afterlight.", hudger.light_dimmer("Landscape brightness", 68), r#"hudger.light_dimmer("Landscape brightness", 68)"#))
+    out.push(spec("Quantity stepper", "Choose between 2 and 18 path lights. Type a count or adjust one at a time.", hudger.stepper(hudger.Quantity { label: "Path lights", name: "lights", min: 2, max: 18, initial: 6 }), r#"hudger.stepper(hudger.Quantity { label: "Path lights", name: "lights", min: 2, max: 18, initial: 6 })"#))
+    let cards = hudger.photo_card(hudger.Photo { src: "assets/afterlight-dusk.webp", title: "Lighting installed", group: "Lake Oswego", source: "afterlight.html" })
+    cards.push(hudger.photo_card(hudger.Photo { src: "assets/afterlight-off.webp", title: "Initial walkthrough", group: "Lake Oswego" }))
+    cards.push(hudger.photo_card(hudger.Photo { src: "assets/stone-wall.webp", title: "Dry stone wall", group: "Glover" }))
+    cards.push(hudger.photo_card(hudger.Photo { src: "assets/field.webp", title: "Garden survey", group: "Glover" }))
+    out.push(spec("Photo library", "Filter by site or keyword. Open an image to zoom or use the arrow keys to compare shots.", hudger.photo_browser("Project photos", cards), r#"hudger.photo_browser("Site photos", hudger.photo_card(hudger.Photo { src: "assets/stone-wall.webp", title: "Dry stone wall", group: "Glover" }))"#))
+    out.push("<a class='h-btn h-outline' href='afterlight.html'>Open Afterlight ${hudger.icon("arrow-up-right")}</a>")
+    out
+}

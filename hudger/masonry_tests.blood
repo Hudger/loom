@@ -1,0 +1,60 @@
+namespace hudger
+
+test "a 24 by 3 wall reads 72 face feet over five lifts" {
+    assert face_sqft(24u64, 3u64) == 72u64
+    assert courses_for(3u64) == 5u64
+    assert courses_for(1u64) == 2u64
+    assert courses_for(0u64) == 1u64
+}
+
+test "default fieldstone takeoff rounds stone up and prices the sheet" {
+    let stone = stone_for("fieldstone")
+    assert stone.sqft_per_ton == 35u64
+    let t = takeoff(WallInput {}, stone)
+    assert t.face_sqft == 72u64
+    assert t.courses == 5u64
+    assert t.tons_tenths == 46u64
+    assert t.pallets == 4u64
+    assert t.materials_cents == 193200i64
+    assert t.cap_cents == 33600i64
+    assert t.labor_cents == 417600i64
+    assert t.installed_cents == 644400i64
+}
+
+test "veneer halves the stone and skipping caps drops the cap line" {
+    let stone = stone_for("ledge")
+    let single = takeoff(WallInput { length_ft: 24u64, height_ft: 3u64, faces: 1u64, cap: false, waste_percent: 10u64 }, stone)
+    let double = takeoff(WallInput { length_ft: 24u64, height_ft: 3u64, faces: 2u64, cap: true, waste_percent: 10u64 }, stone)
+    assert single.tons_tenths == 29u64
+    assert double.tons_tenths == 57u64
+    assert single.cap_cents == 0i64
+    assert double.cap_cents == 33600i64
+}
+
+test "pallets round up at the 1.5 ton break" {
+    assert pallets_for(15u64) == 1u64
+    assert pallets_for(16u64) == 2u64
+    assert pallets_for(0u64) == 0u64
+    assert tons_label(46u64) == "4.6 t"
+    assert tons_label(40u64) == "4.0 t"
+}
+
+test "unknown stone ids fall back to fieldstone" {
+    assert stone_for("nope").name == "Fieldstone"
+    assert stone_cards("nope") == stone_cards("fieldstone")
+    assert stone_cards("granite") != stone_cards("fieldstone")
+}
+
+test "caller text cannot break the elevation or the takeoff" {
+    let shell = elevation_shell(WallInput { length_ft: 12u64, height_ft: 2u64 })
+    assert shell.contains("<svg")
+    assert shell.contains("12 foot by 2 foot wall, 3 courses")
+    let panel = takeoff_panel(takeoff(WallInput {}, stone_for("fieldstone")), "<b>Free</b>")
+    assert panel.contains("&lt;b&gt;Free&lt;/b&gt;")
+    assert !panel.contains("<b>Free</b>")
+    let field = dimension_field(Quantity { name: "len", label: "<script>alert(1)</script>", initial: 24, min: 4, max: 120 }, "ft", "hi")
+    assert field.contains("&lt;script&gt;")
+    assert field.contains("id='len'")
+    assert field.contains("aria-describedby='len-hint'")
+    assert !field.contains("<script>")
+}

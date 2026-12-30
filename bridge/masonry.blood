@@ -1,0 +1,22 @@
+namespace bridge
+
+/// Fixed scalar interface for the wall takeoff. Counts are whole units except
+/// stone weight (tenths) and prices (cents). See hudger/masonry.js for keys.
+@export("wall")
+pub fn wall(metric: u32, length: u32, height: u32, faces: u32, cap: u32, waste: u32, coverage: u32, price: u32) -> f64 {
+    let spec = hudger.WallInput {
+        length_ft: length.to_u64(), height_ft: height.to_u64(), faces: faces.to_u64(),
+        cap: cap != 0, waste_percent: waste.to_u64(),
+    }
+    let t = hudger.price_wall(spec, coverage.to_u64(), price.to_u64())
+    match metric {
+        0 => t.face_sqft.to_f64()
+        1 => t.courses.to_f64()
+        2 => t.tons_tenths.to_f64()
+        3 => t.pallets.to_f64()
+        4 => t.materials_cents.to_f64()
+        5 => t.cap_cents.to_f64()
+        6 => t.labor_cents.to_f64()
+        _ => t.installed_cents.to_f64()
+    }
+}

@@ -3,13 +3,17 @@
   "private": true,
   "scripts": {
     "build": "bash build.sh",
-    "check": "blood check && blood lint && blood test && bun test hudger/assets.test.mjs",
+    "check": "blood check && blood lint && blood test && bun test ./hudger/assets.test.mjs",
+    "verify": "bun run check && bun run build && bun showroom/verify.mjs",
     "preview": "caddy file-server --listen 0.0.0.0:4418 --root dist"
   },
   "devDependencies": {
+    "@fontsource-variable/archivo": "6.0.1",
     "@fontsource-variable/gabarito": "6.0.0",
     "@fontsource-variable/jetbrains-mono": "6.0.1",
+    "@fontsource-variable/literata": "6.0.2",
     "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource-variable/schibsted-grotesk": "6.0.1",
     "@kineticons/core": "0.4.1"
   }
 }

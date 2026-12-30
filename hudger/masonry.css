@@ -1,0 +1,194 @@
+/* Dry-stack primitives. Every selector stays under .h-m-* so pages can
+   theme freely. Pairs with hudger/masonry.blood and hudger/masonry.js. */
+.h-m-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.h-m-field + .h-m-field {
+  margin-top: 18px;
+}
+.h-m-label {
+  font: 700 12px/1.4 var(--font, Manrope, system-ui, sans-serif);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0;
+}
+.h-m-label span {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  opacity: 0.72;
+}
+.h-m-hint {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  opacity: 0.78;
+}
+.h-m-build,
+.h-m-cards {
+  display: grid;
+  gap: 8px;
+}
+.h-m-pick {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  min-height: 48px;
+  border: 1px solid var(--edge, #cfcdda);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  cursor: pointer;
+}
+.h-m-pick:has(input:checked) {
+  border-color: var(--ink, #201a32);
+  box-shadow: inset 0 0 0 1px var(--ink, #201a32);
+}
+.h-m-pick:focus-within {
+  outline: 2px solid var(--focus, #6131dc);
+  outline-offset: 2px;
+}
+.h-m-pick input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex: none;
+  accent-color: var(--accent, #7342f4);
+}
+.h-m-pick > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.h-m-pick strong {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.h-m-pick small {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  opacity: 0.78;
+}
+.h-m-waste {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.h-m-waste input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--accent, #7342f4);
+}
+.h-m-waste output {
+  font: 700 14px/1 var(--mono, monospace);
+  font-variant-numeric: tabular-nums;
+  min-width: 4ch;
+  text-align: right;
+}
+.h-m-check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  min-height: 48px;
+  border: 1px dashed var(--edge, #cfcdda);
+  border-radius: 10px;
+}
+.h-m-check input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex: none;
+  accent-color: var(--accent, #7342f4);
+}
+.h-m-check-label > span {
+  display: grid;
+  gap: 2px;
+}
+.h-m-check-label strong {
+  font-size: 14px;
+}
+.h-m-check-label small {
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+.h-m-elev {
+  margin: 0;
+  min-width: 0;
+}
+.h-m-elev-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.h-m-elev-svg line {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.65;
+}
+.h-m-elev-svg text {
+  font-family: var(--mono, monospace);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  fill: currentColor;
+  text-anchor: middle;
+}
+.h-m-elev-cap {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.h-m-take {
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+.h-m-take > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid;
+}
+.h-m-take dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+.h-m-take dd {
+  margin: 0;
+  text-align: right;
+}
+.h-m-take output {
+  font: 700 15px/1.3 var(--mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.h-m-take .h-m-total output {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.h-m-notes {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-m-pick,
+  .h-m-check {
+    transition: none;
+  }
+}

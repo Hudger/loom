@@ -1,0 +1,69 @@
+namespace showroom
+
+priv fn masonry_examples() -> str {
+    let wall = hudger.WallInput { length_ft: 14, height_ft: 2 }
+    let t = hudger.takeoff(wall, hudger.stone_for("fieldstone"))
+    let out = spec("Dimension field", "Set a length and height in whole feet. These controls drive both the drawing and the estimate.", """
+        <div class="stone-dimensions">
+            ${hudger.dimension_field(hudger.Quantity { name: "wall-length", label: "Length", initial: 14, min: 4, max: 120 }, "ft", "From one end of the run to the other.")}
+            ${hudger.dimension_field(hudger.Quantity { name: "wall-height", label: "Height", initial: 2, min: 1, max: 6 }, "ft", "Wall face only. Exclude the top cap.")}
+        </div>
+        """, r#"hudger.dimension_field(hudger.Quantity {
+    name: "wall-length", label: "Length", initial: 14, min: 4, max: 120,
+}, "ft", "Measure the full run.")"#)
+    out.push(spec("Wall elevation", "The drawing uses the same scale on both axes. The label describes the wall in words.", hudger.elevation_shell(wall), "hudger.elevation_shell(hudger.WallInput { length_ft: 14, height_ft: 2 })"))
+    out.push(spec("Build options", "Switch from a wall face against a bank to a freestanding wall with two sides.", hudger.face_toggle(2), "hudger.face_toggle(2)"))
+    out.push(spec("Material selector", "Compare coverage and price per ton. The calculator reads the rates from the selected option.", hudger.stone_cards("fieldstone"), r#"hudger.stone_cards("fieldstone")"#))
+    out.push(spec("Cutting allowance", "Include a percentage for scraps and breakage. Weight rounds up to a tenth of a ton.", hudger.waste_field(10), "hudger.waste_field(10)"))
+    out.push(spec("Optional finish", "Add a separate line item by the foot. Watch the drawing and estimate change together.", hudger.cap_row(true), "hudger.cap_row(true)"))
+    out.push(spec("Material takeoff", "Blood calculates the initial price and updates it in WebAssembly. This is a sample budget, not a structural specification.", hudger.takeoff_panel(t, "Fieldstone"), r#"hudger.takeoff_panel(hudger.takeoff(
+    hudger.WallInput { length_ft: 14, height_ft: 2 },
+    hudger.stone_for("fieldstone"),
+), "Fieldstone")"#))
+    out.push("<a class='h-btn h-outline' href='drystack.html'>Open Drystack ${hudger.icon("arrow-up-right")}</a>")
+    out
+}
+
+priv fn snow_examples() -> str {
+    let routes = storm_routes_data()
+    let incidents = storm_incidents_data()
+    let crews = storm_crews_data()
+    let out = "<div data-fl data-ticks='9' data-tick='3'>"
+    out.push(spec("Route map", "Select a route to see its progress and crew below. Each map route also has a keyboard-accessible button in the list.", hudger.storm_map(routes, incidents, 3, "n1"), r#"hudger.storm_map([hudger.StormRoute {
+    id: "n1", code: "N-1", name: "Ridge Road", district: "Northgate",
+    miles_tenths: 142, crew_id: "p3", unit: "P3", status: "Plowing",
+    path: "M48,128 L168,108 L312,118 L452,100", stops: [5,18,34,52],
+    px: 258, py: 114,
+}], [], 3, "n1")"#))
+    out.push(spec("Shift playback", "Scrub between 4 a.m. and noon, or play the full shift. Map positions, route progress and incidents all follow this clock.", hudger.storm_timeline(9, 3, hudger.storm_status(routes, incidents, 3)), r#"hudger.storm_timeline(9, 3, "Shift starts at 4 AM")"#))
+    out.push(spec("Route progress", "The highlighted route matches the selection on the map. Its detail panel follows the current hour.", """
+        ${hudger.storm_routes(routes, 3, "n1")}
+        <p class="ops-note" role="status" data-fl-note>Selected N-1 Northgate Ridge.</p>
+        ${hudger.storm_route_panels(routes, crews, 3, "n1")}
+        """, r#"hudger.storm_routes([hudger.StormRoute {
+    id: "n1", code: "N-1", name: "Ridge Road", district: "Northgate",
+    miles_tenths: 142, crew_id: "p3", unit: "P3", status: "Plowing",
+    path: "M48,128 L168,108 L312,118 L452,100", stops: [5,18,34,52],
+    px: 258, py: 114,
+}], 3, "n1")"#))
+    out.push(spec("Crew roster", "Choose an operator to check their truck, assignment and dispatch channel.", """
+        ${hudger.storm_crews(crews, "n1")}
+        ${hudger.storm_crew_panels(crews, routes, 3, "n1")}
+        """, r#"hudger.storm_crews([hudger.StormCrew {
+    id: "p3", name: "M. Okafor", initials: "MO", truck: "Plow 19",
+    role: "Operator", status: "On route",
+}], "p3")"#))
+    out.push(spec("Incident queue", "Acknowledge open issues or show the location on the map. The counter tracks unacknowledged incidents at the selected hour.", """
+        <p class="ops-note" data-fl-open>3 open</p>
+        ${hudger.storm_incidents(incidents, 3)}
+        """, r#"hudger.storm_incidents([hudger.StormIncident {
+    id: "bus", title: "Stalled bus", location: "Foundry", route_id: "m2",
+    from_tick: 2, to_tick: 5, severity: "Major", x: 330, y: 232,
+}], 3)"#))
+    out.push(spec("Priority sites", "Jump from a facility to its route on the same page.", hudger.storm_sites(storm_sites_data()), r#"hudger.storm_sites([hudger.StormSite {
+    name: "General Hospital", kind: "Emergency access", route_id: "n1",
+    route_code: "N-1", status: "In progress",
+}])"#))
+    out.push("</div><a class='h-btn h-outline' href='frontline.html'>Open Frontline ${hudger.icon("arrow-up-right")}</a>")
+    out
+}

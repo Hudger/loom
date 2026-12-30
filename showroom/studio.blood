@@ -1,0 +1,81 @@
+namespace showroom
+
+priv struct Study {
+    slug: str
+    name: str
+    category: str
+    summary: str
+    body: str
+    dark: bool = false
+}
+
+priv fn studies() -> Vec<Study> {
+    [
+        Study {
+            slug: "afterlight", name: "Afterlight", category: "Landscape lighting",
+            summary: "Dim the garden at dusk, then size and price an installation.",
+            body: afterlight(), dark: true,
+        },
+        Study {
+            slug: "understory", name: "Understory", category: "Plant nursery",
+            summary: "Find plants by bloom month and take a priced list to the nursery.",
+            body: understory(),
+        },
+        Study {
+            slug: "drystack", name: "Drystack", category: "Masonry estimator",
+            summary: "Draw a wall to scale, check the quantities and price the installation.",
+            body: drystack(),
+        },
+        Study {
+            slug: "frontline", name: "Frontline", category: "Winter operations",
+            summary: "Replay a snow shift, follow a plow and clear an incident.",
+            body: frontline(),
+        },
+    ]
+}
+
+priv fn studio() -> str {
+    let out = "<div class='study-grid'>"
+    for item in studies() {
+        out.push("""
+        <section class="study-tile">
+            <a class="study-link" href="${item.slug}.html">
+                <div><img loading="lazy" src="assets/preview-${item.slug}.webp" alt=""></div>
+                <span class="h-row">${item.category}${hudger.icon("arrow-up-right")}</span>
+                <h2>${item.name}</h2>
+            </a>
+            <p>${item.summary}</p>
+            <a class="h-row" href="assets/${item.slug}.blood" download>${hudger.icon("download", 16)}Blood source</a>
+        </section>
+        """)
+    }
+    out.push("</div>")
+    out
+}
+
+priv fn study_page(site: Study) -> str {
+    let theme = if site.dark { "dark" } else { "light" }
+    """
+    <!doctype html>
+    <html lang="en" data-theme="$theme">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>${site.name} · Hudger Studio</title>
+        <link rel="icon" href="assets/hudger-symbol-violet.svg">
+        <link rel="stylesheet" href="assets/kit.css">
+        <link rel="stylesheet" href="assets/studio-base.css">
+        <link rel="stylesheet" href="assets/${site.slug}.css">
+        <script type="module" src="assets/${site.slug}.js"></script>
+    </head>
+    <body class="study-${site.slug}">
+        ${site.body}
+        <footer class="studio-colophon">
+            <a href="./#studio">${hudger.icon("arrow-left", 16)}Hudger Studio</a>
+            <span>Interactive example · Sample data</span>
+            <a href="assets/${site.slug}.blood" download>${hudger.icon("download", 16)}Blood source</a>
+        </footer>
+    </body>
+    </html>
+    """
+}

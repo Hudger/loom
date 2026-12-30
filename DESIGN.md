@@ -125,6 +125,8 @@ Use quiet motion on intent. Short moves settle within 240ms; Kineticons play on 
 
 Light and dark, touch and pointer. Printed estimates omit the shell. Use a flat ground and a single illustrated brand moment.
 
+The Studio deliberately changes type, spacing and composition. Afterlight gives the entire opening view to the lighting control and a pair of matched photos. Understory uses botanical plates, seasonal navigation and Literata. Drystack pairs expanded Archivo with a scaled elevation and a high-contrast job ticket. Frontline uses condensed Archivo, a timed map and a route list that works without the map. Keep each site's styling local. The showroom around them stays recognizably Hudger.
+
 ## Decisions
 
 Native HTML keeps links, labels, browser search and keyboard interaction intact. Share pricing and placement between native Blood tests and the browser via Wasm.

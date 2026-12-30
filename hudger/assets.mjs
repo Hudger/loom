@@ -1,10 +1,9 @@
 import { ICONS } from '@kineticons/core/icons'
 import { stringify, render, stylesheet, VARIANTS } from '@kineticons/core'
 
-// Resolve the markers emitted by hudger.icon. Only ship CSS for drawings in this document.
-export function inlineIcons(html) {
-  const catalog = new Map(ICONS.map((icon) => [icon.name, icon]))
-  const used = new Set()
+const catalog = new Map(ICONS.map((icon) => [icon.name, icon]))
+
+function resolveIcons(html, used) {
   const missing = new Set()
   const content = html.replace(
     /<i data-ki='([^']*)' data-size='(\d+)' data-style='([^']*)'><\/i>/g,
@@ -20,14 +19,32 @@ export function inlineIcons(html) {
     },
   )
   if (missing.size) throw new Error(`Unknown Kineticons: ${[...missing].join(', ')}`)
-  return { html: content, css: stylesheet([...used]) }
+  return content
+}
+
+// Resolve the markers emitted by hudger.icon. Only ship CSS for drawings in this build.
+export function inlineIcons(html) {
+  const used = new Set()
+  return { html: resolveIcons(html, used), css: stylesheet([...used]) }
 }
 
 if (import.meta.main) {
-  const [input, out] = Bun.argv.slice(2)
+  const [input, out, manifest] = Bun.argv.slice(2)
   if (!input || !out) throw new Error('Usage: bun hudger/assets.mjs INPUT.html OUTPUT_DIR')
-  const { html, css } = inlineIcons(await Bun.file(input).text())
+  const used = new Set()
   const write = (path, data) => Bun.write(`${out}/assets/${path}`, data)
+  const fonts = ['manrope', 'jetbrains-mono', 'gabarito']
+  if (manifest) {
+    const pages = (await Bun.file(manifest).text()).trim().split('\n')
+    for (const name of pages) {
+      if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`Invalid page name: ${name}`)
+      const source = await Bun.file(`out/${name}.html`).text()
+      await Bun.write(`${out}/${name}.html`, resolveIcons(source, used))
+    }
+    fonts.push('literata', 'archivo', 'schibsted-grotesk')
+  }
+  const html = resolveIcons(await Bun.file(input).text(), used)
+  const css = stylesheet([...used])
   const files = Array.from(new Bun.Glob('*.css').scanSync(import.meta.dir)).sort()
   const kit = await Promise.all(files.map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
   await write('kit.css', [css, ...kit].join('\n'))
@@ -37,9 +54,10 @@ if (import.meta.main) {
   for (const file of new Bun.Glob('*.js').scanSync(import.meta.dir)) {
     await write(file, Bun.file(`${import.meta.dir}/${file}`))
   }
-  for (const name of ['manrope', 'jetbrains-mono', 'gabarito']) {
+  for (const name of fonts) {
     const path = `node_modules/@fontsource-variable/${name}`
-    await write(`${name}.woff2`, Bun.file(`${path}/files/${name}-latin-wght-normal.woff2`))
+    const axes = ['literata', 'archivo'].includes(name) ? 'standard' : 'wght'
+    await write(`${name}.woff2`, Bun.file(`${path}/files/${name}-latin-${axes}-normal.woff2`))
     await write(`${name}-LICENSE.txt`, Bun.file(`${path}/LICENSE`))
   }
   for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
