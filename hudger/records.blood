@@ -29,6 +29,9 @@ priv fn grouped(n: u64) -> str {
     }
 }
 
+/// Whole dollars as plain text for display in a browser view.
+pub fn whole_price(amount: u64) -> str { "$$${grouped(amount)}" }
+
 /// Integer cents as dollars with thousands separators, e.g. $1,240.00.
 /// A negative balance gains a leading minus.
 pub fn money(cents: i64) -> str {

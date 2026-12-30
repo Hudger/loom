@@ -1,0 +1,89 @@
+namespace apps
+
+test "punch seed holds five open and two closed field tickets" {
+    let all = punch_seed()
+    assert all.len() == 7
+    assert punch_open_count(all) == 5
+    assert punch_closed_count(all) == 2
+}
+
+test "punch filters show only the chosen lane" {
+    let all = punch_seed()
+    assert punch_first_visible(all, .Open) == "pl-1042"
+    assert punch_first_visible(all, .Closed) == "pl-1031"
+    assert punch_first_visible(all, .All) == "pl-1042"
+    assert punch_should_show(punch_selected_ticket(all, "pl-1042", .Open), .Open)
+    let shut = punch_selected_ticket(all, "pl-1031", .Closed)
+    assert shut.id == "pl-1031"
+    assert punch_should_show(shut, .Closed)
+    assert !punch_should_show(shut, .Open)
+}
+
+test "punch next and previous wrap across the visible lane" {
+    let all = punch_seed()
+    assert punch_next_id(all, .Open, "pl-1042") == "pl-1041"
+    assert punch_prev_id(all, .Open, "pl-1042") == "pl-1036"
+    assert punch_next_id(all, .Open, "pl-1036") == "pl-1042"
+    assert punch_next_id(all, .Closed, "pl-1031") == "pl-1028"
+}
+
+test "punch resolve closes, advances selection and undo restores" {
+    let s = punch_initial()
+    assert s.selected == "pl-1042"
+    punch_apply(mut s, .PunchResolve("pl-1042"))
+    assert punch_open_count(s.tickets) == 4
+    assert !s.last_closed.is_empty()
+    assert s.last_closed == "pl-1042"
+    assert s.selected == "pl-1041"
+    punch_apply(mut s, .PunchUndo)
+    assert punch_open_count(s.tickets) == 5
+    assert s.last_closed.is_empty()
+    assert s.selected == "pl-1042"
+}
+
+test "undo after filter changes always targets the visible reopened ticket" {
+    let s = punch_initial()
+    punch_apply(mut s, .PunchResolve("pl-1042"))
+    punch_apply(mut s, .PunchFilter(.Closed))
+    punch_apply(mut s, .PunchUndo)
+    assert s.selected == "pl-1042"
+    assert punch_selected_ticket(s.tickets, s.selected, s.filter).id == s.selected
+    punch_apply(mut s, .PunchAssign("pl-1042", "Priya N."))
+    assert punch_selected_ticket(s.tickets, s.selected, s.filter).assignee == "Priya N."
+}
+
+test "a closed ticket cannot be resolved twice or reopened with stale undo" {
+    let s = punch_initial()
+    punch_apply(mut s, .PunchFilter(.Closed))
+    punch_apply(mut s, .PunchResolve("pl-1031"))
+    punch_apply(mut s, .PunchUndo)
+    assert punch_open_count(s.tickets) == 5
+}
+
+test "punch assign updates the ticket and appends history" {
+    let s = punch_initial()
+    punch_apply(mut s, .PunchAssign("pl-1042", "Maya R."))
+    punch_apply(mut s, .PunchAssign("pl-1042", "Maya R."))
+    let cur = punch_selected_ticket(s.tickets, s.selected, s.filter)
+    assert cur.assignee == "Maya R."
+    assert cur.history.len() == 3
+}
+
+test "punch kit labels stay muted except urgent" {
+    assert hudger.punch_priority_kind("Urgent") == "urgent"
+    assert hudger.punch_priority_kind("High") == "high"
+    assert hudger.punch_priority_kind("Normal") == "normal"
+    assert hudger.punch_filter_label(0) == "Open"
+    assert hudger.punch_filter_label(1) == "Closed"
+    assert hudger.punch_assignees().len() == 5
+}
+
+test "ticket fragment renders an embeddable island without a second main landmark" {
+    let html = punchlist()
+    assert html.contains("Dispatch inbox")
+    assert !html.contains("<main")
+    assert html.contains("punchlist")
+    assert html.contains("assets/apps.wasm")
+    assert !html.contains("<svg")
+    assert html.contains("No-heat")
+}

@@ -1,0 +1,36 @@
+.view-source {
+  border-top: 1px solid var(--line);
+}
+.view-source .spread,
+.view-source > p {
+  margin: 10px 16px;
+}
+.view-source .spread {
+  font: 600 16px var(--display);
+}
+.view-source samp {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.view-source > p {
+  line-height: 1.6;
+  font-size: 13px;
+}
+[data-page='crm'] .spec > .h-panel > .sample {
+  padding: clamp(10px, 1.8cqi, 22px);
+}
+[data-page='crm'].single-component {
+  max-width: none;
+}
+main:has([data-page='crm'].single-component) .component-path {
+  max-width: none;
+}
+@container (max-width: 510px) {
+  [data-page='crm'] .spec > .h-panel > .sample {
+    padding: 12px 4px;
+  }
+  [data-page='crm'] .sample .sl-head,
+  [data-page='crm'] .sample .sl-tools {
+    margin-inline: 8px;
+  }
+}

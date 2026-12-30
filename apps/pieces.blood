@@ -1,0 +1,210 @@
+namespace apps
+
+// The part's prop selects a specimen; state belongs to that specific mount.
+// Reuse the hudger_web calls inside your own view with your own message type.
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum Piece {
+    @std.Default(default)
+    Toolbar
+    Choice
+    Counter
+    Stage
+    Opportunity
+    Price
+    Priority
+    Undo
+    Empty
+    Reorder
+    Supplies
+    Checklist
+    Progress
+    Photo
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub struct PieceState {
+    pub example: Piece = .Toolbar
+    pub active: bool = false
+    pub count: u32 = 2
+    pub position: u32 = 1
+}
+
+@derive(Copy, Eq, Show)
+pub enum PieceMsg { Toggle, Choose(bool), More, Less, Up, Down, Reset }
+
+pub fn update_piece(mut s: PieceState, m: PieceMsg) {
+    match m {
+        .Toggle => s.active = !s.active,
+        .Choose(active) => s.active = active,
+        .More => if s.count < 10 { s.count += 1 },
+        .Less => if s.count > 0 { s.count -= 1 },
+        .Up => if s.position > 0 { s.position -= 1 },
+        .Down => if s.position < 2 { s.position += 1 },
+        .Reset => s = PieceState { example: s.example, count: if s.example == .Progress { 0 } else { 2 } },
+    }
+}
+
+priv fn piece_event(mut s: PieceState, move msg: PieceMsg, mut cmds: web.Cmds<PieceMsg>) {
+    update_piece(mut s, msg)
+    if msg == .Up || msg == .Down {
+        let movers = web.Id.root().child("mulch-row").child("mulch")
+        cmds.focus(movers.child(if msg == .Up { "up" } else { "down" }))
+    }
+}
+
+priv fn piece_toolbar(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "sl-mode", role: "group", label: "Project layout") { v =>
+        hudger_web.tool(mut v, hudger_web.Tool { key: "board", title: "Board", glyph: "kanban", toggle: true, active: !s.active }) { => .Choose(false) }
+        hudger_web.tool(mut v, hudger_web.Tool { key: "list", title: "List", glyph: "list", toggle: true, active: s.active }) { => .Choose(true) }
+    }
+    v.p(class: "h-muted") { v => v.text(if s.active { "List selected" } else { "Board selected" }) }
+}
+
+priv fn piece_choice(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "h-choices", role: "group", label: "Visit cadence") { v =>
+        hudger_web.choice(mut v, hudger.care_option(.Weekly, !s.active), .Choose(false))
+        hudger_web.choice(mut v, hudger.care_option(.Alternate, s.active), .Choose(true))
+    }
+}
+
+priv fn piece_counter(s: PieceState, mut v: web.View<PieceMsg>) {
+    let display = hudger.CountDisplay { key: "crew", label: "crew size", value: "${s.count} on site", at_min: s.count == 0, at_max: s.count >= 10 }
+    hudger_web.counter(mut v, display, .Less, .More)
+}
+
+priv fn piece_stage(s: PieceState, mut v: web.View<PieceMsg>) {
+    let lane = hudger_web.LaneHead { label: "Site visit", count: s.count.to_u64(), stage: 1, amount: hudger.whole_price(s.count.to_u64() * 750u64), full: s.count == 10 }
+    v.div(class: "sl-lane") { v =>
+        hudger_web.lane_head(mut v, lane) { => .More }
+        v.p(class: "h-muted") { v => v.text(if s.count == 10 { "Lane at capacity" } else { "Each visit is $$750" }) }
+        hudger_web.button(mut v, hudger_web.Action { key: "reset", title: "Reset", kind: .Outline, small: true }, .Reset)
+    }
+}
+
+priv fn piece_opportunity(s: PieceState, mut v: web.View<PieceMsg>) {
+    let card = hudger_web.SalesItem {
+        id: 1, title: "Front courtyard", client: "Maple House", expanded: .Some(s.active),
+        amount: "$$12,800", stage: "Site visit", photo: "entry",
+        owner: "Mae Foster", portrait: "p1", activity: "Yesterday",
+    }
+    hudger_web.sales_item(mut v, card) { => .Toggle }
+    if s.active {
+        v.p(class: "h-muted", role: "status") { v => v.text("Next visit: Friday at 9:30 AM. Meet at the side gate.") }
+    }
+}
+
+priv fn piece_price(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "h-row wrap") { v =>
+        hudger_web.stat(mut v, "Approved", "$$12,800")
+        hudger_web.stat(mut v, "Balance due", if s.active { "$$6,400" } else { "$$12,800" })
+        hudger_web.badge(mut v, if s.active { "Deposit paid" } else { "Awaiting deposit" }, if s.active { .Green } else { .Amber })
+    }
+    hudger_web.button(mut v, hudger_web.Action { key: "deposit", title: if s.active { "Undo sample payment" } else { "Simulate deposit" }, kind: .Outline }, .Toggle)
+}
+
+priv fn piece_priority(_s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "h-row wrap") { v =>
+        hudger_web.pli_badge(mut v, "Urgent", "urgent")
+        hudger_web.pli_badge(mut v, "High", "high")
+        hudger_web.pli_badge(mut v, "Normal", "normal")
+        hudger_web.pli_badge(mut v, "Resolved", "closed")
+    }
+}
+
+priv fn piece_undo(s: PieceState, mut v: web.View<PieceMsg>) {
+    if s.active || s.position == 2 {
+        v.p { v => v.text(if s.active { "Ticket reopened" } else { "Ticket stays resolved" }) }
+        hudger_web.button(mut v, hudger_web.Action { key: "again", title: "Replay", kind: .Outline }, .Reset)
+    } else {
+        hudger_web.pli_undo(mut v, "Resolved · Gate repair", .Toggle, .Down)
+    }
+}
+
+priv fn piece_empty(_s: PieceState, mut v: web.View<PieceMsg>) {
+    hudger_web.pli_empty(mut v, "All caught up", "No open tickets for the North crew.")
+}
+
+priv fn piece_reorder(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "dsh-doc") { v =>
+        for i in 0..3 {
+            if i.to_u32() == s.position {
+                v.div(key: "mulch-row", class: "h-row wrap") { v =>
+                    v.el("strong") { v => v.text("Mulch trees") }
+                    hudger_web.dsh_movers(mut v, "mulch", "Mulch trees", .Up, .Down, hudger_web.DshEnds { first: i == 0, last: i == 2 })
+                }
+            } else {
+                let edge = i == 0 || (i == 1 && s.position == 0)
+                v.p(key: if edge { "edge" } else { "trim" }, class: "h-muted") { v => v.text(if edge { "Edge beds" } else { "Trim hedges" }) }
+            }
+        }
+    }
+}
+
+priv fn piece_supplies(s: PieceState, mut v: web.View<PieceMsg>) {
+    let display = hudger.CountDisplay { key: "bags", label: "bags", value: hudger.dsh_qty_label(s.count.to_u64(), "bag"), at_min: s.count == 0, at_max: s.count == 10 }
+    v.div(class: "dsh-doc") { v =>
+        v.el("strong") { v => v.text("Cedar mulch") }
+        hudger_web.dsh_stepper(mut v, display, .Less, .More)
+    }
+}
+
+priv fn piece_checklist(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "dsh-doc") { v =>
+        hudger_web.dsh_block(mut v, "walk", "Walk the site", s.active) { v =>
+            v.label(class: "dsh-check") { v =>
+                v.checkbox("walk-done", "Walk the site", s.active) { on => .Choose(on) }
+                v.span(class: "dsh-check-text") { v => v.text("Walk the site") }
+            }
+            v.p(class: "h-muted") { v => v.text(if s.active { "Walk complete" } else { "Flag sprinkler heads before mowing." }) }
+        }
+    }
+}
+
+priv fn piece_progress(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "dsh-doc") { v =>
+        hudger_web.dsh_progress(mut v, "${s.count} of 10 stops", "--dsh-p:${s.count * 10}%")
+        hudger_web.button(mut v, hudger_web.Action { key: "stop", title: if s.count == 10 { "Start over" } else { "Finish stop" }, small: true }, if s.count == 10 { .Reset } else { .More })
+    }
+}
+
+priv fn piece_photo(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "dsh-doc") { v =>
+        if s.active {
+            hudger_web.dsh_photo(mut v, "assets/path-after.webp", "Repaired flagstone path", "After · Tuesday")
+        } else {
+            hudger_web.dsh_photo(mut v, "assets/path-before.webp", "Path with uneven stones", "Before · Monday")
+        }
+    }
+    hudger_web.button(mut v, hudger_web.Action { key: "flip", title: if s.active { "Show before" } else { "Show after" }, kind: .Outline }, .Toggle)
+}
+
+priv fn piece_draw(s: PieceState, mut v: web.View<PieceMsg>) {
+    v.div(class: "h-web-sample") { v =>
+        match s.example {
+            .Toolbar => piece_toolbar(s, mut v),
+            .Choice => piece_choice(s, mut v),
+            .Counter => piece_counter(s, mut v),
+            .Stage => piece_stage(s, mut v),
+            .Opportunity => piece_opportunity(s, mut v),
+            .Price => piece_price(s, mut v),
+            .Priority => piece_priority(s, mut v),
+            .Undo => piece_undo(s, mut v),
+            .Empty => piece_empty(s, mut v),
+            .Reorder => piece_reorder(s, mut v),
+            .Supplies => piece_supplies(s, mut v),
+            .Checklist => piece_checklist(s, mut v),
+            .Progress => piece_progress(s, mut v),
+            .Photo => piece_photo(s, mut v),
+        }
+    }
+}
+
+pub fn pieces_part() -> web.Part<PieceState, PieceMsg, Piece> {
+    web.Part.from("hudger-piece", { move p => PieceState { example: p } }, piece_draw, piece_event)
+}
+
+pub fn piece(example: Piece) -> str {
+    web.render_html() { v =>
+        v.island(pieces_part().with(example), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}

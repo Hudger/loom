@@ -1,0 +1,26 @@
+namespace showroom
+
+priv fn crm_examples() -> str {
+    let out = spec("Sales pipeline", "Search projects, switch between board and list, move work between stages, or open a project to change its owner and log a note.", apps.pipeline(), "apps.pipeline()", "sales_overview", "pipeline")
+    out.push(spec("Dispatch inbox", "Assign a ticket, resolve it and undo the change. The issue list and activity panel follow the same selection.", apps.punchlist(), "apps.punchlist()", "punch_draw", "punchlist"))
+    out.push(spec("Crew day sheet", "Change the order of a job, check off steps, adjust material counts and finish or reopen a shift.", apps.daysheet(), "apps.daysheet()", "dsh_draw", "daysheet"))
+    out
+}
+
+priv fn piece_examples() -> str {
+    let out = spec("Opportunity card", "Open a project card to see the next visit. The same component works in a board lane or compact list.", apps.piece(.Opportunity), "apps.piece(.Opportunity)", "piece_opportunity")
+    out.push(spec("View switch", "Two typed actions share one controlled selection.", apps.piece(.Toolbar), "apps.piece(.Toolbar)", "piece_toolbar"))
+    out.push(spec("Plan tiles", "Choose a service frequency with the same plan options as the quote calculator.", apps.piece(.Choice), "apps.piece(.Choice)", "piece_choice"))
+    out.push(spec("Crew counter", "Change the crew size from zero to ten. Each step is a separate message.", apps.piece(.Counter), "apps.piece(.Counter)", "piece_counter"))
+    out.push(spec("Pipeline lane", "Add a visit to update the count and value together. Reset clears the extra visits.", apps.piece(.Stage), "apps.piece(.Stage)", "piece_stage"))
+    out.push(spec("Balance and deposit", "Simulate a payment and watch the status and remaining balance change.", apps.piece(.Price), "apps.piece(.Price)", "piece_price"))
+    out.push(spec("Ticket priority", "Use the same priority names on the card and inside the ticket.", apps.piece(.Priority), "apps.piece(.Priority)", "piece_priority"))
+    out.push(spec("Undo strip", "Reopen the last ticket or dismiss the notice without changing the result.", apps.piece(.Undo), "apps.piece(.Undo)", "piece_undo"))
+    out.push(spec("Empty queue", "Announce that the selected crew has no tickets left.", apps.piece(.Empty), "apps.piece(.Empty)", "piece_empty"))
+    out.push(spec("Reorder controls", "Move one task at a time without dragging. The buttons disable at the ends.", apps.piece(.Reorder), "apps.piece(.Reorder)", "piece_reorder"))
+    out.push(spec("Materials stepper", "Keep quantities within the available stock and format the unit with the count.", apps.piece(.Supplies), "apps.piece(.Supplies)", "piece_supplies"))
+    out.push(spec("Task block", "Mark a task complete and toggle it back on if the crew needs to revisit it.", apps.piece(.Checklist), "apps.piece(.Checklist)", "piece_checklist"))
+    out.push(spec("Stop progress", "Update the tick meter and readable status after each stop.", apps.piece(.Progress), "apps.piece(.Progress)", "piece_progress"))
+    out.push(spec("Job photo", "Switch between two captioned visits at the same address.", apps.piece(.Photo), "apps.piece(.Photo)", "piece_photo"))
+    out
+}

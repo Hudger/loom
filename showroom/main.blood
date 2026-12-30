@@ -21,6 +21,9 @@ priv fn rail() -> str {
             ${link("components", "Components", "layout-grid")}
             ${link("start", "Getting started", "book-open")}
             ${link("integrations", "Blood Web", "code")}
+            <h3>Workflows</h3>
+            ${link("crm", "CRM widgets", "kanban")}
+            ${link("web-controls", "Web controls", "blocks")}
             <h3>Foundations</h3>
             ${link("colors", "Colors & brand", "palette")}
             ${link("typography", "Typography", "type")}
@@ -139,6 +142,8 @@ priv fn page(slug: str, title: str, desc: str, body: str) -> str {
 priv fn catalog() -> str {
     """
     ${component_index()}
+    ${page("crm", "CRM widgets", "Interactive Blood Web components with local sample data. Open one to work with it independently.", crm_examples())}
+    ${page("web-controls", "Web controls", "Small Blood Web views with typed messages. Each example has its own state. Open Blood to copy the view or download the complete module.", piece_examples())}
     ${page("layout", "Layout", "Combine rendered components with responsive rows, columns and frames. Escape customer text before passing it as child markup.", layout_examples())}
     ${page("promo", "Marketing", "Build a landing page from individual sections. Replace the copy, links and photos with yours.", promo_examples())}
     ${page("studio", "Site studio", "Full-page designs built from the same Blood kit. Open a site to try it, or download its source below.", studio())}

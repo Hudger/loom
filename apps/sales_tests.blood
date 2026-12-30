@@ -1,0 +1,73 @@
+namespace apps
+
+test "pipeline filter, row order and stage totals agree" {
+    let s = sample_pipeline()
+    assert sales_rows(s).len() == 12
+    assert sales_amount(s, sales_rows(s), 0) == 20230
+    pipeline_reduce(mut s, .Filter(.Follow))
+    assert sales_rows(s).len() == 3
+    pipeline_reduce(mut s, .ByPrice)
+    let hits = sales_rows(s)
+    assert s.deals[hits[0]].id == 112
+    pipeline_reduce(mut s, .Search("tErRaCe"))
+    assert sales_rows(s).len() == 1
+    pipeline_reduce(mut s, .Clear)
+    pipeline_reduce(mut s, .Filter(.Mine))
+    assert sales_rows(s).len() == 4
+    pipeline_reduce(mut s, .List(true))
+    assert sales_rows(s).len() == 4
+}
+
+test "move and undo target a record, even after filtering" {
+    let s = sample_pipeline()
+    let original = s.deals[3].clone()
+    pipeline_reduce(mut s, .Pick(112))
+    pipeline_reduce(mut s, .Advance(3))
+    assert sales_amount(s, sales_rows(s), 3) == 43500
+    assert s.deals[3].history.len() == 3
+    pipeline_reduce(mut s, .Back)
+    pipeline_reduce(mut s, .Filter(.Follow))
+    assert sales_rows(s).len() == 2
+    pipeline_reduce(mut s, .Undo)
+    assert s.deals[3] == original
+    assert sales_rows(s).len() == 3
+    pipeline_reduce(mut s, .Undo)
+    assert s.deals[3] == original
+}
+
+test "opening a different record dismisses the previous record's undo" {
+    let s = sample_pipeline()
+    pipeline_reduce(mut s, .Pick(112))
+    pipeline_reduce(mut s, .Advance(3))
+    pipeline_reduce(mut s, .Back)
+    let other = s.deals[0].id
+    pipeline_reduce(mut s, .Pick(other))
+    assert s.notice.is_empty()
+    pipeline_reduce(mut s, .Undo)
+    assert s.deals[3].stage == 3
+}
+
+test "creation rejects invalid values and duplicate events, then records notes" {
+    let s = sample_pipeline()
+    pipeline_reduce(mut s, .New(2))
+    pipeline_reduce(mut s, .Job("  Retaining wall  "))
+    pipeline_reduce(mut s, .Customer("Maple Street"))
+    pipeline_reduce(mut s, .Price("0"))
+    pipeline_reduce(mut s, .Create)
+    assert !s.error.is_empty()
+    assert s.deals.len() == 12
+    pipeline_reduce(mut s, .Price("7500"))
+    pipeline_reduce(mut s, .Create)
+    pipeline_reduce(mut s, .Create)
+    assert s.deals.len() == 13
+    assert s.deals[12].title == "Retaining wall"
+    assert s.deals[12].stage == 2
+    assert s.deals[12].value == 7500
+    pipeline_reduce(mut s, .Note("Meet <Gary> at noon."))
+    pipeline_reduce(mut s, .SaveNote)
+    assert s.deals[12].history[1] == "Mae Foster: Meet <Gary> at noon."
+    pipeline_reduce(mut s, .Owner(1))
+    pipeline_reduce(mut s, .Undo)
+    assert s.deals[12].owner == 0
+    assert s.deals[12].history.len() == 2
+}

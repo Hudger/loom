@@ -24,7 +24,7 @@ priv fn component_index() -> str {
                 <h2>Saved on this device</h2>
                 ${hudger.button("Copy Blood", "copy-selection", hudger.Button { kind: .Outline, small: true, glyph: "copy" })}
             </div>
-            <p class="h-muted">Copy the selected snippets in the order you saved them.</p>
+            <p class="h-muted">Copy in saved order. Calls starting with <code>apps.</code> need the Blood Web modules from this kit.</p>
         </div>
         <p role="status" class="catalog-result"></p>
         <div class="catalog-gallery"></div>

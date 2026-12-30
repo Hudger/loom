@@ -9,6 +9,8 @@ assert.equal(new Set(pages).size, pages.length, 'duplicate Studio slug')
 const required = new Set()
 const snippets = []
 const components = []
+const webViews = []
+const webIcons = new Set((await Bun.file('hudger_web/icons.txt').text()).trim().split(/\s+/))
 const references = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls']
 const element = (callback) => ({ element: callback })
 for (const slug of ['index', ...pages]) {
@@ -25,6 +27,8 @@ for (const slug of ['index', ...pages]) {
       '*',
       element((node) => {
         const id = node.getAttribute('id')
+        const icon = node.getAttribute('data-wicon')
+        if (icon) assert.ok(webIcons.has(icon), `${slug}: unknown island icon ${icon}`)
         if (id) {
           assert.ok(!ids.has(id), `${slug}: duplicate id ${id}`)
           ids.add(id)
@@ -65,6 +69,15 @@ for (const slug of ['index', ...pages]) {
       text(chunk) {
         components.at(-1).title += chunk.text
       },
+    })
+    .on('section.spec [data-web-view]', element((node) => {
+      webViews.push({ name: node.getAttribute('data-web-view'), body: '' })
+    }))
+    .on('section.spec samp[data-source]', {
+      element(node) {
+        webViews.at(-1).file = node.getAttribute('data-source')
+      },
+      text(chunk) { webViews.at(-1).body += chunk.text },
     })
     .on('section.spec pre code', {
       element() {
@@ -191,8 +204,18 @@ assert.ok(routes.has('#fields/measurement-with-units'))
 assert.ok(matches(normalize('Job fields hudger.measure_field'), 'measure field'))
 assert.ok(!matches(normalize('Job fields hudger.money_field'), 'money address'))
 await Bun.write('out/components.json', JSON.stringify(components, null, 2))
-for (const example of examples)
-  assert.ok(example.startsWith('hudger.'), `Expected a Blood expression: ${example}`)
+const plainCalls = examples.filter((expr) => expr.startsWith('hudger.'))
+const webCalls = examples.filter((expr) => expr.startsWith('apps.'))
+assert.equal(examples.length, plainCalls.length + webCalls.length, 'expected a native or Web example')
+assert.equal(webCalls.length, webViews.length, 'each Web example needs the actual view')
+assert.ok(webCalls.includes('apps.pipeline()') && webCalls.includes('apps.piece(.Counter)'))
+for (const view of webViews) {
+  const original = await Bun.file(`apps/${view.file}.blood`).text()
+  assert.equal(await Bun.file(`dist/assets/${view.file}-app.blood`).text(), original)
+  const body = decode(view.body)
+  assert.ok(body.includes(`fn ${view.name}(`) && original.includes(body), `stale view: ${view.name}`)
+}
+assert.equal(await Bun.file('dist/assets/sales-model.blood').text(), await Bun.file('apps/sales.blood').text())
 const dir = (await $`mktemp -d out/consumer.XXXXXXXX`.text()).trim()
 await $`mkdir ${dir}/consumer ${dir}/hudger`
 await $`cp hudger/*.blood ${dir}/hudger/`
@@ -207,11 +230,11 @@ await Bun.write(
 )
 await $`blood pkg lock --offline`.cwd(dir)
 assert.ok(!(await Bun.file(`${dir}/package.lock`).text()).includes('blood-web'), 'core linked the framework')
-const checks = examples.map((expr) => `    assert !${expr}.is_empty()`).join('\n')
+const checks = plainCalls.map((expr) => `    assert !${expr}.is_empty()`).join('\n')
 await Bun.write(
   `${dir}/consumer/main.blood`,
   `namespace consumer
-${composition(examples)}
+${composition(plainCalls)}
 pub fn main() {
 ${checks}
     assert !hudger.care_quote().is_empty()
@@ -221,5 +244,32 @@ ${checks}
 )
 await $`blood run consumer.main`.cwd(dir)
 console.log(
-  `Compiled and rendered ${snippets.length} catalog snippets, saved composition and the Fairway quote in a plain Blood consumer.`,
+  `Compiled and rendered ${plainCalls.length} catalog snippets, saved composition and the Fairway quote in a plain Blood consumer.`,
 )
+
+// Add the framework only after checking the independent, plain consumer.
+await $`mkdir ${dir}/apps ${dir}/hudger_web`
+await $`cp apps/*.blood ${dir}/apps/`
+await $`cp hudger_web/*.blood ${dir}/hudger_web/`
+await Bun.write(
+  `${dir}/workspace.blood`,
+  `Workspace { members: ["hudger", "hudger_web", "apps", "consumer"], toolchain: "${toolchain}" }\n`,
+)
+await Bun.write(
+  `${dir}/consumer/package.blood`,
+  'Package { name: "consumer", deps: [Dep { name: "hudger" }, Dep { name: "apps" }] }\n',
+)
+const webChecks = webCalls.map((expr) => `    assert ${expr}.contains("data-bw-island=")`).join('\n')
+await Bun.write(`${dir}/consumer/main.blood`, `namespace consumer
+${composition(examples)}
+pub fn main() {
+${webChecks}
+    let html = components()
+    assert html.contains("hudger-piece")
+    assert html.contains("h-plot")
+    assert html.contains("pipeline")
+}
+`)
+await $`blood pkg lock --offline`.cwd(dir)
+await $`blood run consumer.main`.cwd(dir)
+console.log(`Compiled and rendered ${webCalls.length} Web examples and the mixed ${examples.length}-component selection.`)

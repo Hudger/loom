@@ -1,0 +1,148 @@
+namespace apps
+
+// Native tests for the Pearson walk day sheet: transitions, counts and the
+// SSR fragment. Rendering escape itself is framework-owned; here we assert
+// user text is stored verbatim and the fragment carries the island, copy
+// and photo assets.
+
+priv fn dsh_fresh() -> DshState {
+    dsh_init(web.Empty {})
+}
+
+priv fn dsh_note_at(s: DshState, id: u64) -> str {
+    let at = dsh_index(s, id)
+    if at >= s.blocks.len() {
+        return ""
+    }
+    let seen = s.blocks.get_view(at)
+    if seen is .Some(b) {
+        return b.note.clone()
+    }
+    ""
+}
+
+priv fn dsh_order(s: DshState) -> Vec<u64> {
+    let ids: Vec<u64> = []
+    for b in s.blocks {
+        ids.push(b.id)
+    }
+    ids
+}
+
+test "seed sheet opens with the Pearson walk and four open blocks" {
+    let s = dsh_fresh()
+    assert s.blocks.len() == 4u64
+    assert s.gate.contains("4410")
+    assert !s.finished
+    assert s.done == 0u64
+    assert s.total == 4u64
+    assert s.materials == 11u64
+    assert s.pct == 0u64
+    assert dsh_index(s, 1u64) == 0u64
+    assert dsh_index(s, 4u64) == 3u64
+    assert dsh_index(s, 99u64) == 4u64
+}
+
+test "toggling blocks drives the stored progress counts" {
+    let s = dsh_fresh()
+    dsh_apply(mut s, .Toggle(2u64, true))
+    assert s.done == 1u64
+    assert s.pct == 25u64
+    dsh_apply(mut s, .Toggle(2u64, true))
+    assert s.done == 1u64
+    dsh_apply(mut s, .Toggle(2u64, false))
+    assert s.done == 0u64
+    assert s.pct == 0u64
+    dsh_apply(mut s, .Toggle(9u64, true))
+    assert s.done == 0u64
+    assert s.materials == 11u64
+}
+
+test "reorder swaps neighbours and stops at the ends" {
+    let s = dsh_fresh()
+    dsh_apply(mut s, .Up(3u64))
+    assert dsh_order(s) == [1u64, 3u64, 2u64, 4u64]
+    dsh_apply(mut s, .Down(3u64))
+    assert dsh_order(s) == [1u64, 2u64, 3u64, 4u64]
+    dsh_apply(mut s, .Up(1u64))
+    assert dsh_order(s) == [1u64, 2u64, 3u64, 4u64]
+    dsh_apply(mut s, .Down(4u64))
+    assert dsh_order(s) == [1u64, 2u64, 3u64, 4u64]
+    dsh_apply(mut s, .Down(1u64))
+    assert dsh_order(s) == [2u64, 1u64, 3u64, 4u64]
+    dsh_apply(mut s, .Up(99u64))
+    assert dsh_order(s) == [2u64, 1u64, 3u64, 4u64]
+    assert s.done == 0u64
+    assert s.materials == 11u64
+}
+
+test "material counts stay inside 0 to 99" {
+    let s = dsh_fresh()
+    dsh_apply(mut s, .More(3u64))
+    assert s.materials == 12u64
+    dsh_apply(mut s, .Less(3u64))
+    dsh_apply(mut s, .Less(3u64))
+    assert s.materials == 10u64
+    for i in 0..20u64 {
+        dsh_apply(mut s, .Less(3u64))
+    }
+    let seen = s.blocks.get_view(dsh_index(s, 3u64))
+    if seen is .Some(b) {
+        assert b.qty == 0u64
+    } else {
+        assert false
+    }
+    assert s.materials == 7u64
+    assert hudger.dsh_clamp_qty(-5i64) == 0u64
+    assert hudger.dsh_clamp_qty(150i64) == 99u64
+    assert hudger.dsh_clamp_qty(7i64) == 7u64
+}
+
+test "notes and the gate keep their text verbatim" {
+    let s = dsh_fresh()
+    dsh_apply(mut s, .Note(1u64, "<b>edge</b> & roots"))
+    assert dsh_note_at(s, 1u64) == "<b>edge</b> & roots"
+    dsh_apply(mut s, .Gate("North gate, code 0000"))
+    assert s.gate == "North gate, code 0000"
+    assert dsh_note_at(s, 99u64) == ""
+}
+
+test "finishing and reopening flips the shift summary" {
+    let s = dsh_fresh()
+    dsh_apply(mut s, .Toggle(1u64, true))
+    dsh_apply(mut s, .Finish)
+    assert s.finished
+    dsh_apply(mut s, .Reopen)
+    assert !s.finished
+    assert s.done == 1u64
+    dsh_apply(mut s, .Finish)
+    dsh_apply(mut s, .More(1u64))
+    assert !s.finished
+}
+
+test "hudger helpers format counts without trapping on empty sheets" {
+    assert hudger.dsh_progress_pct(0u64, 0u64) == 0u64
+    assert hudger.dsh_progress_pct(1u64, 4u64) == 25u64
+    assert hudger.dsh_progress_pct(5u64, 4u64) == 100u64
+    assert hudger.dsh_progress_label(2u64, 4u64) == "2 of 4 steps"
+    assert hudger.dsh_qty_label(1u64, "bag") == "1 bag"
+    assert hudger.dsh_qty_label(4u64, "bag") == "4 bags"
+    assert hudger.dsh_fill_style(2u64, 4u64) == "--dsh-p:50%"
+    assert hudger.dsh_shift_line(3u64, 4u64, 11u64) == "3 of 4 steps · 11 items counted"
+}
+
+test "the SSR fragment carries the island, copy and photos" {
+    let html = daysheet()
+    assert html.contains("Crew work sheet")
+    assert !html.contains("<main")
+    assert html.contains("Pearson walk")
+    assert html.contains("data-bw-island")
+    assert html.contains("daysheet")
+    assert html.contains("assets/apps.wasm")
+    assert html.contains("4410")
+    assert html.contains("path-before.webp")
+    assert html.contains("path-after.webp")
+    assert html.contains("Finish shift")
+    assert html.contains("0 of 4 steps")
+    assert html.contains("Reorder")
+}

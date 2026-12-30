@@ -1,0 +1,94 @@
+namespace hudger_web
+
+// Reusable field-document controls (dsh-) for the Day Sheet. Generic over
+// the host message type; all user text escapes through web.View. No icons
+// in here: the hydrated tree stays marker-free, and kit icon markers stay
+// outside the island in plain markup only.
+//
+// Blood stores message closures with their results, so a (str -> M) or
+// (bool -> M) mapping is always built inline at the direct field or
+// checkbox call, capturing only copied ids. These helpers therefore take
+// finished messages as values, exactly like hudger_web.counter does.
+
+/// Section shell for one reorderable block. The caller composes the check,
+/// note, stepper and movers inside the body. The section carries the block
+/// title as its accessible name, so blocks stay labelled regions.
+pub fn dsh_block<M>(mut v: web.View<M>, key: str, title: str, done: bool, body: (mut web.View<M>) -> ()) {
+    let css = if done { "dsh-block is-done" } else { "dsh-block" }
+    v.section(key: key, class: css, label: title) { v =>
+        body(mut v)
+    }
+}
+
+/// Small stepper for material counts. Takes the shared hudger.CountDisplay
+/// so the range flags travel in one struct, like hudger_web.counter.
+/// The value text comes from the caller through hudger.dsh_qty_label so
+/// wording stays in one place.
+pub fn dsh_stepper<M: Clone + Storable>(mut v: web.View<M>, item: hudger.CountDisplay, less: M, more: M) {
+    let decrease = "Decrease ${item.label}"
+    let increase = "Increase ${item.label}"
+    v.div(key: item.key, class: "dsh-step", role: "group", label: item.label) { v =>
+        v.button("${item.key}-less", "−", less.clone(), class: "dsh-step-btn", label: decrease, disabled: item.at_min)
+        v.el("output", class: "dsh-step-val") { v => v.text(item.value) }
+        v.button("${item.key}-more", "+", more.clone(), class: "dsh-step-btn", label: increase, disabled: item.at_max)
+    }
+}
+
+/// Which end of the order a block sits on. Grouped so the two flags
+/// cannot be transposed at call sites.
+@derive(Copy)
+pub struct DshEnds {
+    pub first: bool = false
+    pub last: bool = false
+}
+
+/// Keep end controls focusable, but omit their action.
+pub fn dsh_movers<M: Clone + Storable>(mut v: web.View<M>, key: str, label: str, up: M, down: M, ends: DshEnds) {
+    let group = "Reorder $label"
+    let risen = "Move up: $label"
+    let fallen = "Move down: $label"
+    v.div(key: key, class: "dsh-movers", role: "group", label: group) { v =>
+        v.el("button", key: "up", class: "dsh-move", label: risen) { v =>
+            v.attr("type", "button")
+            if ends.first { v.attr("aria-disabled", "true") } else { v.on_click(up.clone()) }
+            v.text("Move up")
+        }
+        v.el("button", key: "down", class: "dsh-move", label: fallen) { v =>
+            v.attr("type", "button")
+            if ends.last { v.attr("aria-disabled", "true") } else { v.on_click(down.clone()) }
+            v.text("Move down")
+        }
+    }
+}
+
+/// Side-column progress: a live count plus a CSS-driven bar. The bar is
+/// decorative; the text carries the value for assistive tech.
+pub fn dsh_progress<M>(mut v: web.View<M>, caption: str, fill: str) {
+    v.div(class: "dsh-progress", role: "group", label: "Shift progress") { v =>
+        v.p(class: "dsh-progress-text") { v =>
+            v.attr("aria-live", "polite")
+            v.text(caption)
+        }
+        v.div(class: "dsh-track") { v =>
+            v.el("div", class: "dsh-fill") { v =>
+                v.attr("style", fill)
+                v.attr("aria-hidden", "true")
+            }
+        }
+    }
+}
+
+/// Before/after photo with a real alt and a visible caption. Sources are
+/// application asset paths, never user text.
+pub fn dsh_photo<M>(mut v: web.View<M>, src: str, alt: str, caption: str) {
+    v.el("figure", class: "dsh-photo") { v =>
+        v.el("img", class: "dsh-photo-img") { v =>
+            v.attr("src", src)
+            v.attr("alt", alt)
+            v.attr("loading", "lazy")
+        }
+        v.el("figcaption", class: "dsh-photo-cap") { v =>
+            v.text(caption)
+        }
+    }
+}
