@@ -13,23 +13,35 @@
   flex-wrap: wrap;
 }
 #rail {
-  width: var(--rail);
-  background: color-mix(in srgb, var(--soft) 62%, var(--bg));
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 20;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
 }
 .rail-head {
   height: 62px;
-  padding: 0 21px;
+  padding: 0 20px;
   justify-content: space-between;
   flex: none;
 }
-.brand img {
+.brand {
+  position: relative;
   width: 120px;
+  height: 29px;
+}
+.brand span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 120px;
+  clip-path: inset(0 95px 0 0);
+}
+.brand span + span { clip-path: inset(0 0 0 25px) }
+.brand img { width: 120px }
+@media screen and (width > 980px) {
+  [data-sidebar-compact] .brand { width: 25px; flex: none }
+  [data-sidebar-compact] .brand span + span { opacity: 0 }
+  [data-sidebar-motion] .brand span + span { transition: opacity var(--fast) var(--ease) }
+  [data-sidebar-compact] #canvas { margin-left: 64px }
+  [data-sidebar-motion] #canvas { transition: margin-left var(--move) var(--ease) }
 }
 .night-brand,
 [data-theme='dark'] .day-brand,
@@ -40,79 +52,6 @@
 }
 [data-theme='dark'] .night-brand {
   display: block;
-}
-#rail nav {
-  padding: 8px 11px 25px;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--edge) transparent;
-}
-.nav-item {
-  position: relative;
-  min-height: 35px;
-  padding: 6px 11px;
-  font: 540 13.5px/1.45 var(--font);
-  color: color-mix(in srgb, var(--ink) 62%, var(--muted));
-  text-decoration: none;
-  gap: 10px;
-  border-radius: var(--md);
-  margin-bottom: 1px;
-  transition:
-    color var(--fast),
-    background var(--fast);
-}
-.nav-item:hover, #rail summary:hover {
-  color: var(--ink);
-  background: var(--hover);
-}
-.nav-item[aria-current] {
-  color: var(--selected);
-  font-weight: 680;
-  background: var(--tint);
-}
-.nav-item[aria-current]::after {
-  content: '';
-  margin-left: auto;
-  width: 6px;
-  height: 9px;
-  flex: none;
-  background: var(--accent);
-  border-radius: 50%;
-  transform: rotate(28deg);
-  animation: rail-mark var(--move) var(--ease);
-}
-@keyframes rail-mark {
-  from { opacity: 0; transform: translateX(-3px) rotate(28deg) scale(0.65); }
-}
-#rail details {
-  margin-top: 5px;
-}
-#rail details:first-of-type {
-  border-top: 1px solid var(--line);
-  padding-top: 9px;
-  margin-top: 14px;
-}
-#rail details[open] {
-  margin-bottom: 14px;
-}
-#rail summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  list-style: none;
-  padding: 9px 11px;
-  font: 610 12.5px/1.4 var(--font);
-  color: var(--muted);
-  border-radius: var(--md);
-}
-#rail summary::-webkit-details-marker {
-  display: none;
-}
-#rail summary svg {
-  transition: transform var(--fast) var(--ease);
-}
-#rail details:not([open]) summary svg {
-  transform: rotate(-90deg);
 }
 #canvas {
   margin-left: var(--rail);
@@ -545,41 +484,52 @@ main:focus {
     --rail: 245px;
   }
   #rail {
-    display: none;
+    visibility: hidden;
+    interactivity: inert;
+    pointer-events: none;
+    transform: translateX(-100%);
     background: var(--raised);
   }
-  #rail .nav-item, #rail summary, .toolbar .h-btn {
+  .toolbar .h-btn {
     min-height: 44px;
   }
   #app.open #rail {
-    display: flex;
-    animation: rail-in var(--move) var(--ease);
+    visibility: visible;
+    interactivity: auto;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+  #app.drawer-motion #rail {
+    transition: transform var(--move) var(--ease), visibility var(--move);
   }
   #canvas {
     margin: 0;
   }
   .mobile-mark,
   #app [data-action='menu'],
-  #app.open [data-action='close-menu'] {
+  #app [data-action='close-menu'] {
     display: block;
   }
   .mobile-mark img {
     width: 30px;
     margin: 0 10px;
   }
-  .open .shade {
+  .shade {
     position: fixed;
     inset: 0;
     background: var(--scrim);
     z-index: 19;
-    animation: h-fade var(--fast) var(--ease);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .drawer-motion .shade { transition: opacity var(--move) var(--ease) }
+  .open .shade {
+    opacity: 1;
+    pointer-events: auto;
   }
   body.open {
     overflow: hidden;
   }
-}
-@keyframes rail-in {
-  from { transform: translateX(-100%); }
 }
 @container (max-width:900px) {
   .hero img {

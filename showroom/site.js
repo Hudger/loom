@@ -18,10 +18,13 @@ import { initFields } from './fields.js'
 import { initPlots } from './plot.js'
 import { initClayLab } from './clay_lab.js'
 import { initCanvasLab } from './canvas_lab.js'
+import { initSidebar } from './sidebar.js'
+import { themeSwitcher } from './palette.js'
 
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
-const nav = all('#rail nav a')
+const nav = all('#rail .h-sidebar-full a')
+const sidebar = initSidebar($('#rail'), { storageKey: 'hudger.kit.sidebar' })
 const templates = all('[data-template]')
 const source = $('#source')
 const menu = matchMedia('(max-width:980px)')
@@ -37,6 +40,15 @@ function themeState() {
   control.title = dark ? 'Switch to light' : 'Switch to dark'
 }
 themeState()
+const switchTheme = themeSwitcher(mode => {
+  themeState()
+  const url = new URL(location.href)
+  if (url.searchParams.has('theme')) {
+    url.searchParams.set('theme', mode)
+    history.replaceState(history.state, '', url)
+  }
+  try { localStorage.setItem('hudger.theme', mode) } catch { /* Session only. */ }
+})
 
 function selectDemo(name) {
   current = name
@@ -50,18 +62,26 @@ $('#choose-demo').onchange = (e) => {
 }
 
 function toggleRail(open) {
+  if (open) document.body.classList.add('drawer-motion')
   document.body.classList.toggle('open', open)
   $('#canvas').inert = open
-  if (open) $('#rail a').focus()
-  else if (menu.matches) $('.toolbar [data-action=menu]').focus()
+  $('.toolbar [data-action=menu]').setAttribute('aria-expanded', String(open))
+  if (open) {
+    $('#rail a').focus({ preventScroll: true })
+    sidebar.revealCurrent()
+  } else if (menu.matches) $('.toolbar [data-action=menu]').focus({ preventScroll: true })
 }
-menu.onchange = () => toggleRail(false)
+$('.toolbar [data-action=menu]').setAttribute('aria-controls', 'rail')
+$('.toolbar [data-action=menu]').setAttribute('aria-expanded', 'false')
+menu.onchange = () => {
+  document.body.classList.remove('drawer-motion')
+  toggleRail(false)
+}
 function route() {
   const section = location.hash.split('/')[0]
   const link = nav.find((a) => a.hash === section) || nav[0]
   const slug = link.hash.slice(1)
-  const group = link.closest('details')
-  if (group) group.open = true
+  sidebar.select(link.getAttribute('href'))
   if ($(`[data-page="${slug}"] [data-bw-island]`)) {
     import('./blood-boot.min.js').catch(() => {
       toast('Could not load Blood Web. Reload to try again.')
@@ -69,11 +89,6 @@ function route() {
   }
   if (slug !== 'snow') storm?.pause()
   const full = templates.some((t) => t.dataset.template === slug)
-  for (const a of nav) {
-    if (link === a) a.setAttribute('aria-current', 'page')
-    else a.removeAttribute('aria-current')
-  }
-  if (!menu.matches) link.scrollIntoView({ block: 'nearest' })
   for (const dialog of all('dialog[open]')) dialog.close()
   if (document.body.classList.contains('open')) toggleRail(false)
   $('.crumb strong').textContent = link.textContent
@@ -105,6 +120,7 @@ function route() {
 
 function openSearch() {
   if ($('dialog[open]')) return
+  sidebar.dismiss()
   if (document.body.classList.contains('open')) toggleRail(false)
   finder.open()
 }
@@ -167,20 +183,9 @@ document.addEventListener('click', (e) => {
     return
   }
   switch (action) {
-    case 'theme': {
-      const root = document.documentElement
-      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
-      themeState()
-      const url = new URL(location.href)
-      if (url.searchParams.has('theme')) {
-        url.searchParams.set('theme', root.dataset.theme)
-        history.replaceState(history.state, '', url)
-      }
-      try {
-        localStorage.setItem('hudger.theme', root.dataset.theme)
-      } catch {}
+    case 'theme':
+      switchTheme()
       break
-    }
     case 'search':
       openSearch()
       break

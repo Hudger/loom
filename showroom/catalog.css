@@ -148,6 +148,18 @@
   position: relative;
   min-width: 0;
 }
+/* Don't reflow the offscreen Shadow DOM specimens as the rail moves.
+   Reserve the same responsive art height plus its caption. */
+@media screen {
+  .catalog-gallery[data-layout='grid'] .catalog-card:nth-child(n+3) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: calc(clamp(210px, 20cqi, 275px) + 54px);
+  }
+  .catalog-gallery[data-layout='list'] .catalog-card {
+    content-visibility: auto;
+    contain-intrinsic-block-size: 64px;
+  }
+}
 .catalog-card:has(a:hover) .catalog-art {
   border-color: var(--edge);
   background-color: var(--hover);

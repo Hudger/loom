@@ -102,6 +102,8 @@ Use Recoleta Regular (400) for page titles and major headings. Reserve Medium (5
 
 Align navigation icons on a common axis. Open the active collection and keep the other groups collapsible. Leave the van illustration on the template overview. Use a single ruled sheet for connected work instead of stacking panels. On narrow screens switch the catalog filters to a select and let controls wrap before truncating a name or value.
 
+The desktop sidebar folds to a 64px rail. Pin the Loop and footer toggle to the icon axis. Keep primary routes one click away and put grouped destinations in labeled flyouts. Move all rows together, never in sequence. Remember the width on this device before paint; a phone always opens the full drawer.
+
 Use `--space-1` through `--space-6` on a 4px grid for controls and rows. Reserve `--space-8` and `--space-12` for separating sections. Use `--float-shadow` for elevated search and dialogs, never as a standing border for every card. In command menus, keep keyboard focus in the field while moving the active result. Return focus on cancel and restore the selected card on return.
 
 ## Elevation & Depth
@@ -135,6 +137,8 @@ Use the same matte texture, upper-left light and violet, oat, sage and honey pal
 Use local assets. Name icon-only actions. Don't rely on dragging or color alone. Never imply a demo sent a message or charged a card. Keep photo evidence in the record, not as a cover on every work item. Avoid social-feed styling: no nested elevated cards, avatar rows, decorative pills or hover lift on static metrics.
 
 ## Behaviors
+
+Change light and dark as one surface. Resolve the initial theme before paint. For explicit changes use `themeSwitcher` and one 230ms fade over the finished palette, not a separate transition on every card, icon and chart. Reduced motion swaps immediately.
 
 Use `--snap` (100ms) for press feedback, `--fast` (150ms) for local color changes and `--move` (230ms) for moving a surface. Settle with `--ease` and dismiss with `--ease-exit`. Reserve `--reveal` (360ms) for an occasional chart or illustration, never a delay before interaction. Kineticons play on focus or hover. Respect reduced motion. Keep undo near the last change.
 

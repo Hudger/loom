@@ -191,16 +191,26 @@ function makePreviews() {
     frame.style.setProperty('--width', (compact ? 305 : wide ? 600 : 420) + 'px')
     frame.append(sample)
     root.append(frame)
+    previewSizes.observe(target)
   }
   fitPreviews()
 }
 
+// Toggling the sidebar changes card sizes without resizing the window.
+// Only measure previews the browser has laid out, never the skipped rows.
+const previewSizes = new ResizeObserver(entries => {
+  fitHosts(entries.filter(e => e.contentRect.width).map(e => e.target))
+})
+
 function fitPreviews() {
   if (!previewSheet || $('#catalog').hidden || layout === 'list') return
+  fitHosts(visible.map(({ card }) => card.querySelector('.catalog-art')))
+}
+
+function fitHosts(hosts) {
   // Measure in one batch before changing any styles. Also works before first paint
   // (print, reduced motion, background tabs), not just in an observer callback.
-  const boxes = visible.map(({ card }) => {
-    const host = card.querySelector('.catalog-art')
+  const boxes = hosts.filter(host => host.checkVisibility?.({ contentVisibilityAuto: true }) !== false).map(host => {
     const frame = host.shadowRoot.firstElementChild
     const width = (host.clientWidth - 44) / frame.offsetWidth
     const height = (host.clientHeight - 38) / frame.offsetHeight
@@ -500,7 +510,7 @@ export function initCatalog(nav) {
     $('#catalog-query').focus()
   })
   document.addEventListener('click', handleClick)
-  window.addEventListener('resize', fitPreviews)
+  window.addEventListener('beforeprint', fitPreviews)
   window.addEventListener('load', fitPreviews)
   document.fonts.ready.then(fitPreviews)
   filter()
