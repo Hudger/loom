@@ -1,4 +1,3 @@
-import { initMedia } from './media.js'
 import { copy } from './ui.js'
 import { initMasonry, formatTons, formatMoney } from './masonry.js'
 
@@ -27,7 +26,6 @@ function cutSheet({ spec, totals: t }) {
 }
 
 function start(wasm) {
-  initMedia(root)
   const { quote, paint } = initMasonry(root, wasm)
   function refresh(message) {
     for (const input of [lengthInput, heightInput]) input.dispatchEvent(new Event('input'))

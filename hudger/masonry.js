@@ -1,3 +1,5 @@
+import { initMedia } from './media.js'
+
 // Numeric ABI: same fields in the same order as bridge/masonry.blood.
 // All rates are read from the Blood-generated options, not a JS price list.
 const FILLS = ['#dccdaa', '#cdbb90', '#e6dabd']
@@ -19,6 +21,7 @@ export function takeoff(wasm, spec) {
 }
 
 export function initMasonry(root, wasm) {
+  initMedia(root)
   const [length, height] = root.querySelectorAll('.h-m-field .h-stepper input')
   const waste = root.querySelector('[name=waste]')
   const ticket = root.querySelector('.h-m-take')
@@ -26,7 +29,9 @@ export function initMasonry(root, wasm) {
   const cells = [...ticket.querySelectorAll('output[data-key]')]
   const quote = () => {
     if (!length.validity.valid || !height.validity.valid) return null
-    const { name, price, coverage } = root.querySelector('[name=stone]:checked').dataset
+    const stone = root.querySelector('[name=stone]:checked') || root.querySelector('[name=stone]')
+    if (!stone) return null
+    const { name, price, coverage } = stone.dataset
     const spec = {
       lengthFt: length.valueAsNumber,
       heightFt: height.valueAsNumber,

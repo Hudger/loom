@@ -40,6 +40,8 @@ Open [localhost:4418](http://localhost:4418/). The preview binds to `0.0.0.0:441
 
 The Studio footer links to each page's Blood composition. Its stylesheet and browser controller are in `showroom/studio/` under the same name. All four are also served as their own documents, not screenshots or framed demos.
 
+Use one controller per composition. Pass the container to `initMasonry(root, wasm)` (a length and a height, stone, faces, cap, waste, figure and takeoff) or `initBloom(root)` (calendar, plates and list). For a map-free dispatch list, call `initStorm(root)` on a `data-fl` container with route buttons and panels. A timeline can take a fourth argument for a unique ID prefix. Give each independent radio group its own form and each field its own ID.
+
 **These are templates, not a CRM backend.** Use fictional data. The sample schedule and directory reset on refresh. Theme, planting list and an explicitly saved estimate live in this browser only. No booking, review, message, payment, price or tax rate is real. The wall estimate is not an engineering specification. A production integration must supply its own persistence, authorization, validation and customer communications.
 
 ## Reuse the library

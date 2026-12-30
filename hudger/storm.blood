@@ -109,6 +109,17 @@ pub fn active_routes(routes: Vec<StormRoute>, tick: u64) -> u64 {
     n
 }
 
+/// Count moving plows, not routes still waiting for a blockage to clear.
+pub fn cutting_plows(routes: Vec<StormRoute>, tick: u64) -> u64 {
+    let count: u64 = 0
+    for r in routes {
+        let pct = route_pct(r.stops, tick)
+        let blocked = tick >= r.blocked_from && tick < r.blocked_until
+        if pct > 0 && pct < 100 && !blocked { count += 1 }
+    }
+    count
+}
+
 /// Incidents whose open window contains the tick.
 pub fn open_incidents(items: Vec<StormIncident>, tick: u64) -> u64 {
     let n: u64 = 0
@@ -226,7 +237,7 @@ priv fn route_button(r: StormRoute, tick: u64, on: bool) -> str {
     let press = if on { "true" } else { "false" }
     let cls = if on { " is-on" } else { "" }
     """
-    <li><button type="button" class="st-route$cls" data-fl-route="${attr(r.id)}" data-code="${attr(r.code)}" data-crew="${attr(r.crew_id)}" data-miles="${r.miles_tenths}" data-prog="${attr(prog_str(r.stops))}" aria-pressed="$press" aria-label="${attr(r.code)} ${attr(r.name)}, ${attr(r.status)}, $pct percent cleared">
+    <li><button type="button" class="st-route$cls" data-fl-route="${attr(r.id)}" data-code="${attr(r.code)}" data-name="${attr(r.name)}" data-blocked-from="${r.blocked_from}" data-blocked-until="${r.blocked_until}" data-crew="${attr(r.crew_id)}" data-miles="${r.miles_tenths}" data-prog="${attr(prog_str(r.stops))}" aria-pressed="$press" aria-label="${attr(r.code)} ${attr(r.name)}, ${attr(r.status)}, $pct percent cleared">
         <span class="st-route-code" aria-hidden="true">${text(r.code)}</span>
         <span class="st-route-main"><strong>${text(r.name)}</strong><small>${text(r.district)} · ${tenths_label(r.miles_tenths.to_u64())}</small></span>
         ${badge(r.status, route_tone(r.status))}
@@ -333,7 +344,8 @@ pub fn storm_status(routes: Vec<StormRoute>, incidents: Vec<StormIncident>, tick
 
 /// Scrubbable shift timeline: play button, native range, tick marks,
 /// and a live status line. The browser layer replays the whole map.
-pub fn storm_timeline(ticks: u64, tick: u64, status: str) -> str {
+pub fn storm_timeline(ticks: u64, tick: u64, status: str, key: str = "fl") -> str {
+    let id = attr(key)
     let marks: str = ""
     for i in 0..ticks {
         marks.push("<span>${storm_time(i)}</span>")
@@ -345,11 +357,11 @@ pub fn storm_timeline(ticks: u64, tick: u64, status: str) -> str {
             <span data-fl-ic-play>${icon("play", 18)}</span><span data-fl-ic-pause hidden>${icon("pause", 18)}</span>
         </button>
         <div class="st-scrub">
-            <div class="st-scrub-top"><label for="fl-tick">Shift hour</label><output id="fl-clock" data-fl-clock for="fl-tick">${text(storm_time(tick))}</output></div>
-            <input type="range" id="fl-tick" data-fl-tick min="0" max="$max" step="1" value="$tick" aria-describedby="fl-status">
+            <div class="st-scrub-top"><label for="$id-tick">Shift hour</label><output id="$id-clock" data-fl-clock for="$id-tick">${text(storm_time(tick))}</output></div>
+            <input type="range" id="$id-tick" data-fl-tick min="0" max="$max" step="1" value="$tick" aria-describedby="$id-status">
             <div class="st-ticks" aria-hidden="true">$marks</div>
         </div>
-        <p class="st-status" id="fl-status" data-fl-status role="status">${text(status)}</p>
+        <p class="st-status" id="$id-status" data-fl-status role="status">${text(status)}</p>
     </div>
     """
 }

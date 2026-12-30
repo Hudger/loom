@@ -27,7 +27,7 @@ function statusFor(route, pct, tick) {
 }
 
 export function initStorm(scope = document) {
-  const root = scope.querySelector('[data-fl]')
+  const root = scope.matches?.('[data-fl]') ? scope : scope.querySelector('[data-fl]')
   if (!root || root.dataset.flInit) return
   root.dataset.flInit = 'true'
   const total = Number(root.dataset.ticks || 9)
@@ -41,18 +41,24 @@ export function initStorm(scope = document) {
   const say = (message) => {
     if (note) note.textContent = message
   }
-  const routes = [...root.querySelectorAll('[data-fl-shape]')].map((shape) => {
-    const id = shape.getAttribute('data-fl-shape')
-    const code = shape.getAttribute('data-code') || id
-    const name = shape.getAttribute('data-name') || id
-    const prog = (shape.getAttribute('data-prog') || '').split(',').map(Number)
-    const miles = Number(shape.getAttribute('data-miles') || 0)
-    const line = shape.querySelector('.fl-done')
-    const plow = shape.querySelector('[data-fl-plow]')
+  const ids = new Set(
+    [...root.querySelectorAll('[data-fl-route],[data-fl-shape]')].map(
+      (el) => el.dataset.flRoute ?? el.dataset.flShape,
+    ),
+  )
+  const routes = [...ids].map((id) => {
+    const shape = root.querySelector(`[data-fl-shape="${CSS.escape(id)}"]`)
+    const line = shape?.querySelector('.fl-done')
+    const plow = shape?.querySelector('[data-fl-plow]')
     const button = root.querySelector(`[data-fl-route="${CSS.escape(id)}"]`)
     const panel = root.querySelector(`[data-fl-panel="${CSS.escape(id)}"]`)
-    const blockedFrom = Number(shape.dataset.blockedFrom)
-    const blockedUntil = Number(shape.dataset.blockedUntil)
+    const data = (shape || button).dataset
+    const code = data.code || id
+    const name = data.name || id
+    const prog = (data.prog || '').split(',').map(Number)
+    const miles = Number(data.miles || 0)
+    const blockedFrom = Number(data.blockedFrom)
+    const blockedUntil = Number(data.blockedUntil)
     return { id, code, name, shape, prog, miles, line, plow, button, panel, blockedFrom, blockedUntil }
   })
   const crews = [...root.querySelectorAll('[data-fl-crew]')].map((chip) => {
@@ -72,6 +78,7 @@ export function initStorm(scope = document) {
     id: pin.getAttribute('data-fl-pin'),
     from: Number(pin.getAttribute('data-from')),
     to: Number(pin.getAttribute('data-to')),
+    label: pin.getAttribute('aria-label'),
     pin,
   }))
   let tick = slider?.valueAsNumber ?? Number(root.dataset.tick || 0)
@@ -134,9 +141,9 @@ export function initStorm(scope = document) {
       placePlow(r, pct / 100)
       const status = statusFor(r, pct, tick)
       if (status === 'Plowing') plowing++
-      r.shape.classList.toggle('is-blocked', status === 'Blocked')
+      r.shape?.classList.toggle('is-blocked', status === 'Blocked')
       const label = `${r.code} ${r.name}, ${status}, ${pct} percent cleared`
-      r.shape.setAttribute('aria-label', label)
+      r.shape?.setAttribute('aria-label', label)
       if (r.button) {
         r.button.setAttribute('aria-label', label)
         const bar = r.button.querySelector('[data-fl-bar]')
@@ -186,11 +193,16 @@ export function initStorm(scope = document) {
     const upcoming = cards.filter((c) => tick < c.from).length
     if (clearNote) clearNote.hidden = !(open.length === 0 && upcoming === 0)
     for (const p of pins) {
-      const isOpen = tick >= p.from && tick < p.to && !acked.has(p.id)
+      const active = tick >= p.from && tick < p.to
+      const acknowledged = active && acked.has(p.id)
       const isPast = tick >= p.to
-      p.pin.classList.toggle('is-open', isOpen)
-      p.pin.classList.toggle('is-next', !isOpen && !isPast)
+      p.pin.classList.toggle('is-open', active && !acknowledged)
+      p.pin.classList.toggle('is-next', tick < p.from)
+      p.pin.classList.toggle('is-acked', acknowledged)
       p.pin.classList.toggle('is-past', isPast)
+      p.pin.setAttribute('aria-label', acknowledged ? 'Acknowledged: ' + p.label : p.label)
+      const symbol = p.pin.querySelector('.fl-bang')
+      if (symbol) symbol.textContent = acknowledged ? '✓' : '!'
     }
     const kpi = (key) => root.querySelector(`[data-fl-kpi='${key}']`)
     const setKpi = (key, value, sub) => {
@@ -222,7 +234,7 @@ export function initStorm(scope = document) {
     let found = ''
     for (const r of routes) {
       const on = r.id === id
-      r.shape.setAttribute('aria-pressed', String(on))
+      r.shape?.setAttribute('aria-pressed', String(on))
       r.button?.setAttribute('aria-pressed', String(on))
       r.button?.classList.toggle('is-on', on)
       if (r.panel) r.panel.hidden = !on

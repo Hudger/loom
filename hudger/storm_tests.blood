@@ -40,6 +40,17 @@ test "active routes are started but unfinished" {
     assert active_routes(routes, 1u64) == 1u64
 }
 
+test "a blocked plow stays on the board without counting as cutting" {
+    let routes = [StormRoute { id: "m", code: "M", name: "Mill", district: "Centre", miles_tenths: 20u32,
+        crew_id: "p", unit: "P", status: "Plowing", path: "M0,0 L2,2", stops: [10,10,30], px: 1, py: 1,
+        blocked_from: 1, blocked_until: 2 }].to_vec()
+    assert cutting_plows(routes, 0) == 1
+    assert cutting_plows(routes, 1) == 0
+    assert active_routes(routes, 1) == 1
+    assert cutting_plows(routes, 2) == 1
+    assert storm_timeline(3, 1, "Status", "west").contains("aria-describedby=\"west-status\"")
+}
+
 test "incident windows contain their ticks" {
     let items = [
         StormIncident { id: "i1", title: "Bus", location: "5th", route_id: "m2", from_tick: 2u64, to_tick: 5u64, severity: "Major", x: 0u64, y: 0u64 },

@@ -41,6 +41,8 @@ test "pallets round up at the 1.5 ton break" {
 
 test "unknown stone ids fall back to fieldstone" {
     assert stone_for("nope").name == "Fieldstone"
+    assert stone_cards("nope") == stone_cards("fieldstone")
+    assert stone_cards("granite") != stone_cards("fieldstone")
 }
 
 test "caller text cannot break the elevation or the takeoff" {

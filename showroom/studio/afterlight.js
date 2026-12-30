@@ -6,6 +6,7 @@ const dimmer = $('.h-dimmer input')
 dimmer.oninput = () => {
   $('.al-scene img + img').style.opacity = dimmer.valueAsNumber / 100
 }
+dimmer.oninput()
 const plans = { path: [6, 2, 0], garden: [8, 4, 3], entire: [14, 8, 6] }
 const form = $('.al-plan form')
 const counts = [...form.querySelectorAll('.h-stepper input')]

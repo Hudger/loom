@@ -61,6 +61,7 @@ priv fn frontline() -> str {
     }
     let minors = open - majors
     let active = hudger.active_routes(routes, tick)
+    let moving = hudger.cutting_plows(routes, tick)
     let status = hudger.storm_status(routes, incidents, tick)
     """
     <main class="fl" data-fl data-ticks="9" data-tick="$tick">
@@ -68,7 +69,7 @@ priv fn frontline() -> str {
         <header class="fl-top">
             <div class="fl-brand">
                 <span class="fl-mark" aria-hidden="true">${hudger.icon("snowflake", 22)}</span>
-                <div><strong>Frontline</strong><small>Municipal snow ops · Alder Falls</small></div>
+                <div><h1>Frontline</h1><small>Municipal snow ops · Alder Falls</small></div>
             </div>
             <p class="fl-storm">${hudger.icon("storm", 17)}<span><strong>Storm Maren</strong> · Level 2 response</span>${hudger.badge("Level 2", .Amber, false)}</p>
             <p class="fl-clock"><span class="fl-weather">${hudger.icon("thermometer-cold", 15)} −6°C · wind 22 km/h</span><time data-fl-clock>${hudger.text(hudger.storm_time(tick))}</time><small>Shift 4 AM – 12 PM</small></p>
@@ -76,7 +77,7 @@ priv fn frontline() -> str {
         <section class="fl-kpis" aria-label="Storm totals">
             ${hudger.storm_kpi("cleared", "Lane miles cleared", "${hudger.tenths_label(cleared)} of ${hudger.tenths_label(total)}", "as of ${hudger.storm_time(tick)}", "route")}
             ${hudger.storm_kpi("routes", "In progress", "$active of ${routes.len()}", "${routes.len()} routes staffed", "map")}
-            ${hudger.storm_kpi("plows", "Plows active", "${active - 1}", "${active - 1} plows cutting", "truck")}
+            ${hudger.storm_kpi("plows", "Plows active", "$moving", "$moving plows cutting", "truck")}
             ${hudger.storm_kpi("incidents", "Open incidents", "$open", "$majors major · $minors minor", "siren")}
         </section>
         <div class="fl-grid">

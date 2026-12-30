@@ -33,6 +33,8 @@ export function initPhotos(root) {
   function setZoom(enabled) {
     zoom.setAttribute('aria-pressed', String(enabled))
     figure.classList.toggle('h-zoomed', enabled)
+    figure.tabIndex = enabled ? 0 : -1
+    if (enabled) figure.focus({ preventScroll: true })
     if (!enabled) figure.scrollTo(0, 0)
   }
 
@@ -65,7 +67,17 @@ export function initPhotos(root) {
   previous.onclick = () => show(current - 1)
   next.onclick = () => show(current + 1)
   dialog.onkeydown = (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || figure.classList.contains('h-zoomed')) return
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (figure.classList.contains('h-zoomed')) {
+      const direction = { ArrowLeft: [-90, 0], ArrowRight: [90, 0], ArrowUp: [0, -90], ArrowDown: [0, 90] }[
+        e.key
+      ]
+      if (direction) {
+        e.preventDefault()
+        figure.scrollBy(...direction)
+      }
+      return
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       show(current + (e.key === 'ArrowRight' ? 1 : -1))

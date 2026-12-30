@@ -1,5 +1,8 @@
+const initialized = new WeakSet()
 export function initMedia(root) {
   for (const reveal of root.querySelectorAll('.h-reveal')) {
+    if (initialized.has(reveal)) continue
+    initialized.add(reveal)
     const input = reveal.querySelector('input')
     const paint = () => {
       reveal.style.setProperty('--split', input.value + '%')
@@ -9,6 +12,8 @@ export function initMedia(root) {
     paint()
   }
   for (const dimmer of root.querySelectorAll('.h-dimmer')) {
+    if (initialized.has(dimmer)) continue
+    initialized.add(dimmer)
     const range = dimmer.querySelector('input')
     const update = () => {
       dimmer.querySelector('output').value = range.value + '%'
@@ -25,6 +30,8 @@ export function initMedia(root) {
     update()
   }
   for (const stepper of root.querySelectorAll('.h-stepper')) {
+    if (initialized.has(stepper)) continue
+    initialized.add(stepper)
     const input = stepper.querySelector('input')
     const [minus, plus] = stepper.querySelectorAll('button')
     const sync = () => {

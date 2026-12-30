@@ -36,7 +36,7 @@ function tipFor(m) {
 
 function catalogFrom(root) {
   const items = new Map()
-  for (const card of root.querySelectorAll('[data-bl-card]')) {
+  for (const card of root.querySelectorAll('[data-bl-card], [data-bl-feature]')) {
     const id = card.getAttribute('data-id')
     if (!id || items.has(id)) continue
     items.set(id, {
@@ -152,6 +152,18 @@ export function initBloomViewer(root) {
     }
   }
 
+  for (const thumb of thumbs) {
+    thumb.addEventListener('click', () => {
+      const id = thumb.dataset.id
+      show(id, true)
+      features
+        .find((plate) => plate.dataset.id === id)
+        ?.scrollIntoView({
+          behavior: reduceMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        })
+    })
+  }
   for (const link of stepLinks) {
     link.addEventListener('click', (event) => {
       const dir = link.getAttribute('data-dir')
@@ -269,27 +281,55 @@ export function initPlantList(root, catalog) {
 
   async function copyList() {
     if (!ids.length) return
-    await copy(['Understory planting list', ...lines()].join('\n'))
-    if (status) status.textContent = 'List copied — paste it anywhere.'
+    await copy(['Planting list', ...lines()].join('\n'))
   }
 
   function downloadList() {
     if (!ids.length) return
     const sum = ids.reduce((acc, id) => acc + (known.get(id)?.price || 0), 0)
     const text = [
-      'Understory · Planting list',
+      'Planting list',
       ...lines(),
       'Total: ' + money.format(sum / 100),
       'Sample list — nothing was ordered.',
     ].join('\n')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-    link.download = 'understory-planting-list.txt'
+    link.download = 'planting-list.txt'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)
     if (status) status.textContent = 'List downloaded as a text file.'
   }
 
+  let confirmTimer
+  root.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-action]')
+    if (!trigger || !root.contains(trigger)) return
+    const action = trigger.getAttribute('data-action')
+    const card = trigger.closest('[data-id]')
+    const id = trigger.getAttribute('data-id') || card?.getAttribute('data-id')
+    if ((action === 'bl-save' || action === 'bl-remove') && id) toggle(id)
+    if (action === 'bl-copy') copyList()
+    if (action === 'bl-download') downloadList()
+    if (action === 'bl-clear') {
+      clearTimeout(confirmTimer)
+      if (!trigger.dataset.label) trigger.dataset.label = trigger.innerHTML
+      if (trigger.dataset.armed === 'yes') {
+        delete trigger.dataset.armed
+        trigger.innerHTML = trigger.dataset.label
+        clearAll()
+      } else {
+        trigger.dataset.armed = 'yes'
+        trigger.textContent = 'Click again to confirm'
+        confirmTimer = setTimeout(() => {
+          if (trigger.dataset.armed === 'yes') {
+            delete trigger.dataset.armed
+            trigger.innerHTML = trigger.dataset.label
+          }
+        }, 4000)
+      }
+    }
+  })
   render('')
   return {
     get ids() {
@@ -303,52 +343,18 @@ export function initPlantList(root, catalog) {
   }
 }
 
-export function initBloom(root) {
-  const scope = root || document
-  const catalog = catalogFrom(scope)
+export function initBloom(scope = document) {
   const calendar = initBloomCalendar(scope)
   const viewer = initBloomViewer(scope)
-  const planting = initPlantList(scope, catalog)
-  let confirmTimer
-
+  const planting = initPlantList(scope)
   scope.addEventListener('click', (event) => {
     const trigger = event.target.closest('[data-action]')
-    if (!trigger || !scope.contains(trigger)) return
-    const action = trigger.getAttribute('data-action')
-    const card = trigger.closest('[data-id]')
-    const id = trigger.getAttribute('data-id') || card?.getAttribute('data-id')
-    if (action === 'bl-save' && id) planting.toggle(id)
-    if (action === 'bl-remove' && id) planting.toggle(id)
-    if (action === 'bl-view' && id) {
-      viewer.show(id, true)
-      document
-        .getElementById('bl-feat-' + id)
-        ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
-    }
-    if (action === 'bl-inspect' && id) {
-      viewer.show(id, true)
-      document.getElementById('specimens')?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' })
-    }
-    if (action === 'bl-show-all') calendar.select(0)
-    if (action === 'bl-copy') planting.copyList()
-    if (action === 'bl-download') planting.downloadList()
-    if (action === 'bl-clear') {
-      clearTimeout(confirmTimer)
-      if (!trigger.dataset.label) trigger.dataset.label = trigger.innerHTML
-      if (trigger.dataset.armed === 'yes') {
-        delete trigger.dataset.armed
-        trigger.innerHTML = trigger.dataset.label
-        planting.clearAll()
-      } else {
-        trigger.dataset.armed = 'yes'
-        trigger.textContent = 'Click again to confirm'
-        confirmTimer = setTimeout(() => {
-          if (trigger.dataset.armed === 'yes') {
-            delete trigger.dataset.armed
-            trigger.innerHTML = trigger.dataset.label
-          }
-        }, 4000)
-      }
+    if (trigger?.dataset.action === 'bl-show-all') calendar.select(0)
+    if (trigger?.dataset.action === 'bl-inspect') {
+      viewer.show(trigger.closest('[data-id]')?.dataset.id, true)
+      scope
+        .querySelector('[data-bl-viewer]')
+        ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' })
     }
   })
   return { calendar, viewer, planting }

@@ -155,9 +155,10 @@ pub fn face_toggle(faces: u64) -> str {
 
 /// Radio cards for each stone with coverage and per-ton price.
 pub fn stone_cards(selected: str) -> str {
+    let current = stone_for(selected)
     let out: str = "<fieldset class='h-m-field'><legend class='h-m-label'>Stone</legend><div class='h-m-cards'>"
     for s in stone_options() {
-        let on = if s.id == selected { " checked" } else { "" }
+        let on = if s.id == current.id { " checked" } else { "" }
         out.push("<label class='h-m-pick h-m-stone'><input type='radio' name='stone' value='${attr(s.id)}' data-name='${attr(s.name)}' data-coverage='${s.sqft_per_ton}' data-price='${s.price_per_ton_cents}'$on><span><strong>${text(s.name)}</strong><small>${text(s.blurb)}</small><small>${s.sqft_per_ton} sq ft / ton · ${money(s.price_per_ton_cents)} / ton</small></span></label>")
     }
     out.push("</div></fieldset>")

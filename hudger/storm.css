@@ -512,10 +512,10 @@
 [data-fl] .fl-r.is-blocked {
   --rc: #c22e3b;
 }
-[data-fl] .fl-r[data-fl-shape='m2'] {
+[data-fl] .fl-r[data-fl-shape='m2']:not(.is-blocked) {
   --rc: #0e7c6b;
 }
-[data-fl] .fl-r[data-fl-shape='l4'] {
+[data-fl] .fl-r[data-fl-shape='l4']:not(.is-blocked) {
   --rc: #e4570b;
 }
 [data-fl] .fl-r[data-fl-shape='d7']:not(.is-blocked) {
@@ -612,6 +612,9 @@
   stroke: #fff;
   stroke-width: 1.5;
   fill: var(--pc);
+}
+[data-fl] .fl-pin.is-acked .fl-flag {
+  fill: #0b704c;
 }
 [data-fl] .fl-pin.is-next .fl-flag {
   fill: #9aa9b8;

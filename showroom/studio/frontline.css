@@ -84,7 +84,8 @@
   color: #fff;
   background: linear-gradient(135deg, var(--fl-signal), var(--fl-signal-deep));
 }
-.fl-brand strong {
+.fl-brand h1 {
+  margin: 0;
   display: block;
   font:
     800 24px/1 Archivo,
