@@ -15,6 +15,7 @@ priv fn clay_seg(name: str, label: str, first: str, second: str, third: str = ""
 priv fn clay_lab() -> str {
     let thumbs: str = ""
     thumbs.push(clay_thumb("plant", "Plant", "Plant", "icon", "A potted plant with three sage leaves and a honey-yellow bud. The piece the family grew from."))
+    thumbs.push(clay_thumb("watering-can", "Watering can", "WateringCan", "icon", "A violet watering can for a plant care reminder or an upcoming maintenance visit."))
     thumbs.push(clay_thumb("calendar", "Calendar", "Calendar", "icon", "A violet-topped calendar with a green check, for the day the job is booked."))
     thumbs.push(clay_thumb("truck", "Truck", "Truck", "icon", "A violet pickup carrying a potted plant, ready for the next stop."))
     thumbs.push(clay_thumb("coins", "Coins", "Coins", "icon", "A honey-yellow coin with a raised star, backed by violet coins."))
@@ -71,7 +72,7 @@ priv fn clay_lab() -> str {
             <h2 class="clay-prepare-title">Prepare a new piece</h2>
             <div class="clay-explain">
                 ${hudger.icon("info", 19)}
-                <p><strong>Prepare the recipe here, then ask OpenCode to make the image.</strong> Give the JSON to an agent with the <code>hudger-clay</code> skill. Only generation uses your ChatGPT subscription. This page never needs your credentials.</p>
+                <p><strong>Preview the recipe locally in Blood.</strong> Give the JSON to an OpenCode agent using <code>hudger_clay</code> to generate the artwork. Only generation uses your ChatGPT subscription. This page never needs your credentials.</p>
             </div>
             <form class="clay-form" data-clay-recipe novalidate>
                 <div class="clay-grid2">
@@ -125,7 +126,7 @@ priv fn clay_lab() -> str {
                     </div>
                     <div>
                         <h3 class="clay-output-title">Prompt</h3>
-                        <p class="clay-output-note">The exact words <code>artPrompt()</code> builds. Its pink backdrop is how the cutout is made; your background choice above applies to the finished piece.</p>
+                        <p class="clay-output-note">The Blood generator removes the pink backdrop and applies your background after the cutout.</p>
                         <pre class="clay-output" tabindex="0" aria-label="Image prompt"><code data-clay-prompt></code></pre>
                     </div>
                 </div>

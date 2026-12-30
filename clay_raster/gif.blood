@@ -1,0 +1,518 @@
+namespace clay_raster
+
+priv struct GifFrame {
+    rgb: Vec<u8>
+    mask: Vec<u8>
+}
+
+@derive(Copy)
+priv struct PalPoint {
+    r: f32
+    g: f32
+    b: f32
+    w: u32
+}
+
+@derive(Copy)
+priv struct PalBox {
+    start: u64
+    end: u64
+    total: u64
+    rmin: f32
+    rmax: f32
+    gmin: f32
+    gmax: f32
+    bmin: f32
+    bmax: f32
+}
+
+priv struct Palette {
+    r: Vec<u8>
+    g: Vec<u8>
+    b: Vec<u8>
+}
+
+priv struct BitSink {
+    bytes: Vec<u8>
+    acc: u64
+    used: u32
+}
+
+priv fn bitsink_new(cap: u64) -> BitSink {
+    BitSink { bytes: Vec.with_capacity(cap), acc: 0u64, used: 0u32 }
+}
+
+priv fn bitsink_put(mut s: BitSink, code: u32, width: u32) {
+    s.acc |= code.to_u64() << s.used
+    s.used += width
+    while s.used >= 8u32 {
+        s.bytes.push((s.acc & 255u64).to_u8())
+        s.acc >>= 8u32
+        s.used -= 8u32
+    }
+}
+
+priv fn bitsink_flush(mut s: BitSink) {
+    if s.used > 0u32 {
+        s.bytes.push((s.acc & 255u64).to_u8())
+        s.acc = 0u64
+        s.used = 0u32
+    }
+}
+
+priv fn lzw_subblocks(indices: [u8]) -> Vec<u8> {
+    let n = indices.len()
+    let sink = bitsink_new((n / 2u64) + 64u64)
+    bitsink_put(mut sink, 256u32, 9u32)
+    if n == 0u64 {
+        bitsink_put(mut sink, 257u32, 9u32)
+        bitsink_flush(mut sink)
+        let out0: Vec<u8> = []
+        out0.push(0u8)
+        return out0
+    }
+    let dict: Vec<u32> = Vec.filled(32768u64, 0u32)
+    let next_code: u32 = 258u32
+    let width: u32 = 9u32
+    let limit: u32 = 512u32
+    let prefix: u32 = indices[0].to_u32()
+    let i: u64 = 1u64
+    while i < n {
+        let suffix = indices[i].to_u32()
+        let key = (prefix << 8u32) | suffix
+        let slot: u64 = ((key.to_u64() * 0x9e37_79b1u64) >> 17u64) & 32767u64
+        let e = dict[slot]
+        let pos: u64 = slot
+        while e != 0u32 && (e >> 12u32) != key {
+            pos = (pos + 1u64) & 32767u64
+            e = dict[pos]
+        }
+        if e != 0u32 {
+            prefix = e & 4095u32
+            i += 1u64
+            continue
+        }
+        bitsink_put(mut sink, prefix, width)
+        if next_code < 4096u32 {
+            dict[pos] = (key << 12u32) | next_code
+            next_code += 1u32
+            if next_code > limit && width < 12u32 {
+                width += 1u32
+                limit <<= 1u32
+            }
+        } else {
+            bitsink_put(mut sink, 256u32, width)
+            for z in 0..32768u64 {
+                dict[z] = 0u32
+            }
+            next_code = 258u32
+            width = 9u32
+            limit = 512u32
+        }
+        prefix = suffix
+        i += 1u64
+    }
+    bitsink_put(mut sink, prefix, width)
+    if next_code == limit && width < 12u32 {
+        width += 1u32
+    }
+    bitsink_put(mut sink, 257u32, width)
+    bitsink_flush(mut sink)
+    let bits = sink.bytes
+    let out: Vec<u8> = Vec.with_capacity(bits.len() + bits.len() / 255u64 + 4u64)
+    let at: u64 = 0u64
+    let total = bits.len()
+    while at < total {
+        let rem = total - at
+        let chunk = if rem > 255u64 { 255u64 } else { rem }
+        out.push(chunk.to_u8())
+        out.push_bytes(bits[at..at + chunk])
+        at += chunk
+    }
+    out.push(0u8)
+    out
+}
+
+priv fn box_stats(order: [u32], pts: [PalPoint], start: u64, end: u64) -> PalBox {
+    let total: u64 = 0u64
+    let rmin: f32 = 256.0f32
+    let rmax: f32 = -1.0f32
+    let gmin: f32 = 256.0f32
+    let gmax: f32 = -1.0f32
+    let bmin: f32 = 256.0f32
+    let bmax: f32 = -1.0f32
+    for pos in start..end {
+        let p = pts[order[pos].to_u64()]
+        total += p.w.to_u64()
+        if p.r < rmin { rmin = p.r }
+        if p.r > rmax { rmax = p.r }
+        if p.g < gmin { gmin = p.g }
+        if p.g > gmax { gmax = p.g }
+        if p.b < bmin { bmin = p.b }
+        if p.b > bmax { bmax = p.b }
+    }
+    PalBox { start, end, total, rmin, rmax, gmin, gmax, bmin, bmax }
+}
+
+priv fn median_cut(hist_count: [u32], hist_r: [u32], hist_g: [u32], hist_b: [u32], max_colors: u64) -> Palette {
+    let pts: Vec<PalPoint> = Vec.with_capacity(4096u64)
+    for bin in 0..32768u64 {
+        let c = hist_count[bin]
+        if c > 0u32 {
+            let cf = c.to_f32()
+            pts.push(PalPoint {
+                r: hist_r[bin].to_f32() / cf,
+                g: hist_g[bin].to_f32() / cf,
+                b: hist_b[bin].to_f32() / cf,
+                w: c,
+            })
+        }
+    }
+    let npts = pts.len()
+    if npts == 0u64 {
+        let pr: Vec<u8> = [0u8]
+        let pg: Vec<u8> = [0u8]
+        let pb: Vec<u8> = [0u8]
+        return Palette { r: pr, g: pg, b: pb }
+    }
+    let order: Vec<u32> = Vec.with_capacity(npts)
+    for i in 0..npts {
+        order.push(i.to_u32())
+    }
+    let boxes: Vec<PalBox> = []
+    boxes.push(box_stats(order.view_of(), pts.view_of(), 0u64, npts))
+    while boxes.len() < max_colors {
+        let best_i: u64 = boxes.len()
+        let best_score: f64 = 0.0f64
+        for bi in 0..boxes.len() {
+            let b = boxes[bi]
+            if b.end - b.start <= 1u64 { continue }
+            let rr = b.rmax - b.rmin
+            let rg = b.gmax - b.gmin
+            let rb = b.bmax - b.bmin
+            let range = if rr > rg { if rr > rb { rr } else { rb } } else if rg > rb { rg } else { rb }
+            if range <= 0.0f32 { continue }
+            let score = range.to_f64() * b.total.to_f64()
+            if score > best_score {
+                best_score = score
+                best_i = bi
+            }
+        }
+        if best_i >= boxes.len() { break }
+        let b = boxes[best_i]
+        let rr = b.rmax - b.rmin
+        let rg = b.gmax - b.gmin
+        let rb = b.bmax - b.bmin
+        let channel: u32 = if rr >= rg && rr >= rb { 0u32 } else if rg >= rb { 1u32 } else { 2u32 }
+        let keys: Vec<u64> = Vec.with_capacity(b.end - b.start)
+        for pos in b.start..b.end {
+            let idx = order[pos]
+            let p = pts[idx.to_u64()]
+            let v: u8 = if channel == 0u32 { round_u8_f32(p.r) } else if channel == 1u32 { round_u8_f32(p.g) } else { round_u8_f32(p.b) }
+            keys.push((v.to_u64() << 32u64) | idx.to_u64())
+        }
+        keys.sort()
+        for pos in b.start..b.end {
+            order[pos] = (keys[pos - b.start] & 0xffff_ffffu64).to_u32()
+        }
+        let acc: u64 = 0u64
+        let split: u64 = b.start
+        let mut_pos: u64 = b.start
+        while mut_pos < b.end {
+            acc += pts[order[mut_pos].to_u64()].w.to_u64()
+            if acc * 2u64 >= b.total {
+                split = mut_pos + 1u64
+                break
+            }
+            mut_pos += 1u64
+        }
+        if split <= b.start { split = b.start + 1u64 }
+        if split >= b.end { split = b.end - 1u64 }
+        let left = box_stats(order.view_of(), pts.view_of(), b.start, split)
+        let right = box_stats(order.view_of(), pts.view_of(), split, b.end)
+        boxes[best_i] = left
+        boxes.push(right)
+    }
+    let pr: Vec<u8> = Vec.with_capacity(boxes.len())
+    let pg: Vec<u8> = Vec.with_capacity(boxes.len())
+    let pb: Vec<u8> = Vec.with_capacity(boxes.len())
+    for b in boxes {
+        let tr: f64 = 0.0f64
+        let tg: f64 = 0.0f64
+        let tb: f64 = 0.0f64
+        let tw: u64 = 0u64
+        for pos in b.start..b.end {
+            let p = pts[order[pos].to_u64()]
+            let wt = p.w.to_f64()
+            tr += p.r.to_f64() * wt
+            tg += p.g.to_f64() * wt
+            tb += p.b.to_f64() * wt
+            tw += p.w.to_u64()
+        }
+        if tw > 0u64 {
+            let twf = tw.to_f64()
+            pr.push(round_u8_f64(tr / twf))
+            pg.push(round_u8_f64(tg / twf))
+            pb.push(round_u8_f64(tb / twf))
+        } else {
+            pr.push(0u8)
+            pg.push(0u8)
+            pb.push(0u8)
+        }
+    }
+    Palette { r: pr, g: pg, b: pb }
+}
+
+priv fn build_lut(pal_r: [u8], pal_g: [u8], pal_b: [u8]) -> Vec<u8> {
+    let pcount = pal_r.len()
+    let lut: Vec<u8> = Vec.filled(32768u64, 0u8)
+    let b: u64 = 0u64
+    while b < 32768u64 {
+        let br = ((b >> 10u64) & 31u64).to_i32() * 8i32 + 4i32
+        let bgv = ((b >> 5u64) & 31u64).to_i32() * 8i32 + 4i32
+        let bbv = (b & 31u64).to_i32() * 8i32 + 4i32
+        let best: u64 = 0u64
+        let bestd: i32 = 1000000000i32
+        for j in 0..pcount {
+            let dr = br - pal_r[j].to_i32()
+            let dg = bgv - pal_g[j].to_i32()
+            let db = bbv - pal_b[j].to_i32()
+            let d = dr * dr + dg * dg + db * db
+            if d < bestd {
+                bestd = d
+                best = j
+                if d == 0i32 { break }
+            }
+        }
+        lut[b] = best.to_u8()
+        b += 1u64
+    }
+    lut
+}
+
+priv fn dither_frame(
+    frame: GifFrame, w: u64, h: u64, transparent: bool,
+    pal_r: [u8], pal_g: [u8], pal_b: [u8], lut: [u8],
+    bg_r: u8, bg_g: u8, bg_b: u8,
+) -> Vec<u8> {
+    let n = w * h
+    let out: Vec<u8> = Vec.filled(n, 0u8)
+    let curr: Vec<f32> = Vec.filled(w * 3u64, 0.0f32)
+    let next: Vec<f32> = Vec.filled(w * 3u64, 0.0f32)
+    for y in 0..h {
+        let row = y * w
+        for x in 0..w {
+            let i = row + x
+            if transparent && frame.mask[i] == 0u8 { continue }
+            let s = i * 3u64
+            if !transparent && frame.rgb[s] == bg_r && frame.rgb[s + 1u64] == bg_g && frame.rgb[s + 2u64] == bg_b {
+                out[i] = 0u8
+                continue
+            }
+            let x3 = x * 3u64
+            let r = clamp_f32(frame.rgb[s].to_f32() + curr[x3], 0.0f32, 255.0f32)
+            let g = clamp_f32(frame.rgb[s + 1u64].to_f32() + curr[x3 + 1u64], 0.0f32, 255.0f32)
+            let bv = clamp_f32(frame.rgb[s + 2u64].to_f32() + curr[x3 + 2u64], 0.0f32, 255.0f32)
+            let ru = r.to_u32()
+            let gu = g.to_u32()
+            let bu = bv.to_u32()
+            let li = ((ru >> 3u32).to_u64() << 10u64) | ((gu >> 3u32).to_u64() << 5u64) | (bu >> 3u32).to_u64()
+            let pi = lut[li].to_u64()
+            out[i] = if transparent { (pi + 1u64).to_u8() } else { pi.to_u8() }
+            let pr = pal_r[pi].to_f32()
+            let pg = pal_g[pi].to_f32()
+            let pb = pal_b[pi].to_f32()
+            let er = r - pr
+            let eg = g - pg
+            let eb = bv - pb
+            if x + 1u64 < w {
+                let d = x3 + 3u64
+                curr[d] += er * 0.4375f32
+                curr[d + 1u64] += eg * 0.4375f32
+                curr[d + 2u64] += eb * 0.4375f32
+            }
+            if y + 1u64 < h {
+                let drow = (x3) * 1u64
+                if x > 0u64 {
+                    let d = drow - 3u64
+                    next[d] += er * 0.1875f32
+                    next[d + 1u64] += eg * 0.1875f32
+                    next[d + 2u64] += eb * 0.1875f32
+                }
+                next[drow] += er * 0.3125f32
+                next[drow + 1u64] += eg * 0.3125f32
+                next[drow + 2u64] += eb * 0.3125f32
+                if x + 1u64 < w {
+                    let d = drow + 3u64
+                    next[d] += er * 0.0625f32
+                    next[d + 1u64] += eg * 0.0625f32
+                    next[d + 2u64] += eb * 0.0625f32
+                }
+            }
+        }
+        let c: u64 = 0u64
+        let wn = w * 3u64
+        while c < wn {
+            curr[c] = next[c]
+            next[c] = 0.0f32
+            c += 1u64
+        }
+    }
+    out
+}
+
+priv fn encode_gif_canvas(canvas: Rgba, motion: str, bg: Option<Rgb8>) -> Vec<u8> fails { Invalid } {
+    let w = canvas.w.to_u64()
+    let h = canvas.h.to_u64()
+    let n = w * h
+    let raw_frames = render_motion_frames(canvas, motion)?
+    let transparent = bg is .None
+    let frames: Vec<GifFrame> = Vec.with_capacity(raw_frames.len())
+    let mut_fi: u64 = 0u64
+    while mut_fi < raw_frames.len() {
+        let raw = raw_frames[mut_fi].view_of()
+        let rgb: Vec<u8> = Vec.filled(n * 3u64, 0u8)
+        let mask: Vec<u8> = Vec.filled(n, 0u8)
+        if transparent {
+            let sr: u64 = 0u64
+            let sg: u64 = 0u64
+            let sb: u64 = 0u64
+            let cnt: u64 = 0u64
+            for i in 0..n {
+                let at = i * 4u64
+                if raw[at + 3u64] >= 128u8 {
+                    mask[i] = 1u8
+                    sr += raw[at].to_u64()
+                    sg += raw[at + 1u64].to_u64()
+                    sb += raw[at + 2u64].to_u64()
+                    cnt += 1u64
+                }
+            }
+            let fill_r = if cnt > 0u64 { round_u8_f64(sr.to_f64() / cnt.to_f64()) } else { 0u8 }
+            let fill_g = if cnt > 0u64 { round_u8_f64(sg.to_f64() / cnt.to_f64()) } else { 0u8 }
+            let fill_b = if cnt > 0u64 { round_u8_f64(sb.to_f64() / cnt.to_f64()) } else { 0u8 }
+            for i in 0..n {
+                let di = i * 3u64
+                if mask[i] != 0u8 {
+                    let at = i * 4u64
+                    rgb[di] = raw[at]
+                    rgb[di + 1u64] = raw[at + 1u64]
+                    rgb[di + 2u64] = raw[at + 2u64]
+                } else {
+                    rgb[di] = fill_r
+                    rgb[di + 1u64] = fill_g
+                    rgb[di + 2u64] = fill_b
+                }
+            }
+        } else {
+            let c = match bg { .Some(x) => x, .None => Rgb8 { r: 0, g: 0, b: 0 } }
+            for i in 0..n {
+                let at = i * 4u64
+                let a = raw[at + 3u64].to_f64() / 255.0f64
+                let di = i * 3u64
+                rgb[di] = round_u8_f64(raw[at].to_f64() * a + c.r.to_f64() * (1.0f64 - a))
+                rgb[di + 1u64] = round_u8_f64(raw[at + 1u64].to_f64() * a + c.g.to_f64() * (1.0f64 - a))
+                rgb[di + 2u64] = round_u8_f64(raw[at + 2u64].to_f64() * a + c.b.to_f64() * (1.0f64 - a))
+                mask[i] = 1u8
+            }
+        }
+        frames.push(GifFrame { rgb: move rgb, mask: move mask })
+        mut_fi += 1u64
+    }
+    let hist_count: Vec<u32> = Vec.filled(32768u64, 0u32)
+    let hist_r: Vec<u32> = Vec.filled(32768u64, 0u32)
+    let hist_g: Vec<u32> = Vec.filled(32768u64, 0u32)
+    let hist_b: Vec<u32> = Vec.filled(32768u64, 0u32)
+    for fi in 0..frames.len() {
+        let f = frames[fi]
+        let px = f.rgb.view_of()
+        let mk = f.mask.view_of()
+        for i in 0..n {
+            if transparent && mk[i] == 0u8 { continue }
+            let s = i * 3u64
+            let r = px[s]
+            let g = px[s + 1u64]
+            let b = px[s + 2u64]
+            let bin = ((r >> 3u8).to_u64() << 10u64) | ((g >> 3u8).to_u64() << 5u64) | (b >> 3u8).to_u64()
+            hist_count[bin] += 1u32
+            hist_r[bin] += r.to_u32()
+            hist_g[bin] += g.to_u32()
+            hist_b[bin] += b.to_u32()
+        }
+    }
+    let max_colors: u64 = 255u64
+    let palette = median_cut(hist_count.view_of(), hist_r.view_of(), hist_g.view_of(), hist_b.view_of(), max_colors)
+    let pr0 = palette.r
+    let pg0 = palette.g
+    let pb0 = palette.b
+    let pr: Vec<u8> = []
+    let pg: Vec<u8> = []
+    let pb: Vec<u8> = []
+    let bgr: u8 = 0u8
+    let bgg: u8 = 0u8
+    let bgb: u8 = 0u8
+    if !transparent {
+        let c = match bg { .Some(x) => x, .None => Rgb8 { r: 0, g: 0, b: 0 } }
+        bgr = c.r
+        bgg = c.g
+        bgb = c.b
+        pr.push(c.r)
+        pg.push(c.g)
+        pb.push(c.b)
+    }
+    for ci in 0..pr0.len() {
+        pr.push(pr0[ci])
+        pg.push(pg0[ci])
+        pb.push(pb0[ci])
+    }
+    let pcount = pr.len()
+    let lut = build_lut(pr.view_of(), pg.view_of(), pb.view_of())
+    let out: Vec<u8> = Vec.with_capacity(n * 24u64 / 2u64 + 2048u64)
+    out.push_bytes(b"GIF89a")
+    out.push_u16_le(w.to_u16())
+    out.push_u16_le(h.to_u16())
+    out.push(0xF7u8)
+    out.push(0u8)
+    out.push(0u8)
+    for ci in 0..256u64 {
+        if transparent {
+            if ci >= 1u64 && ci <= pcount {
+                let pi = ci - 1u64
+                out.push(pr[pi])
+                out.push(pg[pi])
+                out.push(pb[pi])
+            } else {
+                out.push(0u8)
+                out.push(0u8)
+                out.push(0u8)
+            }
+        } else if ci < pcount {
+            out.push(pr[ci])
+            out.push(pg[ci])
+            out.push(pb[ci])
+        } else {
+            out.push(0u8)
+            out.push(0u8)
+            out.push(0u8)
+        }
+    }
+    out.push_bytes([33u8, 255u8, 11u8])
+    out.push_bytes(b"NETSCAPE2.0")
+    out.push_bytes([3u8, 1u8, 0u8, 0u8, 0u8])
+    let gce_packed: u8 = if transparent { 9u8 } else { 8u8 }
+    for fi in 0..frames.len() {
+        let idx = dither_frame(frames[fi], w, h, transparent, pr.view_of(), pg.view_of(), pb.view_of(), lut.view_of(), bgr, bgg, bgb)
+        out.push_bytes([33u8, 249u8, 4u8, gce_packed, 8u8, 0u8, 0u8, 0u8])
+        out.push(44u8)
+        out.push_u16_le(0u16)
+        out.push_u16_le(0u16)
+        out.push_u16_le(w.to_u16())
+        out.push_u16_le(h.to_u16())
+        out.push(0u8)
+        out.push(8u8)
+        let lz = lzw_subblocks(idx.view_of())
+        out.push_bytes(lz.view_of())
+    }
+    out.push(59u8)
+    out
+}

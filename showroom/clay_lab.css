@@ -161,7 +161,7 @@
 }
 .clay-strip {
   display: grid;
-  grid-template-columns: repeat(9, minmax(85px, 1fr));
+  grid-template-columns: repeat(10, minmax(92px, 1fr));
   gap: 10px;
   margin: -4px;
   padding: 4px;

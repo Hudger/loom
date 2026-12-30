@@ -1,0 +1,5 @@
+Package {
+    name: "clay_raster"
+    caps: []
+    deps: [Dep { name: "image", source: .Blood }]
+}

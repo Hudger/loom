@@ -123,7 +123,7 @@ for (const file of required) {
     if (ref.path.startsWith('./')) required.add('assets/' + ref.path.slice(2))
   }
 }
-for (const name of ['plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weather', 'tools', 'garden']) {
+for (const name of ['plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weather', 'tools', 'garden', 'watering-can']) {
   for (const ext of ['png', 'gif']) {
     const path = `assets/clay/${name}.${ext}`
     assert.deepEqual(
@@ -135,6 +135,9 @@ for (const name of ['plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weath
   }
 }
 assert.equal(await Bun.file('dist/assets/recipe.js').text(), await Bun.file('clay/recipe.js').text())
+const recipe = await WebAssembly.compile(await Bun.file('dist/assets/recipe.wasm').bytes())
+assert.deepEqual(WebAssembly.Module.imports(recipe), [])
+required.add('assets/recipe.wasm')
 console.log(`Verified ${pages.length + 1} pages and ${required.size} referenced assets.`)
 const { instance } = await WebAssembly.instantiate(
   await Bun.file('dist/assets/hudger.wasm').arrayBuffer(),

@@ -16,6 +16,7 @@ priv fn art(p: std.json.Value) -> hudger.Clay {
     match word(p, "art") {
         "calendar" => .Calendar, "truck" => .Truck, "coins" => .Coins, "map" => .Map,
         "mail" => .Mail, "weather" => .Weather, "tools" => .Tools, "garden" => .Garden,
+        "watering-can" => .WateringCan,
         _ => .Plant,
     }
 }

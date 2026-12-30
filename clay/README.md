@@ -2,7 +2,7 @@
 
 [Choose a ready-made image or write a recipe](http://localhost:4418/#clay) · [Blood examples](http://localhost:4418/#illustrations) · [Sample icon sheet](examples/field.json) · [Sample illustration](examples/garden.json)
 
-Nine original pieces ship in [the kit](../hudger/assets/clay), each with a transparent PNG and a looping GIF. Use a single clay object to explain a quiet screen, a confirmation, or a service. Keep 16–24 px controls, technical symbols and dense lists in Kineticons.
+Ten original pieces ship in [the kit](../hudger/assets/clay), each with a transparent PNG and a looping GIF. Use a single clay object to explain a quiet screen, a confirmation, or a service. Keep 16–24 px controls, technical symbols and dense lists in Kineticons.
 
 ```blood
 hudger.clay(.Plant, "New planting", size: 112)
@@ -14,37 +14,52 @@ The still is the default. `clay_player` includes a native play/stop control. For
 
 ## Make a new one
 
-The website prepares recipes and previews existing assets. It doesn't hold credentials, run a public inference endpoint or spend quota. In the kit workspace, ask an OpenCode agent with `hudger-clay` to generate from your recipe. The agent uses the installed `generate_image` tool, not an OpenAI API key. OpenCode owns your active ChatGPT subscription, access token and refresh. Generation counts toward subscription limits. **Only the prompt and the supplied style sheet leave the workspace.** Never put private customer details in a subject.
+The generator, including recipe validation, prompts, the Responses protocol, image processing and disk writes, is a local **Blood 0.0.26** executable. The website uses the same recipe module compiled to Wasm. The website can’t generate an image or use a credential. There’s no image server on the preview port.
 
-Local preparation needs Bun. For finishing use Linux with Python 3.11+ and `python3 -m pip install -r clay/requirements.txt` in a virtual environment. Generating needs an active OpenCode session with the image plugin. The following is the complete handoff, not a shell command that logs into a provider.
-
-1. Write a recipe or use one of the examples. Supply 1, 4 or 9 single-line `subjects` (360 characters each). Use `kind: "icon"` or `"art"` (one illustration). Optional `size` is the PNG canvas in pixels, 64–2048 (512 by default). `motion` is `float` (default), `pop`, `sway` or `none`. `background` is `transparent` or `#RRGGBB`. Grid order is left to right, top to bottom.
-2. Have the agent call `search('generate_image')` in Code Mode. Check the tool is available, the subject has been approved and `out/clay/field-demo` is fresh. The example below makes **one** subscription request. Use a new lowercase slug for a different run.
-
-```js
-const prep = await tools.shell({ command: 'bun --silent run clay prepare field-demo clay/examples/field.json' })
-if (prep.exitCode !== 0) throw Error(prep.output)
-const request = JSON.parse(prep.output)
-if (request.referenceImages.join() !== 'clay/style.webp' || request.outputPath !== 'out/clay/field-demo/source.png') throw Error('Unexpected paths')
-const receipt = await tools.generate_image(request)
-if (!receipt.path.endsWith('/' + request.outputPath) && receipt.path !== request.outputPath) throw Error('Check the saved source path before finishing')
-return { receipt, finish: await tools.shell({ command: 'bun --silent run clay finish field-demo' }) }
-```
-
-3. Check the local command's exit code and JSON summary, not just the generator receipt. Inspect every cutout over white and near-black and check GIFs in motion. Results are in `out/clay/field-demo/assets/01.png`, `01.gif`, etc. `motion: "none"` skips GIFs. Each run saves its normalized recipe and original PNG, outside version control. No overwrite, automatic retry or silent billing fallback.
-
-If a tool is unavailable, stop at the recipe. If the image already exists, continue with `bun run clay finish field-demo` instead of generating again. The provider may return a smaller image than requested. Resizing normalizes scale; it cannot add detail. For important illustrations generate singly.
-
-## How it works
-
-The [shared recipe](recipe.js) fixes the material, angle, upper-left light, color family and padding. The style reference is a reduced copy of the original four-icon seed sheet. The second sheet and house were generated from the example recipes using that reference. The plugin returns opaque RGB images. Saturated pink is reserved for the matte, **not** for the subject. The local finisher measures the border, estimates the soft edge, removes spill and centers the cutout at about 82% occupancy. It also accepts native RGBA input, preserving its alpha instead of chroma-keying it.
-
-For an owned, existing image, run the local step alone:
+For the native utility use Linux with glibc (`renameat2` for exclusive publication). Build at the kit root:
 
 ```sh
-python3 -B clay/finish.py INPUT.png NEW_DIR --grid 1 --size 512 --motion sway --background transparent
+bun install --frozen-lockfile
+bun run build:clay
+out/hudger-clay preview clay/examples/field.json
 ```
 
-Use RGB on flat `#FF0088` or true RGBA, one complete object per square, clean edges with room to move. A busy background, incorrect grid or a clipped silhouette requires a better source, not a looser selection. The tool rejects many of these cases but does not recognize subjects. A solid background is composited *after* extraction. Only PNG has full alpha. GIF uses binary transparency and indexed color, 24 frames at 80 ms, up to 320 px. Motion transforms the still locally, not generated video.
+`preview` prints a validated recipe and its exact prompt. It does not reserve a run or use quota. For your own JSON, choose:
 
-Run `bun test ./clay/recipe.test.mjs` and `bun run test:clay` offline. Tests use synthetic images; they never spend provider quota.
+- `subjects`: one, four or nine descriptions in reading order. One connected object per cell. Each description must be 1–360 characters on a single line. Keep pink out of the subjects. No private customer information.
+- `kind`: `icon` (default), or `art` for one miniature scene.
+- `size`: still canvas, 64–2048 px per side, default 512.
+- `motion`: `float` (default), `sway`, `pop` or `none` (PNG only).
+- `background`: `transparent` (default) or `#RRGGBB`.
+
+In **OpenCode V2**, open this trusted checkout at its root. The [project plugin](../.opencode/plugins/hudger-clay/server.js) registers two tools under the existing `generate_image` permission. You don't need another image plugin, a separate sign-in, an API key, Python or an external image processor. The [server adapter](opencode.js) uses OpenCode's active OpenAI OAuth connection for one fixed-destination request. The access token never goes into the Blood worker, the recipe, the browser or the generated files. OpenCode owns refresh. Only the prepared prompt and explicitly selected references are sent as user content.
+
+Ask for `hudger-clay` or discover `hudger_clay` in Code Mode. After confirming the subject and a fresh lowercase run name, this example spends subscription quota **once**:
+
+```js
+return await tools.hudger_clay({
+  name: 'first-watering',
+  recipe: { subjects: ['A violet watering can with a curved handle and yellow spout'], motion: 'sway' },
+})
+```
+
+`out/clay/first-watering/` contains the normalized `recipe.json`, original `source.png` and the `assets/01.png`, `01.gif` pair. Additional cells are `02` through `09`. The receipt reports **source** dimensions, source transparency and actual output paths. The model may return a different size than requested. No automatic retry, fallback billing, publishing or promotion to the kit.
+
+For a plain image or edit without a Clay recipe, discover `hudger_image`. Pass a `prompt`, optional new `outputPath` ending in `.png` (otherwise a unique name under `out/generated-images/`), up to five `referenceImages` and `action` (`generate`, `auto`, or `edit` with references). `size` defaults to `1024x1024`; use `auto` or multiples of 16 with 655,360–8,294,400 pixels, at most 3840 px per edge and 3:1 aspect ratio. Both tools accept optional `model` (`gpt-image-2.5-sunburst` or `gpt-image-2.5-flare`) and `quality` (`auto`, `low`, `medium`, `high`, `xhigh`, `max`). The default is Sunburst, high for Clay and auto for plain images. References must be single PNG, JPEG or WebP images, at most 16 megapixels, 20 MiB each and 40 MiB combined before and after metadata-free re-encoding. Use upright images.
+
+## Local finishing and recovery
+
+Already have a PNG? Use only the local step. Paths must be relative to the project, without links, hidden segments or traversal. Use a fresh destination.
+
+```sh
+out/hudger-clay cut my-image.png out/my-pair
+out/hudger-clay cut my-sheet.png out/my-sheet clay/examples/field.json
+```
+
+Without a recipe, `cut` makes a 512 px still and a float loop for a single object. With a recipe, `subjects` determines the grid, not the image content. For the initial asset set, regenerate only in a new folder and review the result before replacing any artwork.
+
+On cancellation, denial, timeout or error, inspect the run first. **Never blindly resubmit.** If `source.png` exists and `assets` doesn't, `out/hudger-clay finish first-watering` recovers the local step without another provider call. If a sheet failed, look at the reported cells; don’t cut off a clipped handle or silently substitute different content. `prepare NAME RECIPE.json` is the offline interchange command for an externally supplied source: it reserves the run and prints request data, but never contacts a provider. Put the PNG at the printed path and run `finish NAME`.
+
+The generator uses [one material and prompt](../clay_recipe/recipe.blood) with the original [seed reference](style.webp), reserves flat `#FF0088` for the backdrop and removes it locally. Real transparency bypasses chroma keying. The [raster package](../clay_raster/) cleans edge spill, centers the silhouette around 82% occupancy and optionally composites a solid color. GIFs are transformed stills, 24 frames × 80 ms, up to 320 px, indexed color with one-bit transparency. Retain the full-alpha still and honor reduced motion. Inspect both formats on white and black, especially holes and thin edges. Busy, clipped or wrongly divided sheets require a better source.
+
+`bun run test:clay` exercises the native packages, actual worker pipes and Wasm preview offline. `bun run verify` also builds and verifies the showroom. None of the automated tests consume subscription quota.

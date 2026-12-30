@@ -2,6 +2,7 @@
 set -euo pipefail
 
 mkdir -p out dist/assets
+bun run build:clay
 blood build showroom.main -o out/showroom
 out/showroom
 blood build canvas.main -o out/canvas
