@@ -1,0 +1,61 @@
+namespace showroom
+
+priv fn canvas_examples() -> str {
+    let samples = ""
+    for key in ["week", "visit", "dispatch", "quote", "pipeline", "welcome", "capacity", "clear"] {
+        let title = match key {
+            "week" => "Week in review", "visit" => "Site visit", "dispatch" => "Crew handoff",
+            "quote" => "Estimate", "pipeline" => "Sales", "welcome" => "Welcome",
+            "capacity" => "Capacity", _ => "Inbox",
+        }
+        let active = if key == "week" { "true" } else { "false" }
+        samples.push("<button type='button' class='h-btn h-sm h-ghost' aria-pressed='$active' data-scene='$key'>$title</button>")
+    }
+    """
+    <div class="cv-samples" role="group" aria-label="Example scenes">$samples</div>
+    <div class="cv-grid">
+      <div class="cv-preview h-panel">
+        <div class="cv-head spread">
+          <h2>Preview</h2>
+          <div class="h-row">
+            <button type="button" class="h-btn h-outline h-sm" data-cv-narrow aria-pressed="false">${hudger.icon("smartphone", 15)}Phone</button>
+            <button type="button" class="h-btn h-outline h-sm" data-cv-html disabled>${hudger.icon("download", 15)}HTML</button>
+          </div>
+        </div>
+        <div class="cv-sheet"><div data-cv-root></div></div>
+        <div class="cv-events">
+          <div class="spread"><h3>Host events</h3><button class="h-btn h-ghost h-sm" type="button" data-cv-clear>Clear</button></div>
+          <pre role="status" data-cv-event>Try a button or change a field. Nothing is submitted.</pre>
+        </div>
+      </div>
+      <div class="cv-editor h-panel">
+        <div class="cv-head spread">
+          <label for="canvas-input">${hudger.icon("braces", 17)}Scene JSON</label>
+          <div class="h-row">
+            <button type="button" class="h-btn h-sm h-ghost" data-cv-reset disabled>${hudger.icon("refresh-cw", 15)}Reset</button>
+            <button type="button" class="h-btn h-sm h-outline" data-cv-copy disabled>${hudger.icon("copy", 15)}Copy JSON</button>
+          </div>
+        </div>
+        <textarea id="canvas-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" wrap="soft" aria-describedby="cv-state" disabled></textarea>
+        <div class="cv-foot">
+          <p id="cv-state" role="status">Loading the local Blood renderer…</p>
+          <button type="button" class="h-btn h-sm h-outline" data-cv-restore hidden>Restore last valid</button>
+          <button type="button" class="h-btn h-sm h-outline" data-cv-retry hidden>Retry</button>
+        </div>
+      </div>
+    </div>
+    <div class="cv-info h-panel">
+        <div class="spread">
+            <h2>Build for an agent</h2>
+            <div class="h-row wrap">
+                <a class="h-btn h-outline h-sm" href="assets/canvas.schema.json" download>${hudger.icon("download", 15)}JSON Schema</a>
+                <a class="h-btn h-outline h-sm" href="assets/canvas-catalog.json" download>Component catalog</a>
+            </div>
+        </div>
+        <p>Start with a scene above and edit its JSON. The same Blood code runs here and in the native renderer. Invalid edits pause the preview until you correct or restore them.</p>
+        <p>Buttons report an intent to your host application. They cannot navigate, call an API or change a record on their own. Use sample values only.</p>
+        <details><summary>Available components</summary><dl data-cv-catalog></dl></details>
+        <p><a href="https://github.com/hffmnnj/hudger-ui-kit/blob/main/canvas/README.md">Read the integration guide</a></p>
+    </div>
+    """
+}

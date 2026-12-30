@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type": "Card", "props": {"title": "Pearson walk", "subtitle": "214 Mill Road · Job J-5821"}, "children": ["tags", "lead", "timeline", "access"]},
+    "tags": {"type": "Row", "props": {"gap": "tight"}, "children": ["slot", "duration"]},
+    "slot": {"type": "Badge", "props": {"label": "First stop", "tone": "blue"}},
+    "duration": {"type": "Badge", "props": {"label": "3 hours", "tone": "neutral"}},
+    "lead": {"type": "Contact", "props": {"name": "Priya Shah", "initials": "PS", "detail": "Crew lead · Truck 04"}},
+    "timeline": {
+      "type": "Timeline",
+      "props": {
+        "items": [
+          {"title": "9:00 AM · Walk the path", "detail": "Check drainage and photograph the loose slabs."},
+          {"title": "9:30 AM · Reset the flagstones", "detail": "Start at the front gate and work toward the house."},
+          {"title": "11:30 AM · Finish the joints", "detail": "Brush in gravel, sweep the drive and take the after photo."},
+          {"title": "Noon · Handoff", "detail": "Walk the finished path with the customer."}
+        ]
+      }
+    },
+    "access": {"type": "Notice", "props": {"art": "truck", "title": "Park on Mill Road", "message": "Keep the side gate clear for the wheelbarrow."}}
+  }
+}

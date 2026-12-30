@@ -1,0 +1,455 @@
+namespace hudger_ui
+
+pub struct Render {
+    pub html: str = ""
+    pub error: str = ""
+}
+
+priv const MAX_INPUT_BYTES: u64 = 24576
+priv const MAX_OUTPUT_BYTES: u64 = 262144
+priv const MAX_JSON_DEPTH: u64 = 16
+priv const MAX_TREE_DEPTH: u64 = 12
+priv const MAX_ELEMENTS: u64 = 80
+priv const MAX_CHILDREN: u64 = 24
+
+priv struct Fault {
+    msg: str
+}
+
+priv struct Element {
+    kind: str
+    props: std.json.Value
+    children: Vec<str>
+}
+
+priv fn empty_object() -> std.json.Value {
+    std.json.Value.parse("{}") catch {
+        std.json.Bad { .. } => std.json.Value.Null,
+    }
+}
+
+priv fn has_bad_text(s: str) -> bool {
+    for c in s.chars() {
+        let u: u32 = c
+        if (u < 0x20 && u != 0x09 && u != 0x0a && u != 0x0d) || (u >= 0x7f && u <= 0x9f) {
+            return true
+        }
+    }
+    false
+}
+
+priv fn has_bad_key(s: str) -> bool {
+    for c in s.chars() {
+        let u: u32 = c
+        if u < 0x20 || (u >= 0x7f && u <= 0x9f) {
+            return true
+        }
+    }
+    false
+}
+
+priv fn valid_id(s: str) -> bool {
+    let n = s.len()
+    if n == 0 || n > 40 {
+        return false
+    }
+    let first = s.byte(0)
+    if first < 'a' || first > 'z' {
+        return false
+    }
+    for i in 1..n {
+        let b = s.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '_' || b == '-') {
+            return false
+        }
+    }
+    true
+}
+
+priv fn valid_type(s: str) -> bool {
+    let n = s.len()
+    if n == 0 || n > 32 {
+        return false
+    }
+    let first = s.byte(0)
+    if first < 'A' || first > 'Z' {
+        return false
+    }
+    for i in 1..n {
+        let b = s.byte(i)
+        if !((b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9')) {
+            return false
+        }
+    }
+    true
+}
+
+priv fn check_shape(bytes: [u8]) fails { Fault } {
+    let depth: u64 = 0
+    let in_string = false
+    let escaped = false
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        if b == 0 {
+            fail Fault { msg: "input contains NUL" }
+        }
+        if in_string {
+            if escaped {
+                escaped = false
+            } else if b == '\\' {
+                escaped = true
+            } else if b == '"' {
+                in_string = false
+            }
+        } else {
+            if b == '"' {
+                in_string = true
+            } else if b == '{' || b == '[' {
+                depth += 1
+                if depth > MAX_JSON_DEPTH {
+                    fail Fault { msg: "JSON nesting exceeds 16" }
+                }
+            } else if b == '}' || b == ']' {
+                if depth > 0 {
+                    depth -= 1
+                }
+            }
+        }
+    }
+}
+
+priv fn check_json(n: std.json.DocNode) fails { Fault } {
+    match n.kind() {
+        .Object => {
+            let keys: Vec<str> = Vec.new()
+            let it = n.fields()
+            while it.next(n) is .Some(f) {
+                let key = f.key_str()
+                if has_bad_key(key) {
+                    fail Fault { msg: "control character in JSON key" }
+                }
+                keys.push(key)
+                check_json(f.value)?
+            }
+            if keys.len() > 1 {
+                keys.sort()
+                for i in 1..keys.len() {
+                    if keys[i] == keys[i - 1] {
+                        fail Fault { msg: "duplicate key in JSON object" }
+                    }
+                }
+            }
+        },
+        .Array => {
+            let it = n.elems()
+            while it.next(n) is .Some(e) {
+                check_json(e)?
+            }
+        },
+        .Str => {
+            if n.as_str() is .Some(s) {
+                if has_bad_text(s) {
+                    fail Fault { msg: "control character in JSON string" }
+                }
+            } else {
+                fail Fault { msg: "invalid JSON string" }
+            }
+        },
+        _ => (),
+    }
+}
+
+priv fn parse_elements(node: std.json.DocNode) -> Map<str, Element> fails { Fault } {
+    if !node.is_object() {
+        fail Fault { msg: "document: elements must be an object" }
+    }
+    let count = node.len()
+    if count == 0 {
+        fail Fault { msg: "elements: must not be empty" }
+    }
+    if count > MAX_ELEMENTS {
+        fail Fault { msg: "elements: more than 80 elements" }
+    }
+    let elements: Map<str, Element> = Map.new()
+    let it = node.fields()
+    while it.next(node) is .Some(f) {
+        let id = f.key_str()
+        if !valid_id(id) {
+            fail Fault { msg: "elements: invalid id" }
+        }
+        let enode = f.value
+        if !enode.is_object() {
+            fail Fault { msg: "elements.${id}: must be an object" }
+        }
+        let type_node: Option<std.json.DocNode> = .None
+        let props_node: Option<std.json.DocNode> = .None
+        let children_node: Option<std.json.DocNode> = .None
+        let eit = enode.fields()
+        while eit.next(enode) is .Some(ef) {
+            if ef.key_eq("type") {
+                type_node = .Some(ef.value)
+            } else if ef.key_eq("props") {
+                props_node = .Some(ef.value)
+            } else if ef.key_eq("children") {
+                children_node = .Some(ef.value)
+            } else {
+                fail Fault { msg: "elements.${id}: unknown key" }
+            }
+        }
+        let kind = ""
+        if type_node is .Some(tn) {
+            if !tn.is_str() {
+                fail Fault { msg: "elements.${id}: invalid type" }
+            }
+            let ts = tn.as_str()
+            if ts is .Some(k) {
+                if !valid_type(k) {
+                    fail Fault { msg: "elements.${id}: invalid type" }
+                }
+                kind = k
+            } else {
+                fail Fault { msg: "elements.${id}: invalid type" }
+            }
+        } else {
+            fail Fault { msg: "elements.${id}: missing type" }
+        }
+
+        let props: std.json.Value = empty_object()
+        if props_node is .Some(pn) {
+            if !pn.is_object() {
+                fail Fault { msg: "elements.${id}: props must be an object" }
+            }
+            props = pn.to_value()
+        }
+
+        let children: Vec<str> = Vec.new()
+        if children_node is .Some(cn) {
+            if !cn.is_array() {
+                fail Fault { msg: "elements.${id}: children must be an array" }
+            }
+            if cn.len() > MAX_CHILDREN {
+                fail Fault { msg: "elements.${id}: more than 24 children" }
+            }
+            let cit = cn.elems()
+            while cit.next(cn) is .Some(cnode) {
+                if !cnode.is_str() {
+                    fail Fault { msg: "elements.${id}: invalid child id" }
+                }
+                let cs = cnode.as_str()
+                if cs is .Some(cid) {
+                    if !valid_id(cid) {
+                        fail Fault { msg: "elements.${id}: invalid child id" }
+                    }
+                    children.push(cid)
+                } else {
+                    fail Fault { msg: "elements.${id}: invalid child id" }
+                }
+            }
+        }
+        elements.insert(id, Element { kind: kind, props: props, children: children })
+    }
+    elements
+}
+
+priv fn check_tree(
+    id: str,
+    elements: Map<str, Element>,
+    mut visited: Map<str, u8>,
+    depth: u64,
+) -> u64 fails { Fault } {
+    if depth > MAX_TREE_DEPTH {
+        fail Fault { msg: "elements.${id}: depth exceeds 12" }
+    }
+    let seen = visited.get_cloned(id)
+    if seen is .Some(state) {
+        if state == 1 {
+            fail Fault { msg: "elements.${id}: cycle" }
+        }
+        fail Fault { msg: "elements.${id}: shared node" }
+    }
+    visited.insert(id.clone(), 1)
+    let el_opt = elements.get_cloned(id)
+    let el = match el_opt {
+        .Some(value) => value,
+        .None => fail Fault { msg: "elements.${id}: missing" },
+    }
+    let total: u64 = 1
+    for i in 0..el.children.len() {
+        let child = el.children[i]
+        if elements.get_view(child) is .None {
+            fail Fault { msg: "elements.${id}: unknown child ${child}" }
+        }
+        let below = check_tree(child, elements, mut visited, depth + 1)?
+        total += below
+    }
+    visited.insert(id.clone(), 2)
+    total
+}
+
+priv fn render_node(id: str, elements: Map<str, Element>) -> str fails { Fault } {
+    let el_opt = elements.get_cloned(id)
+    let el = match el_opt {
+        .Some(value) => value,
+        .None => fail Fault { msg: "elements.${id}: missing" },
+    }
+    let inner = ""
+    for i in 0..el.children.len() {
+        let child = el.children[i]
+        let child_html = render_node(child, elements)?
+        if inner.len() + child_html.len() > MAX_OUTPUT_BYTES {
+            fail Fault { msg: "output exceeds 262144 bytes" }
+        }
+        inner.push(child_html)
+    }
+    let result = draw_node(id, el.kind, el.props, inner, el.children.len())
+    if !result.error.is_empty() {
+        if !result.html.is_empty() {
+            fail Fault { msg: "elements.${id}: ambiguous render result" }
+        }
+        fail Fault { msg: "elements.${id}: ${clean_error(result.error)}" }
+    }
+    let html = result.html
+    if html.is_empty() {
+        fail Fault { msg: "elements.${id}: ambiguous render result" }
+    }
+    if html.len() > MAX_OUTPUT_BYTES {
+        fail Fault { msg: "elements.${id}: output exceeds 262144 bytes" }
+    }
+    if has_bad_text(html) {
+        fail Fault { msg: "elements.${id}: control character in html" }
+    }
+    html
+}
+
+priv fn clean_error(s: str) -> str {
+    let out = ""
+    let count: u64 = 0
+    for c in s.chars() {
+        if count >= 200 {
+            break
+        }
+        let u: u32 = c
+        if u < 0x20 || (u >= 0x7f && u <= 0x9f) {
+            out.push(" ")
+        } else {
+            out.push_char(c)
+        }
+        count += 1
+    }
+    out
+}
+
+priv fn validate_and_render(root: std.json.DocNode) -> str fails { Fault } {
+    if !root.is_object() {
+        fail Fault { msg: "document must be an object" }
+    }
+    let has_version = false
+    let has_root = false
+    let has_elements = false
+    let it = root.fields()
+    while it.next(root) is .Some(f) {
+        if f.key_eq("version") {
+            has_version = true
+        } else if f.key_eq("root") {
+            has_root = true
+        } else if f.key_eq("elements") {
+            has_elements = true
+        } else {
+            fail Fault { msg: "document: unknown key" }
+        }
+    }
+    if !has_version {
+        fail Fault { msg: "document: missing version" }
+    }
+    if !has_root {
+        fail Fault { msg: "document: missing root" }
+    }
+    if !has_elements {
+        fail Fault { msg: "document: missing elements" }
+    }
+    let version_node = match root.get("version") {
+        .Some(n) => n,
+        .None => fail Fault { msg: "document: missing version" },
+    }
+    let version_opt = version_node.as_u64()
+    if version_opt is .None {
+        fail Fault { msg: "document: version must be integer 1" }
+    }
+    let version = match version_opt {
+        .Some(v) => v,
+        .None => fail Fault { msg: "document: version must be integer 1" },
+    }
+    if version != 1 {
+        fail Fault { msg: "document: version must be integer 1" }
+    }
+    let root_node = match root.get("root") {
+        .Some(n) => n,
+        .None => fail Fault { msg: "document: missing root" },
+    }
+    if !root_node.is_str() {
+        fail Fault { msg: "document: invalid root id" }
+    }
+    let root_id_opt = root_node.as_str()
+    let root_id = match root_id_opt {
+        .Some(s) => s,
+        .None => fail Fault { msg: "document: invalid root id" },
+    }
+    if !valid_id(root_id) {
+        fail Fault { msg: "document: invalid root id" }
+    }
+    let elements_node = match root.get("elements") {
+        .Some(n) => n,
+        .None => fail Fault { msg: "document: missing elements" },
+    }
+    let elements = parse_elements(elements_node)?
+    if elements.get_view(root_id) is .None {
+        fail Fault { msg: "document: root element not found" }
+    }
+    let visited: Map<str, u8> = Map.new()
+    let reachable = check_tree(root_id, elements, mut visited, 1)?
+    if reachable < 1 || reachable > MAX_ELEMENTS {
+        fail Fault { msg: "document: element count outside 1..80" }
+    }
+    if reachable != elements.len() {
+        let keys = elements.keys_view()
+        for i in 0..keys.len() {
+            if visited.get_view(keys[i]) is .None {
+                fail Fault { msg: "elements.${keys[i]}: unreachable" }
+            }
+        }
+        fail Fault { msg: "elements: unreachable element" }
+    }
+    render_node(root_id, elements)?
+}
+
+pub fn render_bytes(input: [u8]) -> Render {
+    try {
+        if input.len() > MAX_INPUT_BYTES {
+            fail Fault { msg: "input exceeds 24576 bytes" }
+        }
+        if input.len() == 0 {
+            fail Fault { msg: "input is empty" }
+        }
+        std.bytes.validate_utf8(input) catch {
+            std.Malformed { .. } => fail Fault { msg: "input is not valid UTF-8" },
+        }
+        check_shape(input)?
+        let opts = std.json.ParseOptions { max_depth: 16, surrogates: .Reject }
+        let doc = std.json.Doc.parse_bytes_with(input, opts) catch {
+            std.json.Bad { .. } => fail Fault { msg: "invalid JSON" },
+        }
+        let root = doc.root()
+        check_json(root)?
+        let body = validate_and_render(root)?
+        let html = "<div class='hc-scene'>$body</div>"
+        if html.len() > MAX_OUTPUT_BYTES { fail Fault { msg: "output exceeds 262144 bytes" } }
+        Render { html: html, error: "" }
+    } catch {
+        Fault { msg } => Render { html: "", error: msg },
+    }
+}
+
+pub fn render(input: str) -> Render {
+    let bytes = std.bytes.of_str(input)
+    render_bytes(bytes.view_of())
+}

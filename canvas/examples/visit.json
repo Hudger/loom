@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type": "Card", "props": {"title": "Plan a site visit", "subtitle": "Tuesday, December 29 · Morning route"}, "children": ["customer", "service", "access", "before", "parking", "call", "actions"]},
+    "customer": {"type": "Field", "props": {"label": "Customer name", "placeholder": "First and last name"}},
+    "service": {"type": "Select", "props": {"label": "Work needed", "options": ["Garden cleanup", "Irrigation repair", "Planting plan"], "value": "Garden cleanup"}},
+    "access": {"type": "Field", "props": {"label": "Access notes", "placeholder": "Where to park, which gate to use"}},
+    "before": {"type": "Heading", "props": {"text": "Before the visit", "small": true}},
+    "parking": {"type": "Check", "props": {"label": "Parking is available on site", "checked": true}},
+    "call": {"type": "Check", "props": {"label": "Call before arrival"}},
+    "actions": {"type": "Row", "children": ["review", "draft"]},
+    "review": {"type": "Button", "props": {"label": "Review visit", "action": "review_visit"}},
+    "draft": {"type": "Button", "props": {"label": "Save draft", "action": "save_draft", "secondary": true}}
+  }
+}

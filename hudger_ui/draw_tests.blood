@@ -1,0 +1,51 @@
+namespace hudger_ui
+
+test "text and attribute data stay literal" {
+    let source = r#"{"type":"Field","props":{"label":"<form>","value":"a' onclick='x","placeholder":"\" autofocus <tag>"}}"#
+    let result = render(doc_with_main(source))
+    assert result.error.is_empty()
+    assert result.html.contains("&lt;form&gt;")
+    assert !result.html.contains(" onclick='x")
+    assert !result.html.contains("<tag>")
+    assert result.html.contains("data-hc-field='main'")
+}
+
+test "unsupported kinds, properties, styles and network targets are refused" {
+    expect_err(doc_with_main(r#"{"type":"Html","props":{"html":"<script>"}}"#), "unsupported component")
+    expect_err(doc_with_main(r#"{"type":"Text","props":{"text":"Hi","style":"display:none"}}"#), "unsupported property")
+    expect_err(doc_with_main(r#"{"type":"Button","props":{"label":"Trip","action":"https://example.test"}}"#), "props.action")
+    expect_err(doc_with_main(r#"{"type":"Button","props":{"label":"Pay","action":"approve","href":"https://example.test"}}"#), "unsupported property")
+    expect_err(doc_with_main(r#"{"type":"Clay","props":{"art":"../test","alt":"House"}}"#), "props.art")
+    expect_err(doc_with_main(r#"{"type":"Badge","props":{"label":"Sample","tone":"custom"}}"#), "props.tone")
+}
+
+test "numeric graph props are bounded integers and missing data is distinct from zero" {
+    expect_err(doc_with_main(r#"{"type":"Ring","props":{"label":"X","percent":101}}"#), "props.percent")
+    expect_err(doc_with_main(r#"{"type":"Gauge","props":{"label":"X","value":1.5,"target":1}}"#), "props.value")
+    expect_err(doc_with_main(r#"{"type":"Gauge","props":{"label":"X","value":1,"target":0}}"#), "props.target")
+    expect_err(doc_with_main(r#"{"type":"Metric","props":{"label":"X","value":"Visits","trend":[1,1000000001]}}"#), "props.trend")
+    expect_err(doc_with_main(r#"{"type":"AreaChart","props":{"title":"X","data":[{"value":0,"label":"Jan"}]}}"#), "props.data")
+    expect_err(doc_with_main(r#"{"type":"BarChart","props":{"title":"X","data":[{"label":"Jan"}]}}"#), "props.data")
+    expect_ok(doc_with_main(r#"{"type":"BarChart","props":{"title":"X","data":[{"label":"Jan","value":0}]}}"#))
+}
+
+test "tables and select fields enforce relationships across props" {
+    expect_err(doc_with_main(r#"{"type":"Table","props":{"title":"Total","headers":["A","B"],"rows":[["A"]]}}"#), "rows[0]")
+    expect_err(doc_with_main(r#"{"type":"Select","props":{"label":"Team","options":["A","B"],"value":"C"}}"#), "not in options")
+    expect_err(doc_with_main(r#"{"type":"Select","props":{"label":"Team","options":["A","A"]}}"#), "repeated choice")
+    expect_err(doc_with_main(r#"{"type":"Check","props":{"label":"Call","checked":"false"}}"#), "props.checked")
+}
+
+test "a failed child discards the entire scene and names the invalid id" {
+    let doc = r#"{"version":1,"root":"all","elements":{"all":{"type":"Card","children":["good","bad"]},"good":{"type":"Text","props":{"text":"ok"}},"bad":{"type":"Field","props":{"label":""}}}}"#
+    expect_err(doc, "elements.bad: Field.props.label")
+}
+
+test "an action is a symbol scoped to this host, not a global handler" {
+    let r = render(doc_with_main(r#"{"type":"Button","props":{"label":"Review","action":"menu"}}"#))
+    assert r.error.is_empty()
+    assert r.html.contains("type='button'")
+    assert r.html.contains("data-hc-action='menu'")
+    assert !r.html.contains("data-action=")
+    assert !r.html.contains("href=")
+}

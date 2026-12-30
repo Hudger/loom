@@ -1,0 +1,17 @@
+namespace canvas
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let bytes = try { std.sys.Stdio.read_all_bytes(24576)? } catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Canvas: expected up to 24576 bytes of JSON on stdin")
+            return 1
+        },
+    }
+    let out = hudger_ui.render_bytes(bytes.view_of())
+    if !out.error.is_empty() {
+        std.sys.Stdio.eprintln(out.error)
+        return 1
+    }
+    std.sys.Stdio.write_out(out.html)?
+    0
+}

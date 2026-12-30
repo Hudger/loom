@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type":"Stack", "children":["inbox","activity"]},
+    "inbox": {"type":"Empty", "props":{"art":"mail","title":"No open messages","message":"Replies to your estimates will show up here."}},
+    "activity": {"type":"Card","children":["trend","copy"]},
+    "trend": {"type":"Ring","props":{"percent":92,"label":"Reply rate"}},
+    "copy": {"type":"Text","props":{"text":"23 of 25 customers replied this month. Two estimates are still awaiting a reply.","muted":true}}
+  }
+}

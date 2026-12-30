@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "root": "main",
+  "elements": {
+    "main": {"type": "Report", "props": {"title": "Sales pipeline", "subtitle": "December 1–29, 2026 · All inquiries"}, "children": ["funnel", "divider", "ranking", "follow-up"]},
+    "funnel": {
+      "type": "Funnel",
+      "props": {
+        "title": "Quotes to booked jobs",
+        "data": [
+          {"label": "Inquiries received", "value": 120},
+          {"label": "Quotes sent", "value": 72},
+          {"label": "Quotes accepted", "value": 45},
+          {"label": "Jobs booked", "value": 38}
+        ],
+        "note": "38 booked jobs from 120 inquiries (32%)."
+      }
+    },
+    "divider": {"type": "Divider", "props": {}},
+    "ranking": {
+      "type": "Ranking",
+      "props": {
+        "title": "Booked jobs by service",
+        "unit": "jobs",
+        "data": [
+          {"label": "Lawn care", "value": 14},
+          {"label": "Hardscaping", "value": 11},
+          {"label": "Planting", "value": 8},
+          {"label": "Irrigation", "value": 5}
+        ],
+        "note": "Lawn care accounts for 14 of 38 bookings."
+      }
+    },
+    "follow-up": {"type": "Callout", "props": {"title": "Follow up 27 quotes", "text": "27 sent quotes have not been accepted yet. Follow up this week.", "tone": "amber"}}
+  }
+}

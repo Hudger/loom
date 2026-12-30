@@ -1,0 +1,332 @@
+namespace hudger_ui
+
+priv fn expect_err(input: str, needle: str) {
+    let r = render(input)
+    assert r.html.is_empty()
+    assert !r.error.is_empty()
+    assert r.error.contains(needle)
+}
+
+priv fn expect_ok(input: str) {
+    let r = render(input)
+    assert r.error.is_empty()
+    assert !r.html.is_empty()
+}
+
+priv fn doc_with_main(main: str) -> str {
+    "{\"version\":1,\"root\":\"main\",\"elements\":{\"main\":${main}}}"
+}
+
+priv fn chain_json(levels: u64) -> str {
+    let s = "{\"version\":1,\"root\":\"n0\",\"elements\":{"
+    for i in 0..levels {
+        let id = "n${i}"
+        if i + 1 == levels {
+            s.push("\"${id}\":{\"type\":\"Text\",\"props\":{\"text\":\"x\"}}")
+        } else {
+            let child = "n${i + 1}"
+            s.push("\"${id}\":{\"type\":\"Stack\",\"props\":{},\"children\":[\"${child}\"]}")
+        }
+        if i + 1 < levels {
+            s.push(",")
+        }
+    }
+    s.push("}}")
+    s
+}
+
+priv fn star_json(n: u64) -> str {
+    let ids: Vec<str> = Vec.new()
+    let parts: Vec<str> = Vec.new()
+    for i in 0..n {
+        let id = "c${i}"
+        ids.push("\"${id}\"")
+        parts.push("\"${id}\":{\"type\":\"Text\",\"props\":{\"text\":\"x\"}}")
+    }
+    let idlist = std.text.join(ids, ",")
+    let body = std.text.join(parts, ",")
+    "{\"version\":1,\"root\":\"main\",\"elements\":{\"main\":{\"type\":\"Stack\",\"props\":{},\"children\":[${idlist}]},${body}}}"
+}
+
+priv fn forest_json(extra: bool) -> str {
+    let parts: Vec<str> = Vec.new()
+    parts.push("\"root\":{\"type\":\"Stack\",\"props\":{},\"children\":[\"s0\",\"s1\",\"s2\",\"s3\"]}")
+    for si in 0..4 {
+        let nt: u64 = if si < 3 { 19 } else if extra { 19 } else { 18 }
+        let child_ids: Vec<str> = Vec.new()
+        for ti in 0..nt {
+            let tid = "t${si}_${ti}"
+            child_ids.push("\"${tid}\"")
+        }
+        let joined = std.text.join(child_ids, ",")
+        parts.push("\"s${si}\":{\"type\":\"Stack\",\"props\":{},\"children\":[${joined}]}")
+        for ti in 0..nt {
+            let tid = "t${si}_${ti}"
+            parts.push("\"${tid}\":{\"type\":\"Text\",\"props\":{\"text\":\"x\"}}")
+        }
+    }
+    let body = std.text.join(parts, ",")
+    "{\"version\":1,\"root\":\"root\",\"elements\":{${body}}}"
+}
+
+test "renders the canonical example" {
+    let input = r#"{"version":1,"root":"main","elements":{"main":{"type":"Stack","props":{},"children":["sub"]},"sub":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_ok(input)
+    let r = render(input)
+    assert r.error.is_empty()
+    assert !r.html.is_empty()
+}
+
+test "render_bytes matches render" {
+    let input = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#
+    let bytes = std.bytes.of_str(input)
+    let a = render(input)
+    let b = render_bytes(bytes.view_of())
+    assert a.error == b.error
+    assert a.html == b.html
+    assert a.error.is_empty()
+    assert !a.html.is_empty()
+}
+
+test "optional props and children defaults" {
+    let stack = r#"{"version":1,"root":"main","elements":{"main":{"type":"Stack","children":["sub"]},"sub":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_ok(stack)
+    let text = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"},"children":[]}}}"#
+    expect_ok(text)
+}
+
+test "id and type character boundaries" {
+    let input = r#"{"version":1,"root":"a0_-z","elements":{"a0_-z":{"type":"Stack","props":{},"children":["b9_-y"]},"b9_-y":{"type":"Text","props":{"text":"ok"}}}}"#
+    expect_ok(input)
+    let max_id = "a${std.text.repeat("b", 39)}"
+    let max_doc = "{\"version\":1,\"root\":\"${max_id}\",\"elements\":{\"${max_id}\":{\"type\":\"Text\",\"props\":{\"text\":\"hi\"}}}}"
+    expect_ok(max_doc)
+    let max_type = "A${std.text.repeat("b", 31)}"
+    let unknown = doc_with_main("{\"type\":\"${max_type}\",\"props\":{}}")
+    let r = render(unknown)
+    assert r.html.is_empty()
+    assert r.error.starts_with("elements.main: ")
+}
+
+test "rejects invalid ids and types" {
+    let bad_id_upper = r#"{"version":1,"root":"main","elements":{"Main":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(bad_id_upper, "elements: invalid id")
+    let bad_id_digit = r#"{"version":1,"root":"main","elements":{"1main":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(bad_id_digit, "elements: invalid id")
+    let bad_id_char = r#"{"version":1,"root":"main","elements":{"main!":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(bad_id_char, "elements: invalid id")
+    let long_key = std.text.repeat("a", 41)
+    let long_id = "{\"version\":1,\"root\":\"main\",\"elements\":{\"main\":{\"type\":\"Text\",\"props\":{\"text\":\"hi\"}},\"${long_key}\":{\"type\":\"Text\",\"props\":{\"text\":\"hi\"}}}}"
+    expect_err(long_id, "elements: invalid id")
+    let bad_root = r#"{"version":1,"root":"MAIN","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(bad_root, "document: invalid root id")
+    let bad_root_type = r#"{"version":1,"root":5,"elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(bad_root_type, "document: invalid root id")
+    let bad_type_short = doc_with_main(r#"{"type":"stack","props":{}}"#)
+    expect_err(bad_type_short, "invalid type")
+    let long_type = "A${std.text.repeat("b", 32)}"
+    let bad_type_long = doc_with_main("{\"type\":\"${long_type}\",\"props\":{}}")
+    expect_err(bad_type_long, "invalid type")
+    let bad_type_underscore = doc_with_main(r#"{"type":"Abc_1","props":{}}"#)
+    expect_err(bad_type_underscore, "invalid type")
+    let bad_type_num = doc_with_main(r#"{"type":"1Stack","props":{}}"#)
+    expect_err(bad_type_num, "invalid type")
+    let missing_type = doc_with_main(r#"{"props":{"text":"hi"}}"#)
+    expect_err(missing_type, "missing type")
+    let nonstring_type = doc_with_main(r#"{"type":1,"props":{"text":"hi"}}"#)
+    expect_err(nonstring_type, "invalid type")
+}
+
+test "rejects invalid document envelope" {
+    expect_err("", "input is empty")
+    expect_err("   ", "invalid JSON")
+    expect_err("[]", "document must be an object")
+    expect_err("null", "document must be an object")
+    expect_err("{", "invalid JSON")
+    expect_err("{nope}", "invalid JSON")
+    expect_err("{} x", "invalid JSON")
+    expect_err("{} {}", "invalid JSON")
+    expect_err(r#"{"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "missing version")
+    expect_err(r#"{"version":1,"elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "missing root")
+    expect_err(r#"{"version":1,"root":"main"}"#, "missing elements")
+    expect_err(r#"{"version":2,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":0,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":-1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":"1","root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":true,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":null,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":1.0,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":1e0,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "version must be integer 1")
+    expect_err(r#"{"version":1,"root":"main","extra":1,"elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "document: unknown key")
+    expect_err(r#"{"version":1,"root":"main","elements":[]}"#, "elements must be an object")
+    expect_err(r#"{"version":1,"root":"main","elements":{}}"#, "must not be empty")
+}
+
+test "rejects invalid element objects and fields" {
+    expect_err(r#"{"version":1,"root":"main","elements":{"main":[]}}"#, "elements.main: must be an object")
+    expect_err(doc_with_main(r#"{"type":"Text","props":{"text":"hi"},"extra":1}"#), "elements.main: unknown key")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":[]}"#), "props must be an object")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":null,"children":[]}"#), "props must be an object")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":{},"children":{}}"#), "children must be an array")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":{},"children":"x"}"#), "children must be an array")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":{},"children":[1]}"#), "invalid child id")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":{},"children":[""]}"#), "invalid child id")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":{},"children":["Bad"]}"#), "invalid child id")
+    expect_err(doc_with_main(r#"{"type":"Stack","props":{},"children":["missing"]}"#), "unknown child missing")
+    expect_err(r#"{"version":1,"root":"missing","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#, "root element not found")
+}
+
+test "child and depth limits" {
+    expect_ok(star_json(1))
+    expect_ok(star_json(24))
+    expect_err(star_json(25), "more than 24 children")
+    expect_ok(chain_json(12))
+    expect_err(chain_json(13), "depth exceeds 12")
+}
+
+test "tree structure limits and failures" {
+    expect_ok(forest_json(false))
+    expect_err(forest_json(true), "more than 80 elements")
+    let cycle = r#"{"version":1,"root":"a","elements":{"a":{"type":"Stack","props":{},"children":["b"]},"b":{"type":"Stack","props":{},"children":["a"]}}}"#
+    expect_err(cycle, "cycle")
+    let self_cycle = r#"{"version":1,"root":"a","elements":{"a":{"type":"Stack","props":{},"children":["a"]}}}"#
+    expect_err(self_cycle, "cycle")
+    let shared = r#"{"version":1,"root":"a","elements":{"a":{"type":"Stack","props":{},"children":["b","c"]},"b":{"type":"Stack","props":{},"children":["d"]},"c":{"type":"Stack","props":{},"children":["d"]},"d":{"type":"Text","props":{"text":"x"}}}}"#
+    expect_err(shared, "shared node")
+    let orphan = r#"{"version":1,"root":"a","elements":{"a":{"type":"Text","props":{"text":"x"}},"orphan":{"type":"Text","props":{"text":"y"}}}}"#
+    expect_err(orphan, "unreachable")
+}
+
+test "duplicate keys are rejected everywhere" {
+    let top = r#"{"version":1,"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(top, "duplicate key")
+    let field = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(field, "duplicate key")
+    let props = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi","text":"bye"}}}}"#
+    expect_err(props, "duplicate key")
+    let nested_array = r#"{"version":1,"root":"main","elements":{"main":{"type":"Stack","props":{"a":[{"secret":1,"secret":2}]},"children":["sub"]},"sub":{"type":"Text","props":{"text":"hi"}}}}"#
+    let r = render(nested_array)
+    expect_err(nested_array, "duplicate key")
+    assert !r.error.contains("secret")
+    let nested = r#"{"version":1,"root":"main","elements":{"main":{"type":"Stack","props":{"a":{"b":{"secret":1,"secret":2}}},"children":["sub"]},"sub":{"type":"Text","props":{"text":"hi"}}}}"#
+    let rn = render(nested)
+    expect_err(nested, "duplicate key")
+    assert !rn.error.contains("secret")
+}
+
+test "controls and NUL are rejected" {
+    let text_nul = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"a\u0000b"}}}}"#
+    expect_err(text_nul, "control character in JSON string")
+    let text_bel = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"a\u0007b"}}}}"#
+    expect_err(text_bel, "control character in JSON string")
+    let text_del = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"a\u007fb"}}}}"#
+    expect_err(text_del, "control character in JSON string")
+    let text_c1 = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"a\u0085b"}}}}"#
+    expect_err(text_c1, "control character in JSON string")
+    let key_bel = r#"{"version":1,"root":"main","elements":{"main":{"type":"Stack","props":{"a\u0007b":1},"children":["sub"]},"sub":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(key_bel, "control character in JSON key")
+    let key_newline = r#"{"version":1,"root":"main","elements":{"main":{"type":"Stack","props":{"a\nb":1},"children":["sub"]},"sub":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(key_newline, "control character in JSON key")
+    let text_newline = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"a\nb"}}}}"#
+    expect_ok(text_newline)
+    let bad_utf8: Vec<u8> = [0x7b, 0xff, 0x7d]
+    let r = render_bytes(bad_utf8.view_of())
+    assert r.html.is_empty()
+    assert r.error.contains("not valid UTF-8")
+    let nul: Vec<u8> = [0x7b, 0x00, 0x7d]
+    let rn = render_bytes(nul.view_of())
+    assert rn.html.is_empty()
+    assert rn.error.contains("NUL")
+    let raw_nul: Vec<u8> = [0]
+    let rr = render_bytes(raw_nul.view_of())
+    assert rr.error.contains("NUL")
+    let empty: Vec<u8> = []
+    let re = render_bytes(empty.view_of())
+    assert re.error.contains("input is empty")
+    let lone = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"\ud800"}}}}"#
+    expect_err(lone, "invalid JSON")
+    let raw_bel: Vec<u8> = [0x22, 0x07, 0x22]
+    let rbel = render_bytes(raw_bel.view_of())
+    assert rbel.html.is_empty()
+    assert rbel.error.contains("invalid JSON")
+}
+
+test "JSON nesting limit is 16" {
+    let deep_open = std.text.repeat("[", 12)
+    let deep_close = std.text.repeat("]", 12)
+    let at_limit = "{\"version\":1,\"root\":\"main\",\"elements\":{\"main\":{\"type\":\"Stack\",\"props\":{\"x\":${deep_open}1${deep_close}},\"children\":[\"sub\"]},\"sub\":{\"type\":\"Text\",\"props\":{\"text\":\"hi\"}}}}"
+    let r = render(at_limit)
+    assert !r.error.contains("JSON nesting exceeds 16")
+    let over_open = std.text.repeat("[", 13)
+    let over_close = std.text.repeat("]", 13)
+    let over = "{\"version\":1,\"root\":\"main\",\"elements\":{\"main\":{\"type\":\"Stack\",\"props\":{\"x\":${over_open}1${over_close}},\"children\":[\"sub\"]},\"sub\":{\"type\":\"Text\",\"props\":{\"text\":\"hi\"}}}}"
+    expect_err(over, "JSON nesting exceeds 16")
+    let obj_open = std.text.repeat("{\"a\":", 13)
+    let obj_close = std.text.repeat("}", 13)
+    let over_obj = "{\"version\":1,\"root\":\"main\",\"elements\":{\"main\":{\"type\":\"Stack\",\"props\":{\"x\":${obj_open}1${obj_close}},\"children\":[\"sub\"]},\"sub\":{\"type\":\"Text\",\"props\":{\"text\":\"hi\"}}}}"
+    expect_err(over_obj, "JSON nesting exceeds 16")
+}
+
+test "input size boundary is 24576 bytes" {
+    let base = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"}}}}"#
+    let pad_at = 24576 - base.len()
+    let at_max = "${base}${std.text.repeat(" ", pad_at)}"
+    expect_ok(at_max)
+    let bytes = std.bytes.of_str(at_max)
+    assert render_bytes(bytes.view_of()).error.is_empty()
+    let pad_over = 24576 - base.len() + 1
+    let over_max = "${base}${std.text.repeat(" ", pad_over)}"
+    expect_err(over_max, "input exceeds 24576 bytes")
+}
+
+test "errors do not expose raw invalid source" {
+    let bad_id = r#"{"version":1,"root":"main","elements":{"Main<SECRET>":{"type":"Text","props":{"text":"hi"}}}}"#
+    let r1 = render(bad_id)
+    assert r1.html.is_empty()
+    assert r1.error.contains("invalid id")
+    assert !r1.error.contains("SECRET")
+    assert !r1.error.contains("<")
+    let bad_type = doc_with_main(r#"{"type":"bad<SECRET>","props":{}}"#)
+    let r2 = render(bad_type)
+    assert r2.error.contains("invalid type")
+    assert !r2.error.contains("SECRET")
+    assert !r2.error.contains("<")
+    let bad_key = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi"},"<SECRET>":1}}}"#
+    let r3 = render(bad_key)
+    assert r3.error.contains("unknown key")
+    assert !r3.error.contains("SECRET")
+    let bad_json = r#"{"version":1,"root":"main","elements":{"main":<SECRET>}}"#
+    let r4 = render(bad_json)
+    assert r4.error.contains("invalid JSON")
+    assert !r4.error.contains("SECRET")
+    let bad_child = doc_with_main(r#"{"type":"Stack","props":{},"children":["Bad<SECRET>"]}"#)
+    let r5 = render(bad_child)
+    assert r5.error.contains("invalid child id")
+    assert !r5.error.contains("SECRET")
+}
+
+test "structural checks happen before rendering" {
+    let bad = doc_with_main(r#"{"type":"Mystery","props":{},"children":["Bad"]}"#)
+    expect_err(bad, "invalid child id")
+    let many: Vec<str> = Vec.new()
+    for i in 0..25 {
+        many.push("\"c${i}\"")
+    }
+    let list = std.text.join(many, ",")
+    let too_many = "{\"version\":1,\"root\":\"main\",\"elements\":{\"main\":{\"type\":\"Mystery\",\"props\":{},\"children\":[${list}]}}}"
+    expect_err(too_many, "more than 24 children")
+    let unknown = doc_with_main(r#"{"type":"Mystery","props":{}}"#)
+    let r = render(unknown)
+    assert r.html.is_empty()
+    assert r.error.starts_with("elements.main: ")
+}
+test "escaped duplicate keys and strings with brackets" {
+    let escaped = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"hi","te\u0078t":"bye"}}}}"#
+    expect_err(escaped, "duplicate key")
+    let escaped_nested = r#"{"version":1,"root":"main","elements":{"main":{"type":"Stack","props":{"a":{"x":1,"\u0078":2}},"children":["sub"]},"sub":{"type":"Text","props":{"text":"hi"}}}}"#
+    expect_err(escaped_nested, "duplicate key")
+    let brackets = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"[[[[[[[[[[[[[[[[[[{{\"}}}}]]]]]]]]]]]]]]]]]]"}}}}"#
+    expect_ok(brackets)
+    let unicode = r#"{"version":1,"root":"main","elements":{"main":{"type":"Text","props":{"text":"héllo 😀"}}}}"#
+    expect_ok(unicode)
+}

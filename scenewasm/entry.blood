@@ -1,0 +1,22 @@
+namespace scenewasm
+
+priv fn write_payload(payload: str, mut out: [u8], tag: u8) -> u32 {
+    let total = payload.len() + 1
+    if total > out.len() {
+        return 0
+    }
+    out[0] = tag
+    for i in 0..payload.len() {
+        out[i + 1] = payload.byte(i)
+    }
+    total.to_u32()
+}
+
+@export("render_scene")
+pub fn render_scene(input: [u8], mut out: [u8]) -> u32 {
+    let result = hudger_ui.render_bytes(input)
+    if !result.error.is_empty() {
+        return write_payload(result.error, mut out, 0)
+    }
+    write_payload(result.html, mut out, 1)
+}

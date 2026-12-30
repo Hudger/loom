@@ -1,0 +1,5 @@
+Package {
+    name: "canvas"
+    entry: "canvas.main"
+    deps: [Dep { name: "hudger_ui" }]
+}
