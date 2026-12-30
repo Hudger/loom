@@ -62,16 +62,29 @@ For interactive Blood Web examples, browse [16 controls](http://localhost:4418/#
 - [Charts](http://localhost:4418/#charts): use `ChartStyle` to select `.Dither`, `.Stripe`, `.Hatch`, `.Gradient`, `.Dots` or `.Lines`, a series `color`, a signed `delta` and a `note`. `.Solid` remains available for an untextured series. `area_chart` takes `.Linear` or `.Step`. `chart_periods` accepts trusted panels, and shows all periods when JavaScript is unavailable.
 - [Business charts](http://localhost:4418/#insights): revenue vs. forecast, conversion funnel, contribution, targets, capacity, ranked bars, retention, margin, workload and receivables. Money inputs are cents; a negative actual in `ForecastPoint` denotes missing data, not zero.
 - [Job fields](http://localhost:4418/#fields): prices, units, phone extensions, dates, addresses, budget cards, weekdays, service chips and photo capture. `FieldHelp` carries validation messages. The browser submits native input values; always validate on the server too.
+- [Date & time](http://localhost:4418/#pickers): `date_input` and `time_input` are native controls. Use `date_picker` and `time_picker` for popovers, `calendar` and `time_slots` for inline selection, `date_range_picker` for an inclusive interval, or `date_time_picker` to combine a day with available starts.
 - [Clay workshop](http://localhost:4418/#clay): ten transparent PNG/GIF pairs, downloadable recipes, and [illustrated components](http://localhost:4418/#illustrations). [Generate more](clay/README.md) with the Blood worker and the host's ChatGPT sign-in through OpenAI's Codex client. No OpenCode or image plugin needed. Use clay sparingly for art or an expressive icon, and Kineticons for tiny controls.
 
 Optional progressive enhancements, after loading `kit.css`:
 
 ```js
 import { initFields } from './assets/fields.js'
+import { initPickers } from './assets/pickers.js'
 import { initPlots } from './assets/plot.js'
 initFields(document) // sync paired date/time limits and color readout
+const stopPickers = initPickers(document) // call stopPickers() before unmounting
 initPlots(document) // period selection, linked donut legend and number motion
 ```
+
+```blood
+hudger.date_time_picker(
+    hudger.DateField { id: "visit", value: "2027-01-08", marked: ["2027-01-11"] },
+    hudger.TimeField { id: "start", min: "08:00", max: "16:30", step: 30,
+        blocked: ["12:00", "2027-01-08T10:00"] },
+)
+```
+
+Each `id` also names its native form value. Use distinct IDs. Ranges submit `id-from` and `id-to`. Dates are `YYYY-MM-DD`, times are local `HH:MM` and `step` is in minutes. These are civil values, not UTC instants. Display format never changes the submitted value. `Today` uses the device date. Arrow keys move focus, Page Up/Down changes months (Shift for years), Enter selects and Escape dismisses a popover. Without `initPickers` the native fields remain available. Validate intervals, time zones and availability on the server before booking.
 
 For a coordinated light/dark change, import `themeSwitcher` from `./assets/palette.js` and bind its return value to the theme button once. The callback receives the applied mode for your button state and optional storage. Set the initial `data-theme` on `<html>` before paint. The kit and Flex use the same transition, but Flex never writes the kit's preference.
 

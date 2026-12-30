@@ -1,0 +1,55 @@
+namespace showroom
+
+priv fn picker_examples() -> str {
+    let visit = hudger.date_time_picker(
+        hudger.DateField { id: "visit-day", label: "Visit date", value: "2027-01-07", blocked: ["2027-01-01", "2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31"], marked: ["2027-01-05", "2027-01-08", "2027-01-12", "2027-01-20", "2027-01-21"] },
+        hudger.TimeField { id: "visit-time", label: "Start time", value: "10:00", min: "09:00", max: "14:30", blocked: ["12:00", "12:30", "2027-01-07T09:00", "2027-01-08T10:00"] },
+    )
+    let out = spec("Date and time picker", "Choose a visit date and an open start time. The crew takes lunch at noon. Try January 8 to see how openings change.", visit, r#"hudger.date_time_picker(
+    hudger.DateField {
+        id: "visit-day", label: "Visit date", value: "2027-01-07",
+        blocked: ["2027-01-01", "2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31"],
+        marked: ["2027-01-05", "2027-01-08", "2027-01-12", "2027-01-20", "2027-01-21"],
+    },
+    hudger.TimeField {
+        id: "visit-time", label: "Start time", value: "10:00",
+        min: "09:00", max: "14:30",
+        blocked: ["12:00", "12:30", "2027-01-07T09:00", "2027-01-08T10:00"],
+    },
+)"#)
+    let span = hudger.DateRangeField { id: "report-period", label: "Reporting period", start: "2027-01-05", end: "2027-01-15" }
+    out.push(spec("Date range picker", "Pick two dates in either order, or use a shortcut based on today. The count includes both days.", hudger.date_range_picker(span), r#"hudger.date_range_picker(hudger.DateRangeField {
+    id: "report-period", label: "Reporting period",
+    start: "2027-01-05", end: "2027-01-15",
+})"#))
+    let date = hudger.DateField { id: "quote-through", label: "Quote valid through", value: "2027-01-21", min: "2027-01-01", max: "2027-03-31", help: hudger.FieldHelp { required: true, hint: "Choose a date in the first quarter of 2027." } }
+    out.push(spec("Date picker", "Type a date or open the calendar. Select the month heading to jump to another month. Escape closes the picker.", hudger.date_picker(date), r#"hudger.date_picker(hudger.DateField {
+    id: "quote-through", label: "Quote valid through", value: "2027-01-21",
+    min: "2027-01-01", max: "2027-03-31",
+    help: hudger.FieldHelp { required: true, hint: "Choose a date in the first quarter of 2027." },
+})"#))
+    let clock = hudger.TimeField { id: "call-at", label: "Return call at", value: "14:15", min: "13:00", max: "16:45", step: 15, blocked: ["13:30", "15:15"] }
+    out.push(spec("Time picker", "Open the clock for quarter-hour options. Switch between 12 and 24 hours without changing the value.", hudger.time_picker(clock), r#"hudger.time_picker(hudger.TimeField {
+    id: "call-at", label: "Return call at", value: "14:15",
+    min: "13:00", max: "16:45", step: 15, blocked: ["13:30", "15:15"],
+})"#))
+    let month = hudger.DateField { id: "route-check", label: "Route review", value: "2027-02-12", marked: ["2027-02-04", "2027-02-11", "2027-02-18", "2027-02-25"], blocked: ["2027-02-15"] }
+    out.push(spec("Inline calendar", "Dots mark scheduled work. Move with the arrow keys, change months with Page Up or Page Down, and press Enter to select.", hudger.calendar(month), r#"hudger.calendar(hudger.DateField {
+    id: "route-check", label: "Route review", value: "2027-02-12",
+    marked: ["2027-02-04", "2027-02-11", "2027-02-18", "2027-02-25"],
+    blocked: ["2027-02-15"],
+})"#))
+    let times = hudger.TimeField { id: "opening", label: "Consultation", value: "09:30", min: "08:00", max: "13:00", blocked: ["08:00", "09:00", "12:00"] }
+    out.push(spec("Time slots", "Show half-hour openings alongside existing bookings. The time field and buttons edit the same value.", hudger.time_slots(times), r#"hudger.time_slots(hudger.TimeField {
+    id: "opening", label: "Consultation", value: "09:30",
+    min: "08:00", max: "13:00", blocked: ["08:00", "09:00", "12:00"],
+})"#))
+    out.push(spec("Date input", "A compact native date field for forms and editable rows.", hudger.date_input(hudger.DateField { id: "due-on", label: "Payment due", value: "2027-01-30" }), r#"hudger.date_input(hudger.DateField {
+    id: "due-on", label: "Payment due", value: "2027-01-30",
+})"#))
+    out.push(spec("Time input", "A native time field with a five-minute step, start limit and end limit.", hudger.time_input(hudger.TimeField { id: "clock-in", label: "Clock in", value: "07:05", min: "06:00", max: "18:00", step: 5 }), r#"hudger.time_input(hudger.TimeField {
+    id: "clock-in", label: "Clock in", value: "07:05",
+    min: "06:00", max: "18:00", step: 5,
+})"#))
+    out
+}

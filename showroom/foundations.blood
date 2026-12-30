@@ -271,7 +271,7 @@ priv fn start() -> str {
     ${code_block(r#"hudger.button("New job", "job", hudger.Button { glyph: "plus" })"#)}
     <h2>Wire up inputs and charts</h2>
     <p>Use these optional browser modules for linked date limits, chart periods, number motion and interactive legends. Without them the native fields and chart values still render.</p>
-    ${code_block("import { initFields } from './assets/fields.js'\nimport { initPlots } from './assets/plot.js'\ninitFields(document)\ninitPlots(document)")}
+    ${code_block("import { initFields } from './assets/fields.js'\nimport { initPickers } from './assets/pickers.js'\nimport { initPlots } from './assets/plot.js'\ninitFields(document)\ninitPickers(document)\ninitPlots(document)")}
     <h2>Try the workflow</h2>
     <p>Open the <a href="flex.html">Hudger CRM product tour</a>. Answer a sample call as the homeowner, change the quote, book a crew and compare the job photos.</p>
     <p>Book a visit on the <a href="#landing">landing page</a>, then select the new tag on the <a href="#dispatch">dispatch board</a> to move it. Records are samples. Reload to reset the day. A saved estimate stays in this browser.</p>

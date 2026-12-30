@@ -5,7 +5,7 @@ const $ = (selector) => document.querySelector(selector)
 const families = {
   CRM: ['crm', 'web-controls', 'reports', 'billing'],
   Controls: ['buttons', 'navigation', 'feedback', 'overlays'],
-  Forms: ['forms', 'fields'],
+  Forms: ['forms', 'fields', 'pickers'],
   Data: ['data', 'charts', 'insights'],
   'Site blocks': ['promo', 'layout', 'media', 'illustrations'],
   'Field work': ['scheduling', 'garden', 'masonry', 'snow'],
@@ -17,6 +17,8 @@ const workflowAliases = {
   '#crm/crew-day-sheet': ['day sheet', 'daysheet'],
   '#reports/operations-dashboard': ['dashboard', 'reports', 'analytics'],
   '#scheduling/visit-planner': ['schedule', 'planner', 'booking', 'appointments'],
+  '#pickers/date-and-time-picker': ['datetime', 'appointment picker', 'booking calendar'],
+  '#pickers/date-range-picker': ['daterange', 'period picker'],
   '#billing/invoice-worklist': ['invoices', 'invoice', 'receivables', 'collections'],
 }
 const featured = [
@@ -24,6 +26,7 @@ const featured = [
   'media/before-and-after',
   'buttons/button-variants',
   'charts/metrics-sparklines',
+  'pickers/date-and-time-picker',
   'illustrations/weather-notice',
   'scheduling/crew-availability',
   'billing/aging-filters',
@@ -116,6 +119,10 @@ async function loadPreviews() {
         transform-origin: center; width: var(--width); container-type: inline-size; }
       .sample { padding: 0; pointer-events: none }
       .frame .h-bars, .frame .h-area, .frame .h-comparison-canvas { --hudger-dither: var(--hudger-coarse) }
+      .frame .h-pick { margin-inline: auto; }
+      .frame .h-pick:has(.h-pick-panel:not([popover])) .h-pick-fields,
+      .frame .h-pick-status { display: none; }
+      .frame .h-pick-panel:not([popover]) { margin: 0; }
       .sample > .h-panel, .sample > .h-clay-update, .metrics > .h-panel { background: var(--surface); }
       .sample > .ctl-row { justify-content: center; }
       .sample > :last-child { margin-bottom: 0 }
@@ -189,7 +196,8 @@ function makePreviews() {
     const compact = /\/(metrics-sparklines|specimen-card|opportunity-card|button-variants)$/.test(route)
     const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports', 'scheduling', 'billing'].includes(group)
       && route !== '#reports/service-breakdown'
-    frame.style.setProperty('--width', (compact ? 305 : wide ? 600 : 420) + 'px')
+    const appointment = route === '#pickers/date-and-time-picker'
+    frame.style.setProperty('--width', (appointment ? 710 : compact ? 305 : wide ? 600 : 420) + 'px')
     frame.append(sample)
     root.append(frame)
     previewSizes.observe(target)
@@ -215,7 +223,7 @@ function fitHosts(hosts) {
     const frame = host.shadowRoot.firstElementChild
     const width = (host.clientWidth - 44) / frame.offsetWidth
     const height = (host.clientHeight - 38) / frame.offsetHeight
-    const fit = frame.matches('.overview, .mix')
+    const fit = frame.matches('.overview, .mix, :has(.h-pick)')
     const scale = Math.min(1, width, fit ? height : Math.max(width * 0.72, height))
     return { frame, scale, tall: frame.offsetHeight * scale > host.clientHeight - 8 }
   })

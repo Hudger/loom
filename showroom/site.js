@@ -15,6 +15,7 @@ import { initCatalog, restoreCatalog, showComponent } from './catalog.js'
 import { initCommands } from './command.js'
 import { initFinder } from './finder.js'
 import { initFields } from './fields.js'
+import { initPickers } from './pickers.js'
 import { initPlots } from './plot.js'
 import { initClayLab } from './clay_lab.js'
 import { initCanvasLab } from './canvas_lab.js'
@@ -211,6 +212,7 @@ document.addEventListener('click', (e) => {
 })
 
 selectDemo(current)
+initPickers(document)
 initCatalog(nav)
 const finder = initFinder(nav)
 const jobs = initCommands($('#job-actions'), {

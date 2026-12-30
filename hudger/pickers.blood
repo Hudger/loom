@@ -1,0 +1,181 @@
+namespace hudger
+
+/// Civil dates use YYYY-MM-DD. Blocked days cannot be selected; marked
+/// days have a dot and a spoken description but are still selectable.
+pub struct DateField {
+    pub id: str
+    pub label: str = "Date"
+    pub value: str = ""
+    pub min: str = ""
+    pub max: str = ""
+    pub blocked: Vec<str> = []
+    pub marked: Vec<str> = []
+    pub help: FieldHelp = FieldHelp {}
+}
+
+/// Same-day wall times in HH:MM. Step is in minutes, relative to min.
+/// A blocked time may be daily (09:00) or date-specific (2027-01-07T09:00).
+pub struct TimeField {
+    pub id: str
+    pub label: str = "Time"
+    pub value: str = ""
+    pub min: str = "00:00"
+    pub max: str = "23:59"
+    pub step: u32 = 30
+    pub blocked: Vec<str> = []
+    pub help: FieldHelp = FieldHelp {}
+}
+
+priv fn pick_list(values: Vec<str>) -> str {
+    let out = ""
+    for value in values {
+        if !out.is_empty() { out.push(" ") }
+        out.push(attr(value))
+    }
+    out
+}
+
+priv fn pick_field(id: str, label: str, help: FieldHelp, kind: str, value: str, limits: str, popup: bool) -> str {
+    let key = attr(id)
+    let glyph = if kind == "date" { "calendar" } else { "clock" }
+    let toggle = if popup {
+        "<button type='button' class='h-pick-open' hidden aria-label='Choose ${attr(label)}' aria-haspopup='dialog' aria-expanded='false' popovertarget='$key-picker'>${icon(glyph, 18)}</button>"
+    } else { "" }
+    """
+    <div class='h-fieldkit h-pick-field${fk_state(help)}'>
+        ${fk_label(id, label, help, "")}
+        <div class='h-pick-control'>
+            <input class='h-input' id='$key' name='$key' type='$kind'${fk_opt_attr("value", value)}$limits${fk_required(help)}${fk_invalid(help)}${fk_described(id, help)}>
+            $toggle
+        </div>
+        ${fk_notes(id, help)}
+    </div>
+    """
+}
+
+priv fn pick_day(f: DateField, popup: bool) -> str {
+    let limits = "${fk_opt_attr("min", f.min)}${fk_opt_attr("max", f.max)} data-blocked='${pick_list(f.blocked)}' data-marked='${pick_list(f.marked)}'"
+    pick_field(f.id, f.label, f.help, "date", f.value, limits, popup)
+}
+
+priv fn pick_time(f: TimeField, popup: bool) -> str {
+    let step = std.num.min(1440u32, std.num.max(1u32, f.step)) * 60u32
+    let limits = "${fk_opt_attr("min", f.min)}${fk_opt_attr("max", f.max)} step='$step' data-blocked='${pick_list(f.blocked)}'"
+    pick_field(f.id, f.label, f.help, "time", f.value, limits, popup)
+}
+
+priv fn pick_calendar() -> str {
+    let weekdays = ""
+    for day in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] {
+        weekdays.push("<span>$day</span>")
+    }
+    """
+    <div class="h-pick-month">
+        <div class="h-pick-head">
+            <button type="button" data-period-title aria-expanded="false"><span aria-live="polite"></span>${icon("chevron-down", 16)}</button>
+            <button type="button" data-turn="-1" aria-label="Previous month">${icon("chevron-left", 17)}</button>
+            <button type="button" data-turn="1" aria-label="Next month">${icon("chevron-right", 17)}</button>
+        </div>
+        <div class="h-pick-week" aria-hidden="true">$weekdays</div>
+        <div class="h-pick-grid" role="group" aria-label="Calendar"></div>
+        <div class="h-pick-tools">
+            <button type="button" data-today>Today</button>
+            <span class="h-pick-key" hidden>Scheduled</span>
+            <button type="button" data-clear>Clear</button>
+        </div>
+    </div>
+    """
+}
+
+priv fn pick_clock() -> str {
+    """
+    <div class="h-pick-clock">
+        <div class="h-pick-head">
+            <strong>Start time</strong>
+            <div class="h-pick-format" role="group" aria-label="Time format">
+                <button type="button" data-format="12" aria-pressed="true">12h</button>
+                <button type="button" data-format="24" aria-pressed="false">24h</button>
+            </div>
+        </div>
+        <div class="h-pick-slots" role="group" aria-label="Start times"></div>
+        <div class="h-pick-tools">
+            <span data-openings aria-live="polite"></span>
+            <button type="button" data-clear-time>Clear time</button>
+        </div>
+    </div>
+    """
+}
+
+priv fn pick_popup(id: str, label: str, content: str) -> str {
+    "<div class='h-pick-panel' id='${attr(id)}-picker' popover='auto' role='dialog' aria-label='${attr(label)}' hidden>$content</div>"
+}
+
+// Native inputs are always the submitted values. The optional browser module
+// reveals the matching calendar or time panel, never a duplicate hidden input.
+priv fn pick_shell(kind: str, fields: str, panel: str = "") -> str {
+    let box = if panel.is_empty() || kind == "popup" { panel } else {
+        "<div class='h-pick-panel' hidden>$panel</div>"
+    }
+    """
+    <div class="h-pick" data-pick="$kind">
+        <div class="h-pick-fields">$fields</div>
+        $box
+        <div class="h-pick-status" role="status" aria-atomic="true"></div>
+    </div>
+    """
+}
+
+pub fn date_input(f: DateField) -> str {
+    pick_shell("input", pick_day(f, false))
+}
+
+pub fn time_input(f: TimeField) -> str {
+    pick_shell("input", pick_time(f, false))
+}
+
+pub fn date_picker(f: DateField) -> str {
+    pick_shell("popup", pick_day(f, true), pick_popup(f.id, f.label, pick_calendar()))
+}
+
+pub fn time_picker(f: TimeField) -> str {
+    pick_shell("popup", pick_time(f, true), pick_popup(f.id, f.label, pick_clock()))
+}
+
+pub fn calendar(f: DateField) -> str {
+    pick_shell("calendar", pick_day(f, false), pick_calendar())
+}
+
+pub fn time_slots(f: TimeField) -> str {
+    pick_shell("slots", pick_time(f, false), pick_clock())
+}
+
+pub fn date_time_picker(day: DateField, time: TimeField) -> str {
+    pick_shell("appointment", "${pick_day(day, false)}${pick_time(time, false)}", "${pick_calendar()}${pick_clock()}")
+}
+
+pub fn date_range_picker(f: DateRangeField, min: str = "", max: str = "") -> str {
+    let reversed = !f.end.is_empty() && f.end < f.start
+    let lo = if reversed { f.end } else { f.start }
+    let hi = if reversed { f.start } else { f.end }
+    let limits = "${fk_opt_attr("min", min)}${fk_opt_attr("max", max)}"
+    let help = FieldHelp { required: f.help.required }
+    let fields = """
+    <fieldset class="h-fieldkit h-pick-pair${fk_state(f.help)}"${fk_described(f.id, f.help)}>
+        ${fk_legend(f.label, f.help, "")}
+        <div>
+            ${pick_field("${f.id}-from", f.start_label, help, "date", lo, limits, false)}
+            ${pick_field("${f.id}-to", f.end_label, help, "date", hi, limits, false)}
+        </div>
+        ${fk_notes(f.id, f.help)}
+    </fieldset>
+    """
+    let panel = """
+    ${pick_calendar()}
+    <div class="h-pick-presets" role="group" aria-label="Quick ranges">
+        <button type="button" data-span="7">Next 7 days</button>
+        <button type="button" data-span="30">Next 30 days</button>
+        <button type="button" data-span="month">This month</button>
+    </div>
+    """
+    pick_shell("range", fields, panel)
+}
