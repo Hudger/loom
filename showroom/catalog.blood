@@ -1,0 +1,57 @@
+namespace showroom
+
+priv fn component_index() -> str {
+    """
+    <article data-page="components" id="catalog" hidden>
+        <div class="hero catalog-hero">
+            <img class="day-brand" src="assets/foothills.webp" alt="" width="2172" height="724">
+            <img class="night-brand" src="assets/foothills-night.webp" alt="" width="2172" height="724">
+            <div>
+                <h1>Component library</h1>
+                <p id="catalog-lead">Live previews and copyable Blood code.</p>
+                <label class="h-row catalog-query">${hudger.icon("search", 18)}
+                    <input type="search" id="catalog-query" aria-label="Filter components" placeholder="Find a component or function…">
+                </label>
+            </div>
+        </div>
+        <div class="catalog-bar">
+            <div class="h-row" role="group" aria-label="Filter by category" id="catalog-filters"></div>
+            <select class="h-input" id="catalog-select" aria-label="Filter by category"></select>
+            <button id="catalog-saved" class="h-btn h-outline h-sm" type="button" aria-pressed="false">${hudger.icon("bookmark", 16)}Saved <span>0</span></button>
+        </div>
+        <div id="catalog-assembly" hidden>
+            <div class="spread">
+                <h2>Saved on this device</h2>
+                ${hudger.button("Copy Blood", "copy-selection", hudger.Button { kind: .Outline, small: true, glyph: "copy" })}
+            </div>
+            <p class="h-muted">Copy the selected snippets in the order you saved them.</p>
+        </div>
+        <p role="status" class="catalog-result"></p>
+        <div class="catalog-gallery"></div>
+        <div class="catalog-empty" hidden>
+            <h2></h2><p></p>
+            ${hudger.button("Show all components", "clear-filter", hudger.Button { kind: .Outline })}
+        </div>
+        <template id="catalog-card">
+            <div class="catalog-card">
+                <div class="catalog-art" inert aria-hidden="true"></div>
+                <div class="catalog-foot h-row">
+                    <a><small></small><strong></strong></a>
+                    ${hudger.icon_button("Save component", "bookmark", "save-spec")}
+                    ${hudger.icon_button("Copy Blood", "copy", "copy-spec")}
+                </div>
+            </div>
+        </template>
+    </article>
+    """
+}
+
+priv fn component_path() -> str {
+    """
+    <nav class="component-path spread" aria-label="Component navigation" hidden>
+        <div class="h-row"><a href="#components">Components</a>${hudger.icon("chevron-right", 15)}<a data-collection></a></div>
+        <div class="h-row"><a class="h-btn h-square h-ghost" data-prev aria-label="Previous component">${hudger.icon("chevron-left")}</a>
+        <a class="h-btn h-square h-ghost" data-next aria-label="Next component">${hudger.icon("chevron-right")}</a></div>
+    </nav>
+    """
+}

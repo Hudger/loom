@@ -12,8 +12,15 @@ pub fn spec(title: str, description: str, demo: str, snippet: str) -> str {
         <h2>${hudger.text(title)}</h2><p class="h-muted">${hudger.text(description)}</p>
         <div class="h-panel">
             <div class="spec-bar h-row">
-              ${hudger.button("Preview", "preview", hudger.Button { kind: .Soft, glyph: "eye", small: true })}
-              ${hudger.button("Blood", "source", hudger.Button { kind: .Ghost, glyph: "code", small: true })}
+              <div class="h-row spec-mode">
+                ${hudger.button("Preview", "preview", hudger.Button { kind: .Soft, glyph: "eye", small: true })}
+                ${hudger.button("Blood", "source", hudger.Button { kind: .Ghost, glyph: "code", small: true })}
+              </div>
+              <div class="h-row spec-actions">
+                ${hudger.icon_button("Copy component link", "link-2", "share-spec")}
+                ${hudger.icon_button("Save component", "bookmark", "save-spec")}
+                ${hudger.icon_button("Copy Blood", "copy", "copy-spec")}
+              </div>
             </div>
             <div class="sample">$demo</div>
             <div hidden>${code_block(snippet)}</div>
@@ -67,6 +74,7 @@ priv fn chart_page() -> str {
     let output = spec("Metrics & sparklines", "Sample weekly totals compared with the previous week.", metrics, r#"hudger.metric(hudger.Metric { label: "Visits", value: "124", delta: "+8%", color: .Green, trend: [8, 6, 12, 10, 13, 17, 14, 19] })"#)
     output.push(spec("Column chart", "Start at zero and label each value.", hours, r#"hudger.bar_chart("Hours booked", [hudger.Bar { label: "Mon", value: 26 }, hudger.Bar { label: "Tue", value: 34 }], "h")"#))
     output.push(spec("Progress ring", "Show the percentage inside the chart.", hudger.progress_ring(78, "Capacity"), r#"hudger.progress_ring(78, "Capacity")"#))
+    output.push(plot_examples())
     output
 }
 
@@ -145,6 +153,8 @@ priv fn motion() -> str {
 
 priv fn start() -> str {
     """
+    <h2>Build from saved pieces</h2>
+    <p>Open <a href="#components">Components</a> and bookmark the pieces you want. In <strong>Saved</strong>, choose <strong>Copy Blood</strong> for one function in bookmark order. The <a href="#layout">layout helpers</a> wrap rendered components in rows, grids and responsive columns.</p>
     <h2>Run the showroom</h2>
     <p>Install Blood 0.0.26, Clang 16+, wasm-ld, Bun and Caddy. From the repository root:</p>
     ${code_block("bun install --frozen-lockfile\nblood pkg fetch\nbun run verify\nbun run preview")}
@@ -153,6 +163,9 @@ priv fn start() -> str {
     <h2>Compose in Blood</h2>
     <p>Add the hudger workspace package to your dependencies. Call a function to get HTML. Use the asset pass in the README to inline icons and serve the accompanying CSS and fonts.</p>
     ${code_block(r#"hudger.button("New job", "job", hudger.Button { glyph: "plus" })"#)}
+    <h2>Wire up inputs and charts</h2>
+    <p>Use these optional browser modules for linked date limits, chart periods, number motion and interactive legends. Without them the native fields and chart values still render.</p>
+    ${code_block("import { initFields } from './assets/fields.js'\nimport { initPlots } from './assets/plot.js'\ninitFields(document)\ninitPlots(document)")}
     <h2>Try the workflow</h2>
     <p>Book a visit on the <a href="#landing">landing page</a>, then select the new tag on the <a href="#dispatch">dispatch board</a> to move it. Records are samples. Reload to reset the day. A saved estimate stays in this browser.</p>
     """

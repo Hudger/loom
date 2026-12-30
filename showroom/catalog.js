@@ -1,0 +1,316 @@
+import { copy, toast } from './ui.js'
+import { componentRoute, composition, matches, normalize } from './component-index.js'
+
+const $ = (selector) => document.querySelector(selector)
+const families = {
+  Controls: ['buttons', 'navigation', 'feedback', 'overlays'],
+  Forms: ['forms', 'fields'],
+  Data: ['data', 'charts', 'insights'],
+  'Site blocks': ['promo', 'layout', 'media'],
+  'Field work': ['garden', 'masonry', 'snow'],
+}
+const connected = new Set(['garden', 'masonry', 'snow'])
+const featured = [
+  'charts/metrics-sparklines',
+  'charts/column-chart',
+  'media/before-and-after',
+  'buttons/button-variants',
+  'insights/contribution-donut',
+  'promo/split-intro',
+  'forms/switches',
+  'charts/striped-step-area',
+  'data/activity-timeline',
+  'fields/budget-radio-cards',
+  'forms/inline-validation',
+  'garden/plate-viewer',
+]
+const key = 'hudger.saved.v1'
+const records = new Map()
+let saved = new Set()
+let category = 'All'
+let visible = []
+
+function describe(spec, nav) {
+  const page = spec.closest('[data-page]')
+  const group = page.dataset.page
+  const label = nav.find((a) => a.hash === `#${group}`).textContent
+  const title = spec.querySelector('h2').textContent
+  const route = componentRoute(group, title)
+  const code = spec.querySelector('.code-block code').textContent
+  const description = spec.querySelector('p').textContent
+  const category = Object.keys(families).find((k) => families[k].includes(group)) || 'More'
+  const functions = [...code.matchAll(/\b(?:hudger(?:_web)?|apps)\.\w+/g)].map((m) => m[0])
+  const text = normalize([title, label, category, ...functions, description].join(' '))
+  const rank = featured.indexOf(route.slice(1))
+  spec.dataset.route = route
+  const card = $('#catalog-card').content.firstElementChild.cloneNode(true)
+  card.dataset.route = route
+  card.querySelector('a').href = route
+  card.querySelector('strong').textContent = title
+  card.querySelector('small').textContent = label
+  for (const btn of card.querySelectorAll('button')) {
+    btn.setAttribute('aria-label', `${btn.title}: ${title}`)
+  }
+  for (const b of spec.querySelectorAll('.spec-mode button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.action === 'preview'))
+  }
+  return {
+    route,
+    group,
+    label,
+    title,
+    spec,
+    card,
+    code,
+    text,
+    functions,
+    category,
+    rank: rank < 0 ? Infinity : rank,
+  }
+}
+
+// The miniature is a frozen copy of the actual sample. Its shadow boundary keeps
+// IDs, radio groups and event delegation separate from the working components.
+let previewSheet
+function stylesheet() {
+  if (!previewSheet) {
+    const sheet = new CSSStyleSheet()
+    const rules = [...document.querySelectorAll('link[rel=stylesheet]')].flatMap((link) =>
+      [...link.sheet.cssRules].filter((rule) => rule.type !== CSSRule.PAGE_RULE).map((rule) => rule.cssText),
+    )
+    sheet.replaceSync(
+      rules.join('\n') +
+        `
+      *, *::before, *::after { animation: none!important; transition: none!important }
+      .frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(var(--scale));
+        transform-origin: center; width: var(--width); container-type: inline-size; }
+      .sample { background: var(--surface); border-radius: 14px; padding: 20px;
+        box-shadow: 0 4px 16px #0001; border: 1px solid var(--line) }
+      .sample > :last-child { margin-bottom: 0 }
+      .frame.tall { top: 16px; transform: translateX(-50%) scale(var(--scale)); transform-origin: top }
+      .frame.tall .sample { overflow: hidden }
+    `,
+    )
+    previewSheet = sheet
+  }
+  return previewSheet
+}
+
+function makePreviews() {
+  if ($('#catalog').hidden) return
+  for (const { card, spec, group, route } of visible) {
+    const target = card.querySelector('.catalog-art')
+    if (target.shadowRoot) continue
+    const root = target.attachShadow({ mode: 'open' })
+    root.adoptedStyleSheets = [stylesheet()]
+    const frame = document.createElement('div')
+    frame.className = 'frame'
+    const sample = spec.querySelector('.sample').cloneNode(true)
+    sample.hidden = false
+    // Show the lead example instead of shrinking a whole collection to thumbnail size.
+    for (const selector of ['.metrics', '.garden-cards', '.h-photo-grid']) {
+      const set = sample.querySelector(selector)
+      if (set) {
+        set.style.gridTemplateColumns = '1fr'
+        if (set.firstElementChild) set.replaceChildren(set.firstElementChild)
+      }
+    }
+    const compact = route.endsWith('/metrics-sparklines') || route.endsWith('/specimen-card')
+    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights'].includes(group)
+    frame.style.setProperty('--width', (compact ? 326 : wide ? 710 : 490) + 'px')
+    frame.append(sample)
+    root.append(frame)
+  }
+  fitPreviews()
+}
+
+function fitPreviews() {
+  if ($('#catalog').hidden) return
+  // Measure in one batch before changing any styles. Also works before first paint
+  // (print, reduced motion, background tabs), not just in an observer callback.
+  const boxes = visible.map(({ card }) => {
+    const host = card.querySelector('.catalog-art')
+    const frame = host.shadowRoot.firstElementChild
+    const width = (host.clientWidth - 36) / frame.offsetWidth
+    const height = (host.clientHeight - 28) / frame.offsetHeight
+    const scale = Math.min(1, width, Math.max(width * 0.56, height))
+    return { frame, scale, tall: frame.offsetHeight * scale > host.clientHeight - 8 }
+  })
+  for (const { frame, scale, tall } of boxes) {
+    frame.style.setProperty('--scale', scale)
+    frame.classList.toggle('tall', tall)
+  }
+}
+
+function mark(record) {
+  const on = saved.has(record.route)
+  for (const scope of [record.card, record.spec]) {
+    const b = scope.querySelector('[data-action=save-spec]')
+    b.setAttribute('aria-pressed', String(on))
+    b.title = on ? 'Remove from saved' : 'Save component'
+    b.setAttribute('aria-label', `${b.title}: ${record.title}`)
+  }
+  $('#catalog-saved span').textContent = saved.size
+}
+
+function found(record, query) {
+  if (query.includes('_') || query.includes('hudger.')) {
+    return record.functions.some((fn) => fn.toLowerCase().includes(query.toLowerCase()))
+  }
+  return matches(record.text, query)
+}
+
+function filter() {
+  const query = $('#catalog-query').value.trim()
+  const shelf = category === 'Saved'
+  $('#catalog-select').value = category
+  for (const b of document.querySelectorAll('#catalog-filters button, #catalog-saved')) {
+    b.setAttribute('aria-pressed', String(b.dataset.filter === category))
+  }
+  const list = shelf ? [...saved].map((route) => records.get(route)) : [...records.values()]
+  visible = list.filter((r) => (category === 'All' || shelf || category === r.category) && found(r, query))
+  if (category === 'All' && !query) visible.sort((a, b) => a.rank - b.rank)
+  $('.catalog-gallery').replaceChildren(...visible.map((r) => r.card))
+  makePreviews()
+  $('#catalog-assembly').hidden = !shelf || !visible.length
+  $('.catalog-result').textContent = `${visible.length} ${visible.length === 1 ? 'example' : 'examples'}`
+  const empty = $('.catalog-empty')
+  empty.hidden = !!visible.length
+  if (!visible.length) {
+    const first = shelf && !saved.size
+    empty.querySelector('h2').textContent = first ? 'No saved components yet' : 'No matching components'
+    empty.querySelector('p').textContent = first
+      ? 'Use the bookmark on a component to keep its Blood snippet here.'
+      : 'Try a shorter name or a different category.'
+  }
+}
+
+function handleClick(e) {
+  const b = e.target.closest('button')
+  if (!b) return
+  const action = b.dataset.action
+  if (b.dataset.filter || action === 'clear-filter') {
+    category = b.dataset.filter === 'Saved' && category === 'Saved' ? 'All' : b.dataset.filter || 'All'
+    if (action === 'clear-filter') $('#catalog-query').value = ''
+    filter()
+    if (action === 'clear-filter') $('#catalog-query').focus()
+    return
+  }
+  if (action === 'copy-selection') {
+    copy(composition(visible.map((r) => r.code)))
+    return
+  }
+  const record = records.get(b.closest('[data-route]')?.dataset.route)
+  if (!record) return
+  const { route } = record
+  if (action === 'share-spec') copy(new URL(route, location.href).href)
+  if (action === 'copy-spec') copy(record.code)
+  if (action === 'save-spec') {
+    if (saved.has(route)) saved.delete(route)
+    else saved.add(route)
+    try {
+      localStorage.setItem(key, JSON.stringify([...saved]))
+    } catch {
+      toast('Bookmarks are only available in this tab.')
+    }
+    mark(record)
+    if (category === 'Saved') {
+      const inList = b.closest('.catalog-card')
+      const pos = visible.indexOf(record)
+      filter()
+      if (inList) {
+        const next = visible[pos] || visible[pos - 1]
+        const target = next?.card.querySelector('[data-action=save-spec]') || $('#catalog-saved')
+        target.focus({ preventScroll: true })
+      }
+    }
+  }
+}
+
+export function initCatalog(nav) {
+  for (const link of nav) {
+    const page = $(`article[data-page="${link.hash.slice(1)}"]`)
+    if (!page) continue
+    for (const spec of page.querySelectorAll('section.spec')) {
+      const record = describe(spec, nav)
+      records.set(record.route, record)
+    }
+  }
+  try {
+    const stored = JSON.parse(localStorage.getItem(key))
+    if (Array.isArray(stored)) saved = new Set(stored.filter((id) => records.has(id)))
+  } catch {}
+  for (const record of records.values()) {
+    mark(record)
+  }
+  const groups = new Set([...records.values()].map((r) => r.group))
+  $('#catalog-lead').textContent =
+    `${records.size} live examples in ${groups.size} collections. Copy the Blood code.`
+  for (const label of new Set(['All', ...[...records.values()].map((r) => r.category)])) {
+    const button = document.createElement('button')
+    button.textContent = button.dataset.filter = label
+    $('#catalog-filters').append(button)
+    $('#catalog-select').add(new Option(label, label))
+  }
+  $('#catalog-select').onchange = (e) => {
+    category = e.target.value
+    filter()
+  }
+  $('#catalog-select').add(new Option('Saved', 'Saved'))
+  $('#catalog-saved').dataset.filter = 'Saved'
+  $('#catalog-query').addEventListener('input', filter)
+  $('#catalog-query').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing && visible.length) location.hash = visible[0].route
+  })
+  document.addEventListener('click', handleClick)
+  window.addEventListener('resize', fitPreviews)
+  window.addEventListener('load', fitPreviews)
+  document.fonts.ready.then(fitPreviews)
+  filter()
+}
+
+export function componentSearch(query, results, close) {
+  if (!query) return
+  const hits = [...records.values()].filter((r) => found(r, query))
+  const titleHit = (r) => Number(normalize(r.title).includes(normalize(query)))
+  hits.sort((a, b) => titleHit(b) - titleHit(a))
+  for (const r of hits) {
+    const link = document.createElement('a')
+    link.href = r.route
+    link.textContent = r.title
+    link.appendChild(document.createElement('small')).textContent = r.label
+    link.onclick = close
+    results.append(link)
+  }
+}
+
+export function showComponent() {
+  makePreviews()
+  const current = records.get(location.hash)
+  const path = $('.component-path')
+  path.hidden = !current
+  for (const r of records.values()) {
+    r.spec.hidden = !!current && current.group === r.group && !connected.has(r.group) && r !== current
+  }
+  for (const page of document.querySelectorAll('.docs')) page.classList.remove('single-component')
+  if (!current) return
+  const page = current.spec.closest('.docs')
+  const all = [...records.values()].filter((r) => r.group === current.group)
+  const index = all.indexOf(current)
+  const back = path.querySelector('[data-collection]')
+  back.textContent = current.label
+  back.href = `#${current.group}`
+  for (const [selector, offset] of [
+    ['[data-prev]', -1],
+    ['[data-next]', 1],
+  ]) {
+    const neighbor = all[(index + offset + all.length) % all.length]
+    const a = path.querySelector(selector)
+    a.hidden = all.length < 2
+    a.href = neighbor.route
+    a.title = `${offset < 0 ? 'Previous' : 'Next'}: ${neighbor.title}`
+  }
+  document.title = `${current.title} · ${current.label} · Hudger UI Kit`
+  if (connected.has(current.group)) current.spec.scrollIntoView({ block: 'start' })
+  else page.classList.add('single-component')
+}

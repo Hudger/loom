@@ -4,7 +4,32 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 [Try both renderers](http://localhost:4418/#integrations) · [Blood Web integration guide](BLOOD-WEB.md) · [Upgrade with Anomaly](runtime/README.md)
 
-The showroom pairs 53 interactive examples with Blood snippets. The **Code** button above a template opens its actual `.blood` source. Press `⌘ K` / `Ctrl K` to find a component, CRM template or full-page [Studio site](http://localhost:4418/#studio). See [DESIGN.md](DESIGN.md) for the visual language.
+Start in the [component library](http://localhost:4418/#components). Filter by collection, name or Blood function. Press `⌘ K` / `Ctrl K` from anywhere for individual results. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
+
+### Assemble components quickly
+
+1. Bookmark examples in the order you need them. Try a [split intro](http://localhost:4418/#promo/split-intro), a [price table](http://localhost:4418/#promo/tier-pricing), then [FAQ](http://localhost:4418/#promo/faq-group).
+2. Open **Saved** and choose **Copy Blood**. This copies the visible selection as one `components()` function. The kit remembers routes, not customer data. Search within Saved to copy just part of your selection.
+3. Paste it into a Blood namespace with a `hudger` dependency. Give your fields unique IDs and swap in your own images, text and destinations. Use [stack, split, bento and other layout functions](http://localhost:4418/#layout) around your rendered parts. Finish with the asset pass below.
+
+The snippets are minimal starting points. They don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
+
+### Data and input components
+
+- [Charts](http://localhost:4418/#charts): use `ChartStyle` to select `.Dither`, `.Stripe`, `.Hatch`, `.Gradient` or `.Solid`, a series `color`, a signed `delta` and a `note`. `area_chart` takes `.Linear` or `.Step`. `chart_periods` accepts trusted panels, and shows all periods when JavaScript is unavailable.
+- [Business charts](http://localhost:4418/#insights): revenue vs. forecast, conversion funnel, contribution, targets, capacity, ranked bars, retention, margin, workload and receivables. Money inputs are cents; a negative actual in `ForecastPoint` denotes missing data, not zero.
+- [Job fields](http://localhost:4418/#fields): prices, units, phone extensions, dates, addresses, budget cards, weekdays, service chips and photo capture. `FieldHelp` carries validation messages. The browser submits native input values; always validate on the server too.
+
+Optional progressive enhancements, after loading `kit.css`:
+
+```js
+import { initFields } from './assets/fields.js'
+import { initPlots } from './assets/plot.js'
+initFields(document) // sync paired date/time limits and color readout
+initPlots(document) // period selection, linked donut legend and number motion
+```
+
+The chart direction draws on [DitherUI charts](https://ditherui.dev/docs/components/chart) and [analytics blocks](https://ditherui.dev/docs/blocks/analytics-blocks). These are original Blood, CSS and SVG implementations. The asset pass creates the shared ordered-dither mask locally. No React, Recharts, remote assets or chart service.
 
 Follow the device theme on first visit, then keep your explicit choice. Use
 `?theme=dark` or `?theme=light` to share a specific look without overwriting the

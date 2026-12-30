@@ -2,17 +2,21 @@
 import { $ } from 'bun'
 import assert from 'node:assert/strict'
 import { takeoff } from '../hudger/masonry.js'
+import { componentRoute, composition, matches, normalize } from './component-index.js'
 
 const pages = (await Bun.file('out/sites.txt').text()).trim().split('\n')
 assert.equal(new Set(pages).size, pages.length, 'duplicate Studio slug')
 const required = new Set()
 const snippets = []
+const components = []
 const references = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls']
 const element = (callback) => ({ element: callback })
 for (const slug of ['index', ...pages]) {
   const ids = new Set()
   const refs = new Set()
   const routes = new Set(['overview'])
+  const navigation = new Set()
+  let group
   const links = []
   const source = await Bun.file(`dist/${slug}.html`).text()
   assert.ok(!source.includes('<i data-ki='), `unresolved icon in ${slug}`)
@@ -43,6 +47,25 @@ for (const slug of ['index', ...pages]) {
         }
       }),
     )
+    .on(
+      'article[data-page]',
+      element((node) => {
+        group = node.getAttribute('data-page')
+      }),
+    )
+    .on(
+      '#rail nav a',
+      element((node) => navigation.add(node.getAttribute('href').slice(1))),
+    )
+    .on('section.spec > h2', {
+      element() {
+        assert.ok(navigation.has(group), `missing component navigation: ${group}`)
+        components.push({ group, title: '' })
+      },
+      text(chunk) {
+        components.at(-1).title += chunk.text
+      },
+    })
     .on('section.spec pre code', {
       element() {
         snippets.push('')
@@ -155,6 +178,19 @@ const decode = (s) =>
     .replaceAll('&amp;', '&')
 const examples = snippets.map((s) => decode(s).trim())
 assert.ok(examples.length, 'no examples found')
+assert.equal(components.length, examples.length, 'each component needs a heading and example')
+const routes = new Set()
+for (const item of components) {
+  item.title = decode(item.title)
+  item.route = componentRoute(item.group, item.title)
+  assert.ok(!routes.has(item.route), `duplicate component address: ${item.route}`)
+  routes.add(item.route)
+}
+assert.ok(routes.has('#charts/metrics-sparklines'))
+assert.ok(routes.has('#fields/measurement-with-units'))
+assert.ok(matches(normalize('Job fields hudger.measure_field'), 'measure field'))
+assert.ok(!matches(normalize('Job fields hudger.money_field'), 'money address'))
+await Bun.write('out/components.json', JSON.stringify(components, null, 2))
 for (const example of examples)
   assert.ok(example.startsWith('hudger.'), `Expected a Blood expression: ${example}`)
 const dir = (await $`mktemp -d out/consumer.XXXXXXXX`.text()).trim()
@@ -171,10 +207,19 @@ await Bun.write(
 )
 await $`blood pkg lock --offline`.cwd(dir)
 assert.ok(!(await Bun.file(`${dir}/package.lock`).text()).includes('blood-web'), 'core linked the framework')
-examples.push('hudger.care_quote()')
 const checks = examples.map((expr) => `    assert !${expr}.is_empty()`).join('\n')
-await Bun.write(`${dir}/consumer/main.blood`, `namespace consumer\npub fn main() {\n${checks}\n}\n`)
+await Bun.write(
+  `${dir}/consumer/main.blood`,
+  `namespace consumer
+${composition(examples)}
+pub fn main() {
+${checks}
+    assert !hudger.care_quote().is_empty()
+    assert !components().is_empty()
+}
+`,
+)
 await $`blood run consumer.main`.cwd(dir)
 console.log(
-  `Compiled and rendered ${snippets.length} catalog snippets and the Fairway quote in a plain Blood consumer.`,
+  `Compiled and rendered ${snippets.length} catalog snippets, saved composition and the Fairway quote in a plain Blood consumer.`,
 )
