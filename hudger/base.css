@@ -82,6 +82,11 @@
 *::after {
   box-sizing: border-box;
 }
+/* Chromium can leave its rectangular tap overlay behind a moving drawer.
+   Use the kit's pressed states and keep keyboard focus rings independent. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
 body,
 h1,
 h2,
