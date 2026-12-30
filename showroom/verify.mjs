@@ -72,7 +72,16 @@ for (const slug of ['index', ...pages]) {
     }
   }
 }
-for (const file of required) assert.ok(Bun.file(`dist/${file}`).size > 0, `missing ${file}`)
+// Check the browser imports as well as the visible script tags.
+const parseImports = new Bun.Transpiler({ loader: 'js', target: 'browser' })
+for (const file of required) {
+  const asset = Bun.file(`dist/${file}`)
+  assert.ok(asset.size > 0, `missing ${file}`)
+  if (!file.endsWith('.js')) continue
+  for (const ref of parseImports.scanImports(await asset.text())) {
+    if (ref.path.startsWith('./')) required.add('assets/' + ref.path.slice(2))
+  }
+}
 console.log(`Verified ${pages.length + 1} pages and ${required.size} referenced assets.`)
 const { instance } = await WebAssembly.instantiate(
   await Bun.file('dist/assets/hudger.wasm').arrayBuffer(),
@@ -90,7 +99,11 @@ const sums = (await Bun.file('runtime/SHA256SUMS').text()).trim().split('\n')
 for (const line of sums) {
   const [sum, asset] = line.split(/\s+/)
   const bytes = await Bun.file(`dist/assets/${asset}`).arrayBuffer()
-  assert.equal(new Bun.CryptoHasher('sha256').update(bytes).digest('hex'), sum, `mismatched runtime: ${asset}`)
+  assert.equal(
+    new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
+    sum,
+    `mismatched runtime: ${asset}`,
+  )
 }
 for (const file of [
   'package.lock',

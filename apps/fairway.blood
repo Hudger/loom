@@ -23,8 +23,8 @@ pub enum FairwayMsg {
 
 pub fn change_care(mut s: Fairway, msg: FairwayMsg) {
     match msg {
-        .Less => if s.area > 1 { s.area -= 1 },
-        .More => if s.area < 20 { s.area += 1 },
+        .Less => if s.area > hudger.CARE_MIN { s.area -= 1 },
+        .More => if s.area < hudger.CARE_MAX { s.area += 1 },
         .Weekly(on) => s.weekly = on,
         .Edge => s.edging = !s.edging,
         .Beds => s.beds = !s.beds,
@@ -41,31 +41,20 @@ priv fn fairway_event(mut s: Fairway, move msg: FairwayMsg, mut _cmds: web.Cmds<
 priv fn choose_care(s: Fairway, mut v: web.View<FairwayMsg>) {
     v.div(class: "h-care-step") { v =>
         v.h3 { v => v.text("Lawn size") }
-        hudger_web.counter(mut v, hudger.CountDisplay {
-            key: "area", label: "lawn size", value: hudger.care_area(s.area),
-            at_min: s.area <= 1, at_max: s.area >= 20,
-        }, .Less, .More)
+        hudger_web.counter(mut v, hudger.care_counter(s.area), .Less, .More)
     }
     v.div(class: "h-care-step") { v =>
         v.h3 { v => v.text("Visit schedule") }
         v.div(class: "h-choices", role: "group", label: "Visit schedule") { v =>
-            hudger_web.choice(mut v, hudger.PlanOption {
-                key: "weekly", title: "Weekly", note: "4 visits", selected: s.weekly,
-            }, .Weekly(true))
-            hudger_web.choice(mut v, hudger.PlanOption {
-                key: "fortnight", title: "Every other week", note: "2 visits", selected: !s.weekly,
-            }, .Weekly(false))
+            hudger_web.choice(mut v, hudger.care_option(.Weekly, s.weekly), .Weekly(true))
+            hudger_web.choice(mut v, hudger.care_option(.Alternate, !s.weekly), .Weekly(false))
         }
     }
     v.div(class: "h-care-step") { v =>
         v.h3 { v => v.text("Extras per visit") }
         v.div(class: "h-choices", role: "group", label: "Extras per visit") { v =>
-            hudger_web.choice(mut v, hudger.PlanOption {
-                key: "edge", title: "Edge paths", note: "+$$8", selected: s.edging,
-            }, .Edge)
-            hudger_web.choice(mut v, hudger.PlanOption {
-                key: "beds", title: "Weed beds", note: "+$$16", selected: s.beds,
-            }, .Beds)
+            hudger_web.choice(mut v, hudger.care_option(.Edges, s.edging), .Edge)
+            hudger_web.choice(mut v, hudger.care_option(.Beds, s.beds), .Beds)
         }
     }
 }

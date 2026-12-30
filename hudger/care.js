@@ -11,15 +11,15 @@ export function initCare(root, wasm) {
     review: false,
   }
   let state = { ...initial }
-  const dollars = (cents) => `$${cents / 100}`
+  const dollars = (cents) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`
   function paint() {
     const { area, weekly, edge, beds, review } = state
-    const visits = weekly ? 4 : 2
+    const visits = Number(weekly ? root.dataset.weekly : root.dataset.alternate)
     const cycle = wasm.care(area, Number(weekly), Number(edge), Number(beds))
     const size = `${area},000 sq ft`
     find('.h-count output').value = size
-    action('less').disabled = area <= 1
-    action('more').disabled = area >= 20
+    action('less').disabled = area <= Number(root.dataset.min)
+    action('more').disabled = area >= Number(root.dataset.max)
     for (const [key, on] of Object.entries({ weekly, fortnight: !weekly, edge, beds })) {
       action(key).setAttribute('aria-pressed', String(on))
     }

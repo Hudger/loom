@@ -36,18 +36,34 @@ pub fn counter(item: CountDisplay) -> str {
     """
 }
 
+pub fn care_counter(area: u32) -> CountDisplay {
+    CountDisplay { key: "area", label: "lawn size", value: care_area(area), at_min: area <= CARE_MIN, at_max: area >= CARE_MAX }
+}
+
+@derive(Copy)
+pub enum CareOption { Weekly, Alternate, Edges, Beds }
+
+pub fn care_option(item: CareOption, selected: bool) -> PlanOption {
+    match item {
+        .Weekly => PlanOption { key: "weekly", title: "Weekly", note: "$CARE_WEEKLY visits", selected },
+        .Alternate => PlanOption { key: "fortnight", title: "Every other week", note: "$CARE_ALTERNATE visits", selected },
+        .Edges => PlanOption { key: "edge", title: "Edge paths", note: "+${care_price(CARE_EDGE)}", selected },
+        .Beds => PlanOption { key: "beds", title: "Weed beds", note: "+${care_price(CARE_BEDS)}", selected },
+    }
+}
+
 /// Pure HTML path for applications that don't link Blood Web.
 pub fn care_quote(plan: CarePlan = CarePlan {}) -> str {
     let s = plan
     s.area = bounded_area(s.area)
     let total = care_total(s)
-    let count = CountDisplay { key: "area", label: "lawn size", value: care_area(s.area), at_min: s.area <= 1, at_max: s.area >= 20 }
-    let weekly = choice(PlanOption { key: "weekly", title: "Weekly", note: "4 visits", selected: s.weekly })
-    let alternate = choice(PlanOption { key: "fortnight", title: "Every other week", note: "2 visits", selected: !s.weekly })
-    let edges = choice(PlanOption { key: "edge", title: "Edge paths", note: "+$$8", selected: s.edging })
-    let beds = choice(PlanOption { key: "beds", title: "Weed beds", note: "+$$16", selected: s.beds })
+    let count = care_counter(s.area)
+    let weekly = choice(care_option(.Weekly, s.weekly))
+    let alternate = choice(care_option(.Alternate, !s.weekly))
+    let edges = choice(care_option(.Edges, s.edging))
+    let beds = choice(care_option(.Beds, s.beds))
     """
-    <section class="h-care" data-area="${s.area}" aria-label="Lawn care plan">
+    <section class="h-care" data-area="${s.area}" data-min="$CARE_MIN" data-max="$CARE_MAX" data-weekly="$CARE_WEEKLY" data-alternate="$CARE_ALTERNATE" aria-label="Lawn care plan">
         <div data-care-settings>
             <div class="h-care-step"><h3>Lawn size</h3>${counter(count)}</div>
             <div class="h-care-step">

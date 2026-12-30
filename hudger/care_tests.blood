@@ -5,6 +5,9 @@ test "care prices are per four visits or per two visits and enforce the service 
     assert standard.cycle == 22400
     assert care_price(2050) == "$$20.50"
     assert care_quote(CarePlan { area: 900 }).contains("20,000 sq ft")
+    assert care_counter(CARE_MAX).at_max
+    assert care_option(.Beds, false).note == "+${care_price(CARE_BEDS)}"
+    assert care_total(CarePlan { beds: true }).per_visit - standard.per_visit == CARE_BEDS
     assert care_terms(standard) == "4 visits at $$56 each"
     let second = care_total(CarePlan { area: 6, weekly: false, beds: true })
     assert second.cycle == 15200
