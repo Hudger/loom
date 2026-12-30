@@ -10,6 +10,6 @@ export async function workspace() {
   await mkdir(path('clay/examples'), { recursive: true })
   for (const file of ['clay/style.webp', 'clay/examples/field.json', 'clay/examples/garden.json'])
     await copyFile(file, path(file))
-  await copyFile('hudger/assets/clay/plant.png', path('source.png'))
+  await copyFile('loom/assets/clay/plant.png', path('source.png'))
   return { dir, path, file: name => Bun.file(path(name)) }
 }

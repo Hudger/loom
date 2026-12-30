@@ -1,0 +1,117 @@
+namespace loom
+
+test "stack gap options stay distinct and trusted children pass through verbatim" {
+    assert stack("X", .Tight).contains("h-lay-gap-tight")
+    assert stack("X", .Snug).contains("h-lay-gap-snug")
+    assert stack("X", .Regular).contains("h-lay-gap-regular")
+    assert stack("X", .Roomy).contains("h-lay-gap-roomy")
+    assert stack("X", .Wide).contains("h-lay-gap-wide")
+    let nested = stack("<span>crew</span>", .Roomy)
+    assert nested.contains("<span>crew</span>")
+    assert nested.contains("h-lay-stack")
+}
+
+test "empty children still render the wrapper, never an empty string" {
+    assert !stack("").is_empty()
+    assert !cluster("").is_empty()
+    assert !switcher("").is_empty()
+    assert !measure("").is_empty()
+    assert !center("").is_empty()
+    assert !bento("").is_empty()
+    assert !bento_cell("").is_empty()
+    assert !frame("").is_empty()
+    assert shelf("Photos", "").contains("h-lay-shelf-track")
+}
+
+test "shelf and divider labels are text and cannot break out as markup" {
+    let shelf_out = shelf("<b>Photos</b>", "")
+    assert shelf_out.contains("&lt;b&gt;Photos&lt;/b&gt;")
+    assert !shelf_out.contains("<b>Photos</b>")
+    let quoted = shelf("A \"quoted\" shelf", "")
+    assert quoted.contains("&quot;")
+    assert !quoted.contains("aria-label='A \"quoted\" shelf'")
+    let rule = divider("<script>x</script>")
+    assert rule.contains("&lt;script&gt;")
+    assert !rule.contains("<script>")
+}
+
+test "divider without a label is a bare rule and with one carries the text" {
+    let bare = divider()
+    assert bare.contains("<hr")
+    assert bare.contains("h-lay-rule")
+    assert !bare.contains("h-lay-rule-labelled")
+    let labelled = divider("This week")
+    assert labelled.contains("h-lay-rule-labelled")
+    assert labelled.contains("This week")
+    assert !labelled.contains("<hr")
+}
+
+test "sidebar side and size options pick the right columns" {
+    let left = sidebar("A", "M")
+    assert left.contains("h-lay-sidebar-aside")
+    assert !left.contains("h-lay-sidebar-right")
+    assert left.contains("h-lay-side-regular")
+    let right = sidebar("A", "M", .Right, .Wide)
+    assert right.contains("h-lay-sidebar-right")
+    assert right.contains("h-lay-side-wide")
+    assert sidebar("A", "M", .Left, .Slim).contains("h-lay-side-slim")
+}
+
+test "split ratios, column widths and measure sizes map to distinct classes" {
+    assert split("A", "B").contains("h-lay-split-even")
+    assert split("A", "B", .LeadWide).contains("h-lay-split-lead")
+    assert split("A", "B", .TrailWide).contains("h-lay-split-trail")
+    assert switcher("A", .Compact).contains("h-lay-col-compact")
+    assert switcher("A", .Wide).contains("h-lay-col-wide")
+    assert measure("A", .Narrow).contains("h-lay-measure-narrow")
+    assert measure("A").contains("h-lay-measure-text")
+    assert measure("A", .Wide).contains("h-lay-measure-wide")
+    assert center("A", .Regular).contains("h-lay-measure-regular")
+}
+
+test "bento spans and frame kinds never collapse into each other" {
+    assert bento_cell("A").contains("h-lay-bento-cell")
+    assert !bento_cell("A").contains("h-lay-cell-wide")
+    assert bento_cell("A", .Wide).contains("h-lay-cell-wide")
+    assert bento_cell("A", .Tall).contains("h-lay-cell-tall")
+    assert bento_cell("A", .Hero).contains("h-lay-cell-hero")
+    assert frame("A").contains("h-lay-frame-bordered")
+    assert frame("A", .Soft).contains("h-lay-frame-soft")
+    assert frame("A", .Plain, .Tight).contains("h-lay-frame-plain")
+    assert frame("A", .Plain, .Tight).contains("h-lay-gap-tight")
+}
+
+test "cluster alignment and media object size options are honored" {
+    assert cluster("A").contains("h-lay-align-center")
+    assert cluster("A", .Snug, .Start).contains("h-lay-align-start")
+    assert cluster("A", .Snug, .Stretch).contains("h-lay-align-stretch")
+    assert media_object("T", "B").contains("h-lay-media-regular")
+    assert media_object("T", "B", .Small).contains("h-lay-media-small")
+    assert media_object("T", "B", .Large, .Center).contains("h-lay-media-large")
+    assert media_object("T", "B", .Large, .Center).contains("h-lay-align-center")
+}
+
+test "primitives nest and emit no ids to duplicate" {
+    let composed = stack(cluster(badge("Scheduled", .Violet)))
+    assert composed.contains("h-lay-stack")
+    assert composed.contains("h-lay-cluster")
+    assert composed.contains("Scheduled")
+    assert !stack("x").contains("id=")
+    assert !shelf("Photos", "x").contains("id=")
+    assert !sidebar("a", "b").contains("id=")
+    assert !media_object("t", "b").contains("id=")
+    assert !center("x").contains("id=")
+    assert !bento(bento_cell("x", .Wide)).contains("id=")
+}
+
+test "spread keeps both ends and shelf is a focusable labeled region" {
+    let out = spread("<strong>Willow Creek</strong>", badge("Paid", .Green))
+    assert out.contains("h-lay-spread-lead")
+    assert out.contains("h-lay-spread-trail")
+    assert out.contains("Willow Creek")
+    assert out.contains("Paid")
+    let shelf_region = shelf("Recent photos", "x")
+    assert shelf_region.contains("role='region'")
+    assert shelf_region.contains("aria-label='Recent photos'")
+    assert shelf_region.contains("tabindex='0'")
+}

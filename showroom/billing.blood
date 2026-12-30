@@ -6,6 +6,6 @@ priv fn billing_examples() -> str {
     out.push(spec("Batch selection", "Select any overdue rows or choose all eligible invoices. The amount follows the selection, even after a sort.", apps.billing(.Selection), "apps.billing(.Selection)", "billing_selection", "billing"))
     out.push(spec("Invoice inspector", "Read the charge, payments and balance. Step through the sample invoices without leaving the record.", apps.billing(.Details), "apps.billing(.Details)", "billing_details", "billing"))
     out.push(spec("Reminder review", "Check each recipient and message before saving a local draft. Return to edit the selection or undo the last batch.", apps.billing(.Review), "apps.billing(.Review)", "billing_review", "billing"))
-    out.push(spec("Amount breakdown", "Display invoice totals in cents. Overpayments appear as credits, not negative balances.", hudger.amount_breakdown(hudger.InvoiceBalance { billed: 746075, applied: 260000 }), "hudger.amount_breakdown(hudger.InvoiceBalance { billed: 746075, applied: 260000 })"))
+    out.push(spec("Amount breakdown", "Display invoice totals in cents. Overpayments appear as credits, not negative balances.", loom.amount_breakdown(loom.InvoiceBalance { billed: 746075, applied: 260000 }), "loom.amount_breakdown(loom.InvoiceBalance { billed: 746075, applied: 260000 })"))
     out
 }

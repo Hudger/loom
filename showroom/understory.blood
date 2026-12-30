@@ -2,42 +2,42 @@ namespace showroom
 
 // Understory: an heirloom native-plant nursery catalogue with a working
 // 12-month bloom calendar, a featured-specimen viewer and a saved planting
-// list. Pure body markup; the studio wrapper supplies kit.css,
+// list. Pure body markup; the studio wrapper supplies loom.css,
 // studio-base.css, understory.css and understory.js around it.
 
-priv fn understory_specimens() -> Vec<hudger.Specimen> {
-    let out: Vec<hudger.Specimen> = []
-    out.push(hudger.Specimen {
+priv fn understory_specimens() -> Vec<loom.Specimen> {
+    let out: Vec<loom.Specimen> = []
+    out.push(loom.Specimen {
         id: "columbine", name: "Wild Columbine", latin: "Aquilegia formosa", asset: "columbine.webp",
         months: "4,5,6", span: "April – June", height: "2–3 ft", sun: "Part shade", soil: "Humus-rich loam",
         note: "Nodding red-and-cream lanterns for the hummingbirds that arrive before the heat. Self-sows politely in cool corners.",
         price_cents: 1200,
     })
-    out.push(hudger.Specimen {
+    out.push(loom.Specimen {
         id: "butterfly", name: "Butterfly Weed", latin: "Asclepias tuberosa", asset: "butterfly.webp",
         months: "6,7,8", span: "June – August", height: "1–2 ft", sun: "Full sun", soil: "Sandy, lean soil",
         note: "Blazing orange umbels the monarchs find first. Tap-rooted and drought-proof once settled; never move it twice.",
         price_cents: 1400,
     })
-    out.push(hudger.Specimen {
+    out.push(loom.Specimen {
         id: "susan", name: "Black-Eyed Susan", latin: "Rudbeckia hirta", asset: "susan.webp",
         months: "6,7,8,9", span: "June – September", height: "1–3 ft", sun: "Full sun", soil: "Any well-drained soil",
         note: "Ink-eyed gold daisies that shrug at August. Deadhead for more; leave the last heads standing for the finches.",
         price_cents: 1000,
     })
-    out.push(hudger.Specimen {
+    out.push(loom.Specimen {
         id: "coneflower", name: "Purple Coneflower", latin: "Echinacea purpurea", asset: "coneflower.webp",
         months: "7,8,9", span: "July – September", height: "2–4 ft", sun: "Full sun", soil: "Average loam",
         note: "Wind-proof mauve cones that flower for ten weeks and stand handsome in seed all winter. Goldfinch candy.",
         price_cents: 1300,
     })
-    out.push(hudger.Specimen {
+    out.push(loom.Specimen {
         id: "bergamot", name: "Wild Bergamot", latin: "Monarda fistulosa", asset: "bergamot.webp",
         months: "7,8", span: "July – August", height: "2–4 ft", sun: "Full sun", soil: "Tolerates clay",
         note: "Shaggy lavender crowns smelling of thyme and honey. Hummingbirds quarrel over it by eight in the morning.",
         price_cents: 1100,
     })
-    out.push(hudger.Specimen {
+    out.push(loom.Specimen {
         id: "aster", name: "New England Aster", latin: "Symphyotrichum novae-angliae", asset: "aster.webp",
         months: "8,9,10", span: "August – October", height: "3–5 ft", sun: "Full sun", soil: "Moist loam",
         note: "The finale: violet sprays that open as everything else quits. Last call for every late bee in the county.",
@@ -53,7 +53,7 @@ priv fn understory_counts() -> Vec<u64> {
 priv fn understory_cards() -> str {
     let out: str = ""
     for s in understory_specimens() {
-        out.push(hudger.specimen_card(s))
+        out.push(loom.specimen_card(s))
     }
     out
 }
@@ -69,9 +69,9 @@ priv fn understory_features() -> str {
     for k in 0..order.len() {
         let want = order.get_cloned(k) ?? ""
         for i in 0..items.len() {
-            let s = items.get_cloned(i) ?? hudger.Specimen {}
+            let s = items.get_cloned(i) ?? loom.Specimen {}
             if s.id == want {
-                out.push(hudger.specimen_feature(s, k + 1, order.len()))
+                out.push(loom.specimen_feature(s, k + 1, order.len()))
             }
         }
     }
@@ -81,7 +81,7 @@ priv fn understory_features() -> str {
 priv fn understory_masthead() -> str {
     """
     <header class='us-mast'>
-      <p class='us-brand'>${hudger.icon("sprout", 20)}<span>Understory</span></p>
+      <p class='us-brand'>${loom.icon("sprout", 20)}<span>Understory</span></p>
       <p class='us-issue'>Catalogue no. 4 · High summer · Sauvie Island, Oregon</p>
       <nav aria-label='Catalogue'>
         <a href='#calendar'>Calendar</a>
@@ -126,10 +126,10 @@ priv fn understory_calendar() -> str {
         <h2 id='us-cal-h' tabindex='-1'>What is actually flowering?</h2>
         <p>Pick a month to find its flowers. Pick it again to see the full collection.</p>
       </div>
-      ${hudger.bloom_calendar(understory_counts(), 8)}
+      ${loom.bloom_calendar(understory_counts(), 8)}
       <p class='us-status' role='status' data-bl-status></p>
       <div class='us-index' data-bl-index>${understory_cards()}</div>
-      ${hudger.empty_month()}
+      ${loom.empty_month()}
     </section>
     """
 }
@@ -143,12 +143,12 @@ priv fn understory_viewer() -> str {
         <p>One specimen at a time, full height. Step through with the arrows or jump by thumbnail.</p>
       </div>
       <div class='us-viewer' data-bl-viewer>
-        ${hudger.specimen_thumbs(understory_specimens(), "butterfly")}
+        ${loom.specimen_thumbs(understory_specimens(), "butterfly")}
         <div class='us-stage' data-bl-stage>${understory_features()}</div>
         <div class='us-step'>
-          ${hudger.step_link(hudger.StepLink { label: "Previous", glyph: "arrow-left", target: "aster", dir: "prev" })}
+          ${loom.step_link(loom.StepLink { label: "Previous", glyph: "arrow-left", target: "aster", dir: "prev" })}
           <p role='status' data-bl-view-status>1 of 6</p>
-          ${hudger.step_link(hudger.StepLink { label: "Next", glyph: "arrow-right", target: "columbine", dir: "next" })}
+          ${loom.step_link(loom.StepLink { label: "Next", glyph: "arrow-right", target: "columbine", dir: "next" })}
         </div>
       </div>
     </section>
@@ -163,7 +163,7 @@ priv fn understory_planting() -> str {
         <h2 id='us-list-h' tabindex='-1'>Saved for market day</h2>
         <p>This browser remembers the list. Copy or download it before heading to the stand.</p>
       </div>
-      ${hudger.planting_list()}
+      ${loom.planting_list()}
     </section>
     """
 }
@@ -178,8 +178,8 @@ priv fn understory_visit() -> str {
         <p>Thu–Sun · 9–4 · April through October</p>
       </div>
       <div class='us-visit-actions'>
-        <a class='h-btn h-primary' href='tel:+15035550119'>${hudger.icon("phone", 17)}(503) 555-0119</a>
-        ${hudger.button("Copy address", "bl-copy-addr", hudger.Button { glyph: "copy", kind: .Outline })}
+        <a class='h-btn h-primary' href='tel:+15035550119'>${loom.icon("phone", 17)}(503) 555-0119</a>
+        ${loom.button("Copy address", "bl-copy-addr", loom.Button { glyph: "copy", kind: .Outline })}
       </div>
       <p class='us-fine'>Sample nursery. The address and phone number are fictional.</p>
     </section>

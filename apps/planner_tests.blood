@@ -2,7 +2,7 @@ namespace apps
 
 test "planner only offers times for the entire job and onward travel" {
     let s = Planner {}
-    assert hudger.shift_starts(plan_shift(s, 0, 0)) == [4u32, 5, 6, 13]
+    assert loom.shift_starts(plan_shift(s, 0, 0)) == [4u32, 5, 6, 13]
     let first = VisitSlot { start: 4 }
     assert plan_proposal(s) == .Some(first)
     update_planner(mut s, .Start(7))
@@ -13,7 +13,7 @@ test "planner only offers times for the entire job and onward travel" {
     assert s.placed.is_empty()
     update_planner(mut s, .Job(2))
     assert s.start == .Some(4)
-    assert hudger.shift_starts(plan_shift(s, 0, 0)) == [4u32, 5]
+    assert loom.shift_starts(plan_shift(s, 0, 0)) == [4u32, 5]
     update_planner(mut s, .Crew(1))
     assert s.start == .None && plan_proposal(s) == .None
     update_planner(mut s, .Find)
@@ -41,8 +41,8 @@ test "booking and undo revalidate the selected job, crew, window and revision" {
     assert s.placed.len() == 1 && s.request == 0 && s.revision == 1
     assert plan_proposal(s) == .None
     update_planner(mut s, .Job(1))
-    assert plan_shift(s, 0, 0).busy == (before | hudger.slot_mask(4, 4))
-    assert hudger.shift_starts(plan_shift(s, 0, 0)) == [13u32, 14]
+    assert plan_shift(s, 0, 0).busy == (before | loom.slot_mask(4, 4))
+    assert loom.shift_starts(plan_shift(s, 0, 0)) == [13u32, 14]
     update_planner(mut s, .Job(0))
     update_planner(mut s, .Schedule(first, 0))
     update_planner(mut s, .Undo(0))

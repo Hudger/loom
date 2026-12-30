@@ -1,0 +1,909 @@
+namespace loom
+
+// Analytics presentation: forecast lines, funnels, contribution, targets,
+// workload, capacity, rankings, cohorts, waterfalls and receivables aging.
+// Pure markup builders; optional initPlots() links legends and marks.
+// Each component avoids ids, escapes caller copy through
+// loom.text / loom.attr, starts scales at zero, and renders the real
+// numbers as visible text next to the picture. Money fields are cents.
+
+priv fn ins_pad2(n: u64) -> str {
+    if n < 10u64 { "0$n" } else { "$n" }
+}
+
+priv fn ins_pad3(n: u64) -> str {
+    if n < 10u64 { "00$n" } else if n < 100u64 { "0$n" } else { "$n" }
+}
+
+priv fn ins_grouped(n: u64) -> str {
+    if n < 1000u64 {
+        "$n"
+    } else {
+        loop (x: u64 = n, acc: str = "") {
+            let chunk = x % 1000u64
+            let rest = x / 1000u64
+            let head = if rest == 0u64 { "$chunk" } else { ins_pad3(chunk) }
+            let next = if acc.is_empty() { head } else { std.text.concat("$head,", acc) }
+            if rest == 0u64 {
+                break next
+            }
+            continue(rest, next)
+        }
+    }
+}
+
+/// Cents as a plain dollars string for text nodes, e.g. $1,240.00 (no span).
+priv fn ins_money_plain(cents: u64) -> str {
+    "$$${ins_grouped(cents / 100u64)}.${ins_pad2(cents % 100u64)}"
+}
+
+/// Signed cents as a plain dollars string, e.g. -$320.50.
+priv fn ins_money_signed(cents: i64) -> str {
+    let neg = cents < 0i64
+    let mag = cents.unsigned_abs()
+    let sign = if neg { "-" } else { "" }
+    "${sign}$$${ins_grouped(mag / 100u64)}.${ins_pad2(mag % 100u64)}"
+}
+
+/// Cents rounded to whole dollars with a leading $, for chart axis labels.
+priv fn ins_whole(cents: u64) -> str {
+    let whole: u64 = (cents.to_f64() / 100.0 + 0.5).to_u64()
+    "$$${ins_grouped(whole)}"
+}
+
+/// Signed cents rounded to whole dollars, for waterfall labels.
+priv fn ins_whole_signed(cents: i64) -> str {
+    let neg = cents < 0i64
+    let mag = cents.unsigned_abs()
+    let whole: u64 = (mag.to_f64() / 100.0 + 0.5).to_u64()
+    let sign = if neg { "-" } else { "" }
+    "${sign}$$${ins_grouped(whole)}"
+}
+
+/// A count with its unit: 1,240 jobs, 38 hrs, 84%, or $1,240 for unit $.
+priv fn ins_fmt(value: u64, unit: str) -> str {
+    if unit == "$" {
+        "$$${ins_grouped(value)}"
+    } else if unit == "%" {
+        "$value%"
+    } else if unit.is_empty() {
+        ins_grouped(value)
+    } else {
+        "${ins_grouped(value)} ${text(unit)}"
+    }
+}
+
+/// Whole percent of total, rounded half up. Float scaling keeps huge
+/// inputs away from checked-integer overflow; zero total reads as 0.
+priv fn ins_pct(part: u64, total: u64) -> u64 {
+    if total == 0u64 {
+        0
+    } else {
+        let r = part.to_f64() * 100.0 / total.to_f64() + 0.5
+        if r > 1000000.0 { 1000000u64 } else { r.to_u64() }
+    }
+}
+
+/// part scaled into 0..width against total, rounded half up.
+priv fn ins_scaled(part: u64, total: u64, width: u64) -> u64 {
+    if total == 0u64 || width == 0u64 {
+        0
+    } else {
+        let r = part.to_f64() * width.to_f64() / total.to_f64() + 0.5
+        r.to_u64()
+    }
+}
+
+/// Saturating u64 addition: chart totals clamp instead of trapping.
+priv fn ins_sat_add(a: u64, b: u64) -> u64 {
+    if b > std.u64.MAX - a { std.u64.MAX } else { a + b }
+}
+
+/// Saturating i64 addition for signed running totals.
+priv fn ins_sat_add_signed(a: i64, b: i64) -> i64 {
+    if b > 0i64 {
+        if a > std.i64.MAX - b { std.i64.MAX } else { a + b }
+    } else if b < 0i64 {
+        if a < std.i64.MIN - b { std.i64.MIN } else { a + b }
+    } else {
+        a
+    }
+}
+
+/// Signed percent difference of actual against forecast, rounded.
+priv fn ins_var_pct(actual: u64, forecast: u64) -> i64 {
+    if forecast == 0u64 {
+        0
+    } else {
+        let r = (actual.to_f64() - forecast.to_f64()) * 100.0 / forecast.to_f64()
+        if r >= 0.0 { (r + 0.5).to_i64() } else { -((-r + 0.5).to_i64()) }
+    }
+}
+
+/// Intensity bucket 0-4 for a percent, used by the heat and cohort grids.
+priv fn ins_lvl(p: u64) -> u64 {
+    if p == 0u64 {
+        0
+    } else if p <= 25u64 {
+        1
+    } else if p <= 50u64 {
+        2
+    } else if p <= 75u64 {
+        3
+    } else {
+        4
+    }
+}
+
+priv fn ins_head(title: str, note: str) -> str {
+    let sub = if note.is_empty() { "" } else { "<p class='h-ins-note'>${text(note)}</p>" }
+    "<div class='h-ins-head'><div class='h-ins-headtext'><h3 class='h-ins-title'>${text(title)}</h3>$sub</div></div>"
+}
+
+priv fn ins_empty(title: str, message: str) -> str {
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, "")}
+        <div class='h-ins-empty'>${empty_panel("inbox", "No data yet", message)}</div>
+    </section>
+    """
+}
+
+/// Horizontally scrollable, keyboard-reachable region around a data table.
+priv fn ins_scroll(label: str) -> str {
+    "<div class='h-ins-scroll' tabindex='0' role='region' aria-label='${attr(label)}'>"
+}
+
+pub struct ForecastPoint {
+    pub label: str = ""
+    pub actual_cents: i64 = -1
+    pub forecast_cents: u64 = 0
+}
+
+priv fn ins_fx(i: u64, n: u64) -> u64 {
+    if n <= 1u64 { 160 } else { 8u64 + i * 304u64 / (n - 1u64) }
+}
+
+priv fn ins_fy(v: u64, high: u64) -> u64 {
+    if high == 0u64 { 158 } else { (158.0 - v.to_f64() * 140.0 / high.to_f64() + 0.5).to_u64() }
+}
+
+/// Actual revenue (solid) against forecast (dashed) on a zero baseline.
+/// A negative actual_cents means that period has not reported yet: the
+/// actual line pauses there instead of plunging to zero, and the
+/// summary variance compares actuals with the forecast for those
+/// reported weeks only. The data table
+/// under the chart carries every number in text.
+pub fn forecast_lines(title: str, points: Vec<ForecastPoint>, note: str = "") -> str {
+    if points.len() == 0u64 { return ins_empty(title, "Add weekly revenue to compare actuals with the forecast.") }
+    let n = points.len()
+    let high: u64 = 1
+    let actual_total: u64 = 0
+    let forecast_total: u64 = 0
+    let forecast_seen: u64 = 0
+    let reported = false
+    for i in 0..n {
+        let p = points.get_cloned(i) ?? ForecastPoint {}
+        high = std.num.max(high, p.forecast_cents)
+        forecast_total = ins_sat_add(forecast_total, p.forecast_cents)
+        if p.actual_cents >= 0i64 {
+            reported = true
+            high = std.num.max(high, p.actual_cents.to_u64())
+            actual_total = ins_sat_add(actual_total, p.actual_cents.to_u64())
+            forecast_seen = ins_sat_add(forecast_seen, p.forecast_cents)
+        }
+    }
+    let svg = "<svg class='h-ins-svg' viewBox='-52 0 374 184' aria-hidden='true' focusable='false'>"
+    svg.push("<line x1='8' y1='18' x2='312' y2='18' class='h-ins-grid'/><line x1='8' y1='88' x2='312' y2='88' class='h-ins-grid'/><line x1='8' y1='158' x2='312' y2='158' class='h-ins-axis'/>")
+    svg.push("<g text-anchor='end'><text x='0' y='21' class='h-ins-svgval'>${ins_whole(high)}</text><text x='0' y='91' class='h-ins-svgbase'>${ins_whole(high / 2u64)}</text><text x='0' y='161' class='h-ins-svgbase'>$$0</text></g>")
+    let fpoints: str = ""
+    for i in 0..n {
+        let p = points.get_cloned(i) ?? ForecastPoint {}
+        fpoints.push("${ins_fx(i, n)},${ins_fy(p.forecast_cents, high)} ")
+    }
+    svg.push("<polyline points='$fpoints' class='h-ins-forecastline'/>")
+    let seg: str = ""
+    let seg_count: u64 = 0
+    let lo: u64 = 0
+    let hi: u64 = 0
+    for i in 0..n {
+        let p = points.get_cloned(i) ?? ForecastPoint {}
+        if p.actual_cents < 0i64 {
+            if seg_count > 0u64 { svg.push(ins_trace(seg, lo, hi)) }
+            seg = ""
+            seg_count = 0
+        } else {
+            hi = ins_fx(i, n)
+            if seg_count == 0u64 { lo = hi }
+            seg.push("$hi,${ins_fy(p.actual_cents.to_u64(), high)} ")
+            seg_count = seg_count + 1u64
+        }
+    }
+    if seg_count > 0u64 { svg.push(ins_trace(seg, lo, hi)) }
+    for i in 0..n {
+        let p = points.get_cloned(i) ?? ForecastPoint {}
+        if p.actual_cents >= 0i64 {
+            svg.push("<circle cx='${ins_fx(i, n)}' cy='${ins_fy(p.actual_cents.to_u64(), high)}' r='3' class='h-ins-dotactual'/>")
+        }
+        if i + 1u64 == n {
+            svg.push("<circle cx='${ins_fx(i, n)}' cy='${ins_fy(p.forecast_cents, high)}' r='3' class='h-ins-dotforecast'/>")
+        }
+    }
+    for i in 0..n {
+        let p = points.get_cloned(i) ?? ForecastPoint {}
+        let stride = (n + 4u64) / 5u64
+        if i + 1u64 == n || (i % stride == 0u64 && n - i > stride) {
+            let anchor = if i == 0u64 { "start" } else if i + 1u64 == n { "end" } else { "middle" }
+            svg.push("<text x='${ins_fx(i, n)}' y='174' text-anchor='$anchor' class='h-ins-svglabel'>${text(p.label)}</text>")
+        }
+    }
+    svg.push("</svg>")
+    let var_pct = ins_var_pct(actual_total, forecast_seen)
+    let var_text = if forecast_seen == 0u64 {
+        "Zero forecast · no percentage comparison"
+    } else {
+        let sign = if var_pct < 0i64 { "-" } else { "+" }
+        "$sign${var_pct.unsigned_abs()}% vs forecast"
+    }
+    let summary = if reported {
+        "<p class='h-ins-summaryline'>Actual <strong>${ins_money_plain(actual_total)}</strong> · Forecast for reported weeks <strong>${ins_money_plain(forecast_seen)}</strong> · $var_text</p>"
+    } else {
+        "<p class='h-ins-summaryline'>No actuals reported · Forecast <strong>${ins_money_plain(forecast_total)}</strong></p>"
+    }
+    let legend = "<div class='h-ins-legend'><span class='h-ins-legitem'><span class='h-ins-line h-ins-line-actual' aria-hidden='true'></span>Actual</span><span class='h-ins-legitem'><span class='h-ins-line h-ins-line-forecast' aria-hidden='true'></span>Forecast</span></div>"
+    let rows: str = ""
+    for i in 0..n {
+        let p = points.get_cloned(i) ?? ForecastPoint {}
+        let actual_cell = if p.actual_cents < 0i64 { "—" } else { ins_money_plain(p.actual_cents.to_u64()) }
+        rows.push("<tr><th scope='row'>${text(p.label)}</th><td class='h-ins-num'>$actual_cell</td><td class='h-ins-num'>${ins_money_plain(p.forecast_cents)}</td></tr>")
+    }
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $legend
+        $summary
+        <div class="h-graph">$svg</div>
+        <details class="h-readings"><summary>View revenue data</summary>${ins_scroll("Revenue data table")}
+        <table class='h-ins-table'><thead><tr><th scope='col'>Period</th><th scope='col' class='h-ins-num'>Actual</th><th scope='col' class='h-ins-num'>Forecast</th></tr></thead><tbody>$rows</tbody></table>
+        </div></details>
+    </section>
+    """
+}
+
+priv fn ins_trace(points: str, lo: u64, hi: u64) -> str {
+    "<polygon class='h-ins-dots h-ink-dither' points='$lo,158 $points $hi,158'/><polyline pathLength='1' points='$points' class='h-ins-actualline'/>"
+}
+
+pub struct FunnelStage {
+    pub label: str = ""
+    pub count: u64 = 0
+    pub note: str = ""
+}
+
+/// Centered tapering bars for a conversion funnel. Widths are shares of
+/// the first stage, so the taper is honest; every stage also prints its
+/// count and share, with the continue/drop rate between stages.
+pub fn conversion_funnel(title: str, stages: Vec<FunnelStage>, unit: str = "", note: str = "") -> str {
+    if stages.len() == 0u64 { return ins_empty(title, "Add funnel stages such as Leads, Estimates sent, and Booked.") }
+    let first = (stages.get_cloned(0) ?? FunnelStage {}).count
+    if first == 0u64 { return ins_empty(title, "No one has entered this funnel yet.") }
+    let n = stages.len()
+    let last = stages.get_cloned(n - 1u64) ?? FunnelStage {}
+    let rows: str = ""
+    for i in 0..n {
+        let s = stages.get_cloned(i) ?? FunnelStage {}
+        let share = ins_pct(s.count, first)
+        let w_raw = ins_scaled(s.count, first, 100)
+        let w = if w_raw == 0u64 && s.count > 0u64 { 1 } else { w_raw }
+        let alpha: u64 = if i >= 8u64 { 24 } else { 88u64 - i * 8u64 }
+        let note_html = if s.note.is_empty() { "" } else { "<span class='h-ins-sub'>${text(s.note)}</span>" }
+        let conv: str = ""
+        if i + 1u64 < n {
+            let next = (stages.get_cloned(i + 1u64) ?? FunnelStage {}).count
+            let cont = ins_pct(next, s.count)
+            conv = if next <= s.count {
+                "<p class='h-ins-conv'>${cont}% continue · ${ins_grouped(s.count - next)} dropped</p>"
+            } else {
+                "<p class='h-ins-conv'>${cont}% continue · ${ins_grouped(next - s.count)} added</p>"
+            }
+        }
+        rows.push("""
+        <li>
+            <div class='h-ins-frow'><span class='h-ins-flabel'><strong>${text(s.label)}</strong>$note_html</span><span class='h-ins-fnum'><strong>${ins_fmt(s.count, unit)}</strong><span class='h-ins-share'>${share}% of entry</span></span></div>
+            <div class='h-ins-ftrack' aria-hidden='true'><span class='h-ins-fbar' style='width:$w%;background:color-mix(in srgb, var(--accent) $alpha%, var(--surface))'></span></div>
+            $conv
+        </li>
+        """)
+    }
+    let finish = ins_pct(last.count, first)
+    let summary = "<p class='h-ins-summaryline'><strong>${ins_fmt(first, unit)}</strong> entered · <strong>${finish}%</strong> reach ${text(last.label)}</p>"
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $summary
+        <ol class='h-ins-funnel'>$rows</ol>
+    </section>
+    """
+}
+
+pub struct ContributionSlice {
+    pub label: str = ""
+    pub cents: u64 = 0
+    pub tone: Tone = .Neutral
+}
+
+// Use the legend index, not the drawn order: zero values have no mark.
+priv fn ins_screen(index: u64) -> str {
+    match index % 3u64 { 0 => "h-ink-dense", 1 => "h-ink-stripe", _ => "h-ink-check" }
+}
+
+/// Donut of money by source with a legend that carries the text values:
+/// cents, whole-dollar total in the middle, and percent per slice.
+pub fn contribution_donut(title: str, slices: Vec<ContributionSlice>, note: str = "") -> str {
+    let total: u64 = 0
+    let active: u64 = 0
+    for i in 0..slices.len() {
+        let s = slices.get_cloned(i) ?? ContributionSlice {}
+        total = ins_sat_add(total, s.cents)
+        if s.cents > 0u64 { active = active + 1u64 }
+    }
+    if slices.len() == 0u64 || total == 0u64 { return ins_empty(title, "Add revenue by source to show its mix.") }
+    let segs: str = ""
+    let cum: u64 = 0
+    for i in 0..slices.len() {
+        let s = slices.get_cloned(i) ?? ContributionSlice {}
+        if s.cents > 0u64 {
+            let start_u = ins_scaled(cum, total, 276)
+            cum = ins_sat_add(cum, s.cents)
+            let end_u = ins_scaled(cum, total, 276)
+            let len_u = end_u - start_u
+            if len_u > 0u64 {
+                let vis = if len_u > 1u64 && active > 1u64 { len_u - 1u64 } else { len_u }
+                let off = if start_u >= 276u64 { 0 } else { 276u64 - start_u }
+                segs.push("<circle class='h-ins-dseg h-${tone(s.tone)} ${ins_screen(i)}' data-slice='$i' cx='60' cy='60' r='44' pathLength='276' stroke-dasharray='$vis ${276u64 - vis}' stroke-dashoffset='$off'/>")
+            }
+        }
+    }
+    let legend_rows: str = ""
+    for i in 0..slices.len() {
+        let s = slices.get_cloned(i) ?? ContributionSlice {}
+        let share = ins_pct(s.cents, total)
+        legend_rows.push("<li data-slice='$i'><span class='h-ins-swatch h-${tone(s.tone)} ${ins_screen(i)}' aria-hidden='true'></span><span class='h-ins-dlabel'>${text(s.label)}</span><span class='h-ins-dval'>${ins_money_plain(s.cents)}</span><span class='h-ins-share'>${share}%</span></li>")
+    }
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        <div class='h-ins-donutwrap'>
+            <div class='h-ins-donutbox'><svg class='h-ins-donutsvg' viewBox='0 0 120 120' aria-hidden='true' focusable='false'><g transform='rotate(-90 60 60)'>$segs</g></svg><div class='h-ins-donutcenter'><strong>${ins_whole(total)}</strong><span>Total</span></div></div>
+            <ul class='h-ins-dlegend'>$legend_rows</ul>
+        </div>
+    </section>
+    """
+}
+
+pub struct BulletTarget {
+    pub label: str = ""
+    pub actual: u64 = 0
+    pub target: u64 = 0
+    pub tone: Tone = .Violet
+}
+
+priv fn ins_band_edge(target: u64, scale: u64, frac: f64) -> u64 {
+    if scale == 0u64 { 0 } else { (target.to_f64() * frac / scale.to_f64() * 100.0 + 0.5).to_u64() }
+}
+
+/// Target bullet meters. The track is scaled to the larger of actual and
+/// target, bands mark 60% and 80% of target, and a tick sits on the target
+/// line, so over- and under-shoot stay honest. A zero target reads as
+/// "no target" with the fill scaled to the actual alone.
+pub fn bullet_meters(title: str, items: Vec<BulletTarget>, unit: str = "", note: str = "") -> str {
+    if items.len() == 0u64 { return ins_empty(title, "Add goals with a target to track progress against them.") }
+    let met: u64 = 0
+    let counted: u64 = 0
+    for i in 0..items.len() {
+        let t = items.get_cloned(i) ?? BulletTarget {}
+        if t.target > 0u64 {
+            counted = counted + 1u64
+            if t.actual >= t.target { met = met + 1u64 }
+        }
+    }
+    let rows: str = ""
+    for i in 0..items.len() {
+        let t = items.get_cloned(i) ?? BulletTarget {}
+        let scale = std.num.max(t.actual, t.target)
+        let eff = if scale == 0u64 { 1 } else { scale }
+        let fillw = ins_scaled(t.actual, eff, 100)
+        let e60 = ins_band_edge(t.target, eff, 0.6)
+        let e80 = ins_band_edge(t.target, eff, 0.8)
+        let pct_text = if t.target == 0u64 { "no target" } else { "${ins_pct(t.actual, t.target)}% of target" }
+        let tick = if t.target > 0u64 { "<span class='h-ins-tick' style='left:${ins_scaled(t.target, eff, 100)}%'></span>" } else { "" }
+        let over = if t.target > 0u64 && t.actual > t.target { badge("Over target", .Green, false) } else { "" }
+        rows.push("""
+        <div class='h-ins-bullet'>
+            <div class='h-ins-brow'><span class='h-ins-blabel'><strong>${text(t.label)}</strong>$over</span><span class='h-ins-bnum'><strong>${ins_fmt(t.actual, unit)}</strong> of ${ins_fmt(t.target, unit)}<span class='h-ins-share'>$pct_text</span></span></div>
+            <div class='h-ins-btrack' aria-hidden='true' style='background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, var(--soft)) 0%, color-mix(in srgb, var(--accent) 5%, var(--soft)) $e60%, color-mix(in srgb, var(--accent) 13%, var(--soft)) $e60%, color-mix(in srgb, var(--accent) 13%, var(--soft)) $e80%, var(--soft) $e80%, var(--soft) 100%)'><span class='h-ins-bfill h-${tone(t.tone)}' style='width:$fillw%'></span>$tick</div>
+        </div>
+        """)
+    }
+    let summary = if counted == 0u64 {
+        ""
+    } else {
+        "<p class='h-ins-summaryline'><strong>$met of $counted</strong> targets met or beaten</p>"
+    }
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $summary
+        <div class='h-ins-bullets'>$rows</div>
+    </section>
+    """
+}
+
+pub struct HeatRow {
+    pub label: str = ""
+    pub values: Vec<u64> = []
+}
+
+priv fn ins_day_label(i: u64, cols: u64) -> str {
+    if cols == 7u64 {
+        match i {
+            0u64 => "Mon"
+            1u64 => "Tue"
+            2u64 => "Wed"
+            3u64 => "Thu"
+            4u64 => "Fri"
+            5u64 => "Sat"
+            _ => "Sun"
+        }
+    } else {
+        "Day ${i + 1u64}"
+    }
+}
+
+/// Calendar workload heatmap as a real table: row labels, weekday or day
+/// headers, and the count printed in every cell. Intensity is relative to
+/// the busiest cell, and the legend states that maximum in text. Short
+/// rows render an empty dot instead of inventing data.
+pub fn workload_heatmap(title: str, rows: Vec<HeatRow>, unit: str = "", note: str = "") -> str {
+    let cols: u64 = 0
+    let maxv: u64 = 0
+    let total: u64 = 0
+    let best_val: u64 = 0
+    let best_row: str = ""
+    let best_col: u64 = 0
+    for i in 0..rows.len() {
+        let r = rows.get_cloned(i) ?? HeatRow {}
+        cols = std.num.max(cols, r.values.len())
+        for j in 0..r.values.len() {
+            let v = r.values.get_cloned(j) ?? 0u64
+            maxv = std.num.max(maxv, v)
+            total = ins_sat_add(total, v)
+            if v > best_val {
+                best_val = v
+                best_row = r.label.clone()
+                best_col = j
+            }
+        }
+    }
+    let best_label = "${text(best_row)} · ${ins_day_label(best_col, cols)}"
+    if rows.len() == 0u64 || cols == 0u64 { return ins_empty(title, "Add booked jobs by week to spot the busy days.") }
+    let head_cells: str = ""
+    for j in 0..cols {
+        head_cells.push("<th scope='col'>${ins_day_label(j, cols)}</th>")
+    }
+    let body_rows: str = ""
+    for i in 0..rows.len() {
+        let r = rows.get_cloned(i) ?? HeatRow {}
+        let cells: str = ""
+        for j in 0..cols {
+            if j < r.values.len() {
+                let v = r.values.get_cloned(j) ?? 0u64
+                let lvl = ins_lvl(ins_pct(v, maxv))
+                cells.push("<td class='h-ins-hcell lvl$lvl'>${ins_grouped(v)}</td>")
+            } else {
+                cells.push("<td class='h-ins-hcell is-empty' aria-label='No data'>·</td>")
+            }
+        }
+        body_rows.push("<tr><th scope='row'>${text(r.label)}</th>$cells</tr>")
+    }
+    let busiest = if best_val == 0u64 {
+        "No booked work in this period"
+    } else {
+        "Busiest: <strong>$best_label</strong> · ${ins_fmt(best_val, unit)}"
+    }
+    let summary = "<p class='h-ins-summaryline'><strong>${ins_fmt(total, unit)}</strong> total · $busiest</p>"
+    let legend = "<div class='h-ins-heatlegend' aria-hidden='true'><span>Less</span><span class='h-ins-hsw lvl0'></span><span class='h-ins-hsw lvl1'></span><span class='h-ins-hsw lvl2'></span><span class='h-ins-hsw lvl3'></span><span class='h-ins-hsw lvl4'></span><span>More</span><span class='h-ins-hmax'>Max ${ins_fmt(maxv, unit)}</span></div>"
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $summary
+        ${ins_scroll("${title} workload table")}
+        <table class='h-ins-table h-ins-heattable'><thead><tr><th scope='col'><span class='h-ins-sr'>Week</span></th>$head_cells</tr></thead><tbody>$body_rows</tbody></table>
+        </div>
+        $legend
+    </section>
+    """
+}
+
+pub struct StackSeg {
+    pub label: str = ""
+    pub value: u64 = 0
+    pub tone: Tone = .Neutral
+}
+
+pub struct StackRow {
+    pub label: str = ""
+    pub capacity: u64 = 0
+    pub segments: Vec<StackSeg> = []
+}
+
+/// Stacked crew capacity: each row fills toward its capacity, segment by
+/// segment, with a tick at capacity when booked work runs over. The line
+/// under every bar lists the segment values in text, and the legend totals
+/// each kind of work across all rows.
+pub fn stacked_capacity(title: str, rows: Vec<StackRow>, unit: str = "", note: str = "") -> str {
+    if rows.len() == 0u64 { return ins_empty(title, "Add crews with booked hours to show capacity.") }
+    let leg_labels: Vec<str> = []
+    let leg_tones: Vec<Tone> = []
+    let body_rows: str = ""
+    for i in 0..rows.len() {
+        let r = rows.get_cloned(i) ?? StackRow {}
+        let row_total: u64 = 0
+        for j in 0..r.segments.len() {
+            row_total = ins_sat_add(row_total, (r.segments.get_cloned(j) ?? StackSeg {}).value)
+        }
+        let scale = std.num.max(r.capacity, row_total)
+        let eff = if scale == 0u64 { 1 } else { scale }
+        let spans: str = ""
+        let segline: str = ""
+        let seg_first: bool = true
+        for j in 0..r.segments.len() {
+            let s = r.segments.get_cloned(j) ?? StackSeg {}
+            let key = leg_labels.len()
+            for k in 0..leg_labels.len() {
+                if leg_labels[k] == s.label && leg_tones[k] == s.tone { key = k }
+            }
+            if key == leg_labels.len() {
+                leg_labels.push(s.label.clone())
+                leg_tones.push(s.tone)
+            }
+            if s.value > 0u64 {
+                let w_raw = ins_scaled(s.value, eff, 100)
+                let w = if w_raw == 0u64 { 1 } else { w_raw }
+                spans.push("<span class='h-ins-seg h-${tone(s.tone)} ${ins_screen(key)}' style='width:$w%' title='${attr(s.label)}: ${ins_fmt(s.value, unit)}'></span>")
+                if seg_first {
+                    segline.push("${text(s.label)} ${ins_fmt(s.value, unit)}")
+                    seg_first = false
+                } else {
+                    segline.push(" · ${text(s.label)} ${ins_fmt(s.value, unit)}")
+                }
+            }
+        }
+        let bar_cls = if r.capacity > 0u64 && row_total > r.capacity { " is-over" } else { "" }
+        let tick = if r.capacity > 0u64 && row_total > r.capacity {
+            "<span class='h-ins-captick' style='left:${ins_scaled(r.capacity, eff, 100)}%'></span>"
+        } else {
+            ""
+        }
+        let over = if r.capacity > 0u64 && row_total > r.capacity {
+            "<span class='h-ins-over'>${ins_fmt(row_total - r.capacity, unit)} over</span>"
+        } else {
+            ""
+        }
+        let right = if r.capacity == 0u64 {
+            "<strong>${ins_fmt(row_total, unit)}</strong> booked$over"
+        } else {
+            "<strong>${ins_fmt(row_total, unit)}</strong> of ${ins_fmt(r.capacity, unit)} · ${ins_pct(row_total, r.capacity)}% booked$over"
+        }
+        let subline_text = if segline.is_empty() { "Nothing booked." } else { segline }
+        body_rows.push("""
+        <div class='h-ins-stackrow'>
+            <div class='h-ins-brow'><span class='h-ins-blabel'><strong>${text(r.label)}</strong></span><span class='h-ins-bnum'>$right</span></div>
+            <div class='h-ins-stackbar$bar_cls' aria-hidden='true'>$spans$tick</div>
+            <p class='h-ins-subline'>$subline_text</p>
+        </div>
+        """)
+    }
+    let legend_items: str = ""
+    for k in 0..leg_labels.len() {
+        let lab = leg_labels.get_cloned(k) ?? ""
+        let ton = leg_tones.get_cloned(k) ?? .Neutral
+        let agg: u64 = 0
+        for i in 0..rows.len() {
+            let r = rows.get_cloned(i) ?? StackRow {}
+            for j in 0..r.segments.len() {
+                let s = r.segments.get_cloned(j) ?? StackSeg {}
+                if s.label == lab && s.tone == ton { agg = ins_sat_add(agg, s.value) }
+            }
+        }
+        legend_items.push("<span class='h-ins-legitem'><span class='h-ins-swatch h-${tone(ton)} ${ins_screen(k)}' aria-hidden='true'></span>${text(lab)} <strong>${ins_fmt(agg, unit)}</strong></span>")
+    }
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        <div class='h-ins-stackrows'>$body_rows</div>
+        <div class='h-ins-legend'>$legend_items</div>
+    </section>
+    """
+}
+
+pub struct RankItem {
+    pub label: str = ""
+    pub value: u64 = 0
+    pub note: str = ""
+}
+
+/// Ranked horizontal bars. Items are sorted here, largest first with ties
+/// keeping the caller's order, so ranks can never disagree with values.
+/// Bars start at zero against the leader and each row prints its share
+/// of the total beside the value.
+pub fn ranked_bars(title: str, items: Vec<RankItem>, unit: str = "", note: str = "") -> str {
+    if items.len() == 0u64 { return ins_empty(title, "Add services with hours or revenue to rank them.") }
+    let n = items.len()
+    let ranks: Vec<u64> = []
+    let total: u64 = 0
+    let maxv: u64 = 0
+    for i in 0..n {
+        let it = items.get_cloned(i) ?? RankItem {}
+        total = ins_sat_add(total, it.value)
+        maxv = std.num.max(maxv, it.value)
+        let rank: u64 = 1
+        for j in 0..n {
+            if j != i {
+                let other = (items.get_cloned(j) ?? RankItem {}).value
+                if other > it.value || (other == it.value && j < i) { rank = rank + 1u64 }
+            }
+        }
+        ranks.push(rank)
+    }
+    let rows: str = ""
+    let leader_label: str = ""
+    let leader_value: u64 = 0
+    for k in 0..n {
+        let idx: u64 = 0
+        let found: bool = false
+        for i in 0..n {
+            if (ranks.get_cloned(i) ?? 0u64) == k + 1u64 && !found {
+                idx = i
+                found = true
+            }
+        }
+        if found {
+            let it = items.get_cloned(idx) ?? RankItem {}
+            if k == 0u64 {
+                leader_label = it.label.clone()
+                leader_value = it.value
+            }
+            let w_raw = ins_scaled(it.value, maxv, 100)
+            let w = if w_raw == 0u64 && it.value > 0u64 { 1 } else { w_raw }
+            let top = if k == 0u64 { " is-top" } else { "" }
+            let note_html = if it.note.is_empty() { "" } else { "<span class='h-ins-sub'> · ${text(it.note)}</span>" }
+            rows.push("""
+            <li class='h-ins-rank$top'><span class='h-ins-rankn' aria-hidden='true'>${k + 1u64}</span><div class='h-ins-rankmain'><div class='h-ins-brow'><span class='h-ins-blabel'><strong>${text(it.label)}</strong>$note_html</span><span class='h-ins-bnum'><strong>${ins_fmt(it.value, unit)}</strong><span class='h-ins-share'>${ins_pct(it.value, total)}%</span></span></div><div class='h-ins-ranktrack' aria-hidden='true'><span style='width:$w%'></span></div></div></li>
+            """)
+        }
+    }
+    let summary = "<p class='h-ins-summaryline'><strong>${text(leader_label)}</strong> leads with ${ins_fmt(leader_value, unit)} · ${ins_pct(leader_value, total)}% of the total</p>"
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $summary
+        <ol class='h-ins-ranked'>$rows</ol>
+    </section>
+    """
+}
+
+pub struct CohortRow {
+    pub label: str = ""
+    pub values: Vec<u64> = []
+}
+
+/// Cohort retention matrix as a table. The first column is the signup
+/// cohort size; later columns show the percent still active that many
+/// periods on, shaded by retention. Short rows leave a dot for periods
+/// that have not happened yet, and a zero-size cohort reads as a dash.
+pub fn cohort_matrix(title: str, rows: Vec<CohortRow>, unit: str = "customers", note: str = "") -> str {
+    let cols: u64 = 0
+    let base_total: u64 = 0
+    for i in 0..rows.len() {
+        let r = rows.get_cloned(i) ?? CohortRow {}
+        cols = std.num.max(cols, r.values.len())
+        base_total = ins_sat_add(base_total, r.values.get_cloned(0) ?? 0u64)
+    }
+    if rows.len() == 0u64 || cols == 0u64 { return ins_empty(title, "Add signup cohorts with active counts per month.") }
+    let head_cells: str = ""
+    for j in 0..cols {
+        head_cells.push("<th scope='col'>M$j</th>")
+    }
+    let body_rows: str = ""
+    for i in 0..rows.len() {
+        let r = rows.get_cloned(i) ?? CohortRow {}
+        let base = r.values.get_cloned(0) ?? 0u64
+        let cells: str = ""
+        for j in 0..cols {
+            if j >= r.values.len() {
+                cells.push("<td class='h-ins-hcell is-empty'>·</td>")
+            } else {
+                let v = r.values.get_cloned(j) ?? 0u64
+                if j == 0u64 {
+                    cells.push("<td class='h-ins-hcell is-base'>${ins_grouped(v)}</td>")
+                } else if base == 0u64 {
+                    cells.push("<td class='h-ins-hcell is-empty'>—</td>")
+                } else {
+                    let p = ins_pct(v, base)
+                    let lvl = ins_lvl(p)
+                    cells.push("<td class='h-ins-hcell lvl$lvl'>${p}%</td>")
+                }
+            }
+        }
+        body_rows.push("<tr><th scope='row'>${text(r.label)}</th>$cells</tr>")
+    }
+    let summary = "<p class='h-ins-summaryline'><strong>${ins_grouped(base_total)}</strong> ${text(unit)} across ${rows.len()} cohorts · cells show the share still active</p>"
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $summary
+        ${ins_scroll("${title} cohort table")}
+        <table class='h-ins-table h-ins-heattable'><thead><tr><th scope='col'><span class='h-ins-sr'>Cohort</span></th>$head_cells</tr></thead><tbody>$body_rows</tbody></table>
+        </div>
+        <p class='h-ins-subline'>M0 is the signup period. A dot means that month has not happened yet.</p>
+    </section>
+    """
+}
+
+pub struct WaterStep {
+    pub label: str = ""
+    pub cents: i64 = 0
+    pub total: bool = false
+}
+
+priv fn ins_wy(v: i64, hi: f64, range: f64) -> u64 {
+    (22.0 + (hi - v.to_f64()) * 136.0 / range + 0.5).to_u64()
+}
+
+/// Margin waterfall: signed steps float from the running level, dashed
+/// connectors join them, and a step flagged total draws from zero to the
+/// running level (its cents are ignored). The scale always includes
+/// zero, and the table below prints every change and running total.
+pub fn margin_waterfall(title: str, steps: Vec<WaterStep>, note: str = "") -> str {
+    if steps.len() == 0u64 { return ins_empty(title, "Add revenue and cost steps to bridge the margin.") }
+    let n = steps.len()
+    let runs: Vec<i64> = []
+    let lo: i64 = 0
+    let hi: i64 = 0
+    let running: i64 = 0
+    for i in 0..n {
+        let s = steps.get_cloned(i) ?? WaterStep {}
+        let after = if s.total { running } else { ins_sat_add_signed(running, s.cents) }
+        runs.push(after)
+        lo = std.num.min(lo, after)
+        hi = std.num.max(hi, after)
+        running = after
+    }
+    let range_raw = hi.to_f64() - lo.to_f64()
+    let range = if range_raw == 0.0 { 1.0 } else { range_raw }
+    let hi_f = hi.to_f64()
+    let slotw = 360.0 / n.to_f64()
+    let barw_f = slotw * 0.62
+    let barw_raw = if barw_f > 46.0 { 46u64 } else { barw_f.to_u64() }
+    let barw = if barw_raw == 0u64 { 1 } else { barw_raw }
+    let svg: str = "<svg class='h-ins-svg' viewBox='0 0 360 184' aria-hidden='true' focusable='false'>"
+    if lo < 0i64 && hi > 0i64 {
+        let y0 = ins_wy(0i64, hi_f, range)
+        svg.push("<line x1='4' y1='$y0' x2='356' y2='$y0' class='h-ins-axis'/><text x='4' y='${y0 - 4u64}' class='h-ins-svgbase'>$$0</text>")
+    }
+    let prev_right: u64 = 0
+    let prev_end: i64 = 0
+    for i in 0..n {
+        let s = steps.get_cloned(i) ?? WaterStep {}
+        let run_after = runs.get_cloned(i) ?? 0i64
+        let prev_run = if i == 0u64 { 0i64 } else { runs.get_cloned(i - 1u64) ?? 0i64 }
+        let start_level = if s.total { 0i64 } else { prev_run }
+        let end_level = if s.total { prev_run } else { run_after }
+        let x: u64 = (i.to_f64() * slotw + (slotw - barw.to_f64()) / 2.0 + 0.5).to_u64()
+        let cx = x + barw / 2u64
+        let y_start = ins_wy(start_level, hi_f, range)
+        let y_end = ins_wy(end_level, hi_f, range)
+        let y_top_raw = std.num.min(y_start, y_end)
+        let y_bot = std.num.max(y_start, y_end)
+        let y_top = if y_top_raw < 14u64 { 14 } else { y_top_raw }
+        let h_raw = y_bot - y_top
+        let h = if h_raw == 0u64 { 2 } else { h_raw }
+        if i > 0u64 {
+            let yl = ins_wy(prev_end, hi_f, range)
+            svg.push("<line x1='$prev_right' y1='$yl' x2='$x' y2='$yl' class='h-ins-wflink'/>")
+        }
+        let cls = if s.total { " h-ins-wftotal" } else if s.cents >= 0i64 { " h-ins-wfpos" } else { " h-ins-wfneg" }
+        svg.push("<rect class='h-ins-wf$cls' x='$x' y='$y_top' width='$barw' height='$h' rx='4'/>")
+        let val_text = if s.total { ins_whole_signed(end_level) } else { ins_whole_signed(s.cents) }
+        let label_y_raw = if end_level >= start_level {
+            if y_top > 20u64 { y_top - 6u64 } else { y_top + 16u64 }
+        } else if y_bot + 16u64 > 168u64 {
+            168
+        } else {
+            y_bot + 16u64
+        }
+        let label_y = if label_y_raw < 12u64 { 12 } else { label_y_raw }
+        svg.push("<text class='h-ins-wfval' x='$cx' y='$label_y' text-anchor='middle'>$val_text</text>")
+        svg.push("<text class='h-ins-svglabel' x='$cx' y='176' text-anchor='middle'>${text(s.label)}</text>")
+        prev_right = x + barw
+        prev_end = end_level
+    }
+    svg.push("</svg>")
+    let closing = runs.get_cloned(n - 1u64) ?? 0i64
+    let summary = "<p class='h-ins-summaryline'>Closing margin <strong>${ins_money_signed(closing)}</strong></p>"
+    let rows: str = ""
+    for i in 0..n {
+        let s = steps.get_cloned(i) ?? WaterStep {}
+        let run_after = runs.get_cloned(i) ?? 0i64
+        let change = if s.total { "—" } else { ins_money_signed(s.cents) }
+        rows.push("<tr><th scope='row'>${text(s.label)}</th><td class='h-ins-num'>$change</td><td class='h-ins-num'>${ins_money_signed(run_after)}</td></tr>")
+    }
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $summary
+        <div class="h-graph">$svg</div>
+        <details class="h-readings"><summary>View margin data</summary>${ins_scroll("Margin data table")}
+        <table class='h-ins-table'><thead><tr><th scope='col'>Step</th><th scope='col' class='h-ins-num'>Change</th><th scope='col' class='h-ins-num'>Running</th></tr></thead><tbody>$rows</tbody></table>
+        </div></details>
+    </section>
+    """
+}
+
+pub struct AgingBucket {
+    pub label: str = ""
+    pub note: str = ""
+    pub cents: u64 = 0
+    pub count: u64 = 0
+    pub tone: Tone = .Amber
+}
+
+/// Receivables aging: a composition strip of the whole balance on top,
+/// then one row per bucket scaled to the largest bucket, each printing
+/// its dollars, invoice count, and share of what is outstanding.
+pub fn receivables_aging(title: str, buckets: Vec<AgingBucket>, note: str = "") -> str {
+    if buckets.len() == 0u64 { return ins_empty(title, "Add aging buckets to show what is overdue.") }
+    let total_cents: u64 = 0
+    let total_count: u64 = 0
+    let max_cents: u64 = 0
+    for i in 0..buckets.len() {
+        let b = buckets.get_cloned(i) ?? AgingBucket {}
+        total_cents = ins_sat_add(total_cents, b.cents)
+        total_count = ins_sat_add(total_count, b.count)
+        max_cents = std.num.max(max_cents, b.cents)
+    }
+    let strip: str = ""
+    for i in 0..buckets.len() {
+        let b = buckets.get_cloned(i) ?? AgingBucket {}
+        if b.cents > 0u64 {
+            let w_raw = ins_scaled(b.cents, total_cents, 100)
+            let w = if w_raw == 0u64 { 1 } else { w_raw }
+            strip.push("<span class='h-ins-seg h-${tone(b.tone)} ${ins_screen(i)}' style='width:$w%'></span>")
+        }
+    }
+    let body_rows: str = ""
+    for i in 0..buckets.len() {
+        let b = buckets.get_cloned(i) ?? AgingBucket {}
+        let share = ins_pct(b.cents, total_cents)
+        let barw = ins_scaled(b.cents, max_cents, 100)
+        let inv_word = if b.count == 1u64 { "invoice" } else { "invoices" }
+        let note_html = if b.note.is_empty() { "" } else { "<span class='h-ins-sub'>${text(b.note)}</span>" }
+        body_rows.push("""
+        <div class='h-ins-age'>
+            <div class='h-ins-brow'><span class='h-ins-blabel'><strong>${text(b.label)}</strong>$note_html</span><span class='h-ins-bnum'><strong>${ins_money_plain(b.cents)}</strong></span></div>
+            <div class='h-ins-agetrack' aria-hidden='true'><span class='h-ins-agefill h-${tone(b.tone)}' style='width:$barw%'></span></div>
+            <p class='h-ins-subline'>${ins_grouped(b.count)} $inv_word · ${share}% of outstanding</p>
+        </div>
+        """)
+    }
+    let summary = "<p class='h-ins-summaryline'>Total outstanding <strong>${ins_money_plain(total_cents)}</strong> · ${ins_grouped(total_count)} open invoices</p>"
+    """
+    <section class='h-ins h-panel' aria-label='${attr(title)}'>
+        ${ins_head(title, note)}
+        $summary
+        <div class='h-ins-agestrip' aria-hidden='true'>$strip</div>
+        <div class='h-ins-agerows'>$body_rows</div>
+    </section>
+    """
+}

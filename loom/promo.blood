@@ -1,0 +1,451 @@
+namespace loom
+
+// Versatile marketing sections for composing promo pages across industries.
+// Each part takes named struct args (copy, hrefs, assets) plus trusted
+// slots of pre-rendered children. All user text escapes through text() and
+// attr(); slot markup stays raw by design. Pair with loom/promo.css.
+// Every selector is scoped to h-promo-*; no external dependencies.
+
+// Announcement bar: one short message plus a single real link.
+pub struct Ribbon {
+    pub message: str
+    pub link_label: str
+    pub href: str
+    pub glyph: str = "star"
+}
+
+pub fn ribbon(r: Ribbon) -> str {
+    "<p class='h-promo-ribbon'>${icon(r.glyph, 15)}<span>${text(r.message)}</span><a href='${attr(r.href)}'>${text(r.link_label)}</a></p>"
+}
+
+// Split intro with art: kicker, headline, lede, actions, captioned photo
+// plus an optional floating stat badge over the figure.
+pub struct SplitIntro {
+    pub kicker: str
+    pub title: str
+    pub accent: str = ""
+    pub lede: str
+    pub primary_label: str
+    pub primary_href: str
+    pub secondary_label: str = ""
+    pub secondary_href: str = ""
+    pub photo: str
+    pub photo_alt: str
+    pub caption: str = ""
+    pub stat_value: str = ""
+    pub stat_label: str = ""
+}
+
+pub fn split_intro(s: SplitIntro) -> str {
+    let accent = if s.accent.is_empty() { "" } else { " <span class='h-promo-accent'>${text(s.accent)}</span>" }
+    let secondary = if s.secondary_label.is_empty() { "" } else { "<a class='h-btn h-outline' href='${attr(s.secondary_href)}'>${text(s.secondary_label)}</a>" }
+    let cam = icon("camera", 14)
+    let caption = if s.caption.is_empty() { "" } else { "<figcaption>$cam<span>${text(s.caption)}</span></figcaption>" }
+    let stat = if s.stat_value.is_empty() { "" } else { "<p class='h-promo-stat'><strong>${text(s.stat_value)}</strong><span>${text(s.stat_label)}</span></p>" }
+    """
+    <div class='h-promo-split'>
+      <div class='h-promo-copy'>
+        <p class='h-promo-kicker'>${text(s.kicker)}</p>
+        <h2 class='h-promo-title'>${text(s.title)}$accent</h2>
+        <p class='h-promo-lede'>${text(s.lede)}</p>
+        <div class='h-promo-cta-row'>
+          <a class='h-btn h-primary' href='${attr(s.primary_href)}'>${text(s.primary_label)}</a>$secondary
+        </div>
+      </div>
+      <figure class='h-promo-figure'>
+        <img src='assets/${attr(s.photo)}' alt='${attr(s.photo_alt)}' loading='lazy'>
+        $caption$stat
+      </figure>
+    </div>
+    """
+}
+
+// One checklist card: icon, headline, plain-language blurb.
+pub struct CheckFeature {
+    pub glyph: str
+    pub title: str
+    pub blurb: str
+}
+
+// Card grid of features with a shared kicker and headline.
+pub struct Checklist {
+    pub kicker: str
+    pub title: str
+    pub lede: str = ""
+    pub items: Vec<CheckFeature>
+}
+
+pub fn feature_checklist(c: Checklist) -> str {
+    let cards: str = ""
+    for i in 0..c.items.len() {
+        let item = c.items.get_cloned(i) ?? CheckFeature { glyph: "check", title: "Feature", blurb: "" }
+        cards.push("<li class='h-promo-check-card'><span class='h-promo-check-ico'>${icon(item.glyph)}</span><div><h3>${text(item.title)}</h3><p>${text(item.blurb)}</p></div></li>")
+    }
+    let lede = if c.lede.is_empty() { "" } else { "<p class='h-promo-standfirst'>${text(c.lede)}</p>" }
+    """
+    <div class='h-promo-check'>
+      <p class='h-promo-kicker'>${text(c.kicker)}</p>
+      <h2 class='h-promo-h2'>${text(c.title)}</h2>
+      $lede
+      <ul class='h-promo-check-grid'>$cards</ul>
+    </div>
+    """
+}// One simple tier: name, price, blurb, check list, link action.
+pub struct TierPrice {
+    pub name: str
+    pub price: str
+    pub per: str
+    pub blurb: str
+    pub points: Vec<str>
+    pub cta: str
+    pub href: str
+    pub featured: bool = false
+    pub tag: str = "Most booked"
+}
+
+// Tier row wrapper; pass pre-rendered tier_price items.
+pub fn tier_grid(inner: str) -> str {
+    "<div class='h-promo-tiers'>$inner</div>"
+}
+
+pub fn tier_price(t: TierPrice) -> str {
+    let tick = icon("check", 15)
+    let points: str = ""
+    for i in 0..t.points.len() {
+        let label = t.points.get_cloned(i) ?? ""
+        points.push("<li>$tick<span>${text(label)}</span></li>")
+    }
+    let flag = if t.featured { " h-promo-feat" } else { "" }
+    let tag = if t.featured { "<p class='h-promo-tag'>${text(t.tag)}</p>" } else { "" }
+    let kind = if t.featured { "h-primary" } else { "h-outline" }
+    """
+    <article class='h-promo-tier$flag'>
+      $tag
+      <h3>${text(t.name)}</h3>
+      <p class='h-promo-price'>${text(t.price)}<span>${text(t.per)}</span></p>
+      <p>${text(t.blurb)}</p>
+      <ul class='h-promo-points'>$points</ul>
+      <a class='h-btn $kind' href='${attr(t.href)}'>${text(t.cta)}</a>
+    </article>
+    """
+}
+
+// Alternating media feature: copy beside a captioned photo, flippable.
+pub struct MediaFeature {
+    pub kicker: str
+    pub title: str
+    pub body: str
+    pub points: Vec<str>
+    pub link_label: str
+    pub href: str
+    pub photo: str
+    pub photo_alt: str
+    pub caption: str = ""
+    pub flip: bool = false
+}
+
+pub fn media_feature(m: MediaFeature) -> str {
+    let tick = icon("check", 15)
+    let points: str = ""
+    for i in 0..m.points.len() {
+        let label = m.points.get_cloned(i) ?? ""
+        points.push("<li>$tick<span>${text(label)}</span></li>")
+    }
+    let caption = if m.caption.is_empty() { "" } else { "<figcaption>${text(m.caption)}</figcaption>" }
+    let flip = if m.flip { " is-flip" } else { "" }
+    """
+    <div class='h-promo-feature$flip'>
+      <div class='h-promo-feature-copy'>
+        <p class='h-promo-kicker'>${text(m.kicker)}</p>
+        <h2 class='h-promo-h2'>${text(m.title)}</h2>
+        <p>${text(m.body)}</p>
+        <ul class='h-promo-points'>$points</ul>
+        <a class='h-promo-link' href='${attr(m.href)}'>${text(m.link_label)}${icon("arrow-right", 16)}</a>
+      </div>
+      <figure class='h-promo-feature-media'>
+        <img src='assets/${attr(m.photo)}' alt='${attr(m.photo_alt)}' loading='lazy'>
+        $caption
+      </figure>
+    </div>
+    """
+}
+
+// One trust marker: icon plus a short label and optional note.
+pub struct TrustItem {
+    pub glyph: str
+    pub label: str
+    pub note: str = ""
+}
+
+// Hairline band of reassurances; text carries the meaning, never icons alone.
+pub struct TrustStrip {
+    pub label: str
+    pub items: Vec<TrustItem>
+}
+
+pub fn trust_strip(t: TrustStrip) -> str {
+    let items: str = ""
+    for i in 0..t.items.len() {
+        let item = t.items.get_cloned(i) ?? TrustItem { glyph: "check", label: "Trusted" }
+        let note = if item.note.is_empty() { "" } else { "<small>${text(item.note)}</small>" }
+        items.push("<li>${icon(item.glyph, 17)}<span><strong>${text(item.label)}</strong>$note</span></li>")
+    }
+    "<div class='h-promo-trust'><p class='h-promo-trust-label'>${text(t.label)}</p><ul>$items</ul></div>"
+}
+
+// One stat: big value plus its label.
+pub struct Stat {
+    pub value: str
+    pub label: str
+}
+
+// Definition-list stat band with an optional caption line.
+pub struct StatStrip {
+    pub caption: str = ""
+    pub items: Vec<Stat>
+}
+
+pub fn stat_strip(s: StatStrip) -> str {
+    let cells: str = ""
+    for i in 0..s.items.len() {
+        let item = s.items.get_cloned(i) ?? Stat { value: "--", label: "" }
+        cells.push("<div><dt>${text(item.value)}</dt><dd>${text(item.label)}</dd></div>")
+    }
+    let cap = if s.caption.is_empty() { "" } else { "<p class='h-promo-stat-cap'>${text(s.caption)}</p>" }
+    "<div class='h-promo-stats'>$cap<dl>$cells</dl></div>"
+}// Large pull quote with attribution and an optional portrait.
+pub struct PullQuote {
+    pub quote: str
+    pub name: str
+    pub role: str
+    pub photo: str = ""
+    pub initials: str = ""
+}
+
+pub fn pull_quote(q: PullQuote) -> str {
+    let face = if q.photo.is_empty() { text(q.initials) } else { "<img src='assets/${attr(q.photo)}' alt=''>" }
+    """
+    <figure class='h-promo-quote'>
+      <blockquote><p>${text(q.quote)}</p></blockquote>
+      <figcaption><span class='h-avatar h-violet' aria-hidden='true'>$face</span><span class='h-promo-who'><strong>${text(q.name)}</strong><span>${text(q.role)}</span></span></figcaption>
+    </figure>
+    """
+}
+
+// One person: round photo, name, role, short bio.
+pub struct Person {
+    pub name: str
+    pub role: str
+    pub bio: str
+    pub photo: str = ""
+    pub initials: str = ""
+}
+
+// Bio grid wrapper; pass pre-rendered person_bio items.
+pub fn bio_grid(inner: str) -> str {
+    "<div class='h-promo-bios'>$inner</div>"
+}
+
+pub fn person_bio(p: Person) -> str {
+    let face = if p.photo.is_empty() { text(p.initials) } else { "<img src='assets/${attr(p.photo)}' alt=''>" }
+    """
+    <article class='h-promo-bio'>
+      <span class='h-promo-face' aria-hidden='true'>$face</span>
+      <h3>${text(p.name)}</h3>
+      <p class='h-promo-role'>${text(p.role)}</p>
+      <p>${text(p.bio)}</p>
+    </article>
+    """
+}
+
+// Service area: coverage blurb, place pills, and a human contact side.
+pub struct ServiceArea {
+    pub kicker: str
+    pub title: str
+    pub body: str
+    pub places: Vec<str>
+    pub phone: str
+    pub phone_href: str
+    pub cta: str
+    pub href: str
+}
+
+pub fn service_area(a: ServiceArea) -> str {
+    let places: str = ""
+    for i in 0..a.places.len() {
+        let place = a.places.get_cloned(i) ?? ""
+        places.push("<li>${text(place)}</li>")
+    }
+    let ring = icon("phone", 16)
+    """
+    <div class='h-promo-area'>
+      <div class='h-promo-area-copy'>
+        <p class='h-promo-kicker'>${text(a.kicker)}</p>
+        <h2 class='h-promo-h2'>${text(a.title)}</h2>
+        <p>${text(a.body)}</p>
+        <ul class='h-promo-places'>$places</ul>
+      </div>
+      <div class='h-promo-area-side'>
+        <p class='h-promo-area-label'>Talk to a human</p>
+        <a class='h-promo-phone' href='${attr(a.phone_href)}'>$ring<span>${text(a.phone)}</span></a>
+        <a class='h-btn h-primary' href='${attr(a.href)}'>${text(a.cta)}</a>
+      </div>
+    </div>
+    """
+}
+
+// One comparison row: label plus one cell per plan. Use yes and no
+// for included/excluded; any other text renders as plain copy.
+pub struct CompareRow {
+    pub label: str
+    pub cells: Vec<str>
+}
+
+pub fn compare_row(r: CompareRow) -> str {
+    let tick = icon("check", 16)
+    let dash = "—"
+    let cells: str = ""
+    for i in 0..r.cells.len() {
+        let cell = r.cells.get_cloned(i) ?? ""
+        let mark = match cell {
+            "yes" => "$tick<span class='h-promo-visually'>Included</span>"
+            "no" => "$dash<span class='h-promo-visually'>Not included</span>"
+            _ => "${text(cell)}"
+        }
+        cells.push("<td>$mark</td>")
+    }
+    "<tr><th scope='row'>${text(r.label)}</th>$cells</tr>"
+}// Responsive comparison table; rows holds pre-rendered compare_row items.
+pub struct CompareTable {
+    pub caption: str
+    pub head: Vec<str>
+    pub rows: str
+}
+
+pub fn compare_table(t: CompareTable) -> str {
+    let head: str = ""
+    for i in 0..t.head.len() {
+        let name = t.head.get_cloned(i) ?? ""
+        head.push("<th scope='col'>${text(name)}</th>")
+    }
+    """
+    <div class='h-promo-compare' tabindex='0' role='region' aria-label='${attr(t.caption)}'>
+      <table>
+        <caption>${text(t.caption)}</caption>
+        <thead><tr><th scope='col'><span class='h-promo-visually'>Feature</span></th>$head</tr></thead>
+        <tbody>${t.rows}</tbody>
+      </table>
+    </div>
+    """
+}
+
+// Photo callout: full-bleed image with an overlapping message card.
+pub struct PhotoCallout {
+    pub photo: str
+    pub photo_alt: str
+    pub title: str
+    pub body: str
+    pub link_label: str
+    pub href: str
+}
+
+pub fn photo_callout(c: PhotoCallout) -> str {
+    """
+    <div class='h-promo-callout'>
+      <img src='assets/${attr(c.photo)}' alt='${attr(c.photo_alt)}' loading='lazy'>
+      <div class='h-promo-callout-card'>
+        <h2 class='h-promo-h2'>${text(c.title)}</h2>
+        <p>${text(c.body)}</p>
+        <a class='h-promo-link' href='${attr(c.href)}'>${text(c.link_label)}${icon("arrow-right", 16)}</a>
+      </div>
+    </div>
+    """
+}
+
+// Compact contact band: title, body, hours, phone link, and one action.
+pub struct ContactStrip {
+    pub title: str
+    pub body: str
+    pub phone: str
+    pub phone_href: str
+    pub cta: str
+    pub href: str
+    pub hours: str = ""
+}
+
+pub fn contact_strip(s: ContactStrip) -> str {
+    let hours = if s.hours.is_empty() { "" } else { "<p class='h-promo-hours'>${text(s.hours)}</p>" }
+    let ring = icon("phone", 16)
+    """
+    <div class='h-promo-contact'>
+      <div class='h-promo-contact-copy'>
+        <h2 class='h-promo-h2'>${text(s.title)}</h2>
+        <p>${text(s.body)}</p>
+        $hours
+      </div>
+      <div class='h-promo-contact-actions'>
+        <a class='h-promo-phone' href='${attr(s.phone_href)}'>$ring<span>${text(s.phone)}</span></a>
+        <a class='h-btn h-primary' href='${attr(s.href)}'>${text(s.cta)}</a>
+      </div>
+    </div>
+    """
+}
+
+// One native disclosure row.
+pub struct FaqEntry {
+    pub q: str
+    pub a: str
+}
+
+pub fn faq_entry(f: FaqEntry) -> str {
+    let chev = icon("chevron-down", 16)
+    """
+    <details class='h-promo-faq'>
+      <summary>${text(f.q)}$chev</summary>
+      <p>${text(f.a)}</p>
+    </details>
+    """
+}
+
+// FAQ group; items holds pre-rendered faq_item entries.
+pub struct FaqGroup {
+    pub kicker: str
+    pub title: str
+    pub lede: str = ""
+    pub items: str
+}
+
+pub fn faq_group(g: FaqGroup) -> str {
+    let lede = if g.lede.is_empty() { "" } else { "<p class='h-promo-standfirst'>${text(g.lede)}</p>" }
+    """
+    <div class='h-promo-faqs'>
+      <p class='h-promo-kicker'>${text(g.kicker)}</p>
+      <h2 class='h-promo-h2'>${text(g.title)}</h2>
+      $lede
+      <div class='h-promo-faq-list'>${g.items}</div>
+    </div>
+    """
+}
+
+// Section shell: kicker, headline, optional standfirst, trusted body slot.
+pub struct PromoSection {
+    pub id: str
+    pub kicker: str
+    pub title: str
+    pub lede: str = ""
+    pub body: str
+}
+
+pub fn promo_section(s: PromoSection) -> str {
+    let lede = if s.lede.is_empty() { "" } else { "<p class='h-promo-standfirst'>${text(s.lede)}</p>" }
+    """
+    <section class='h-promo-section' data-section='${attr(s.id)}'>
+      <div class='h-promo-head'>
+        <p class='h-promo-kicker'>${text(s.kicker)}</p>
+        <h2 class='h-promo-h2'>${text(s.title)}</h2>
+        $lede
+      </div>
+      ${s.body}
+    </section>
+    """
+}

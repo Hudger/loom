@@ -1,25 +1,25 @@
 namespace showroom
 
 priv fn integrations() -> str {
-    let note = r#"hudger_web.choice(mut v, hudger.PlanOption {
+    let note = r#"loom_web.choice(mut v, loom.PlanOption {
     key: "weekly", title: "Weekly", note: "4 visits", selected: s.weekly,
 }, .Weekly(true))"#
-    let plain = r#"hudger.choice(hudger.PlanOption {
+    let plain = r#"loom.choice(loom.PlanOption {
     key: "weekly", title: "Weekly", note: "4 visits", selected: true,
 })"#
     """
     <div class="dual-pair">
         <section class="h-panel">
-            <header><h2>Blood Web</h2>${hudger.badge("App", .Green)}</header>
+            <header><h2>Blood Web</h2>${loom.badge("App", .Green)}</header>
             <p>Browser events update typed state in Blood. The framework updates the changed elements.</p>
             ${apps.fairway()}
-            <a href="fairway.html">Open Fairway ${hudger.icon("arrow-up-right", 16)}</a>
+            <a href="fairway.html">Open Fairway ${loom.icon("arrow-up-right", 16)}</a>
         </section>
         <section class="h-panel">
-            <header><h2>Plain Blood</h2>${hudger.badge("Core")}</header>
+            <header><h2>Plain Blood</h2>${loom.badge("Core")}</header>
             <p>Blood produces standard HTML. A browser module connects the controls to the same pricing code.</p>
-            ${hudger.care_quote()}
-            <a href="fairway-plain.html">Open plain version ${hudger.icon("arrow-up-right", 16)}</a>
+            ${loom.care_quote()}
+            <a href="fairway-plain.html">Open plain version ${loom.icon("arrow-up-right", 16)}</a>
         </section>
     </div>
     <h2>One choice, two ways to use it</h2>
@@ -31,6 +31,6 @@ priv fn integrations() -> str {
     <p>Use the same option with the core renderer. The emitted button carries a data-action attribute for your own browser controller.</p>
     ${code_block(plain)}
     <h2>Choosing a package</h2>
-    <p>Use <strong>hudger_web</strong> for new interactive screens. Use <strong>hudger</strong> directly for static pages, printable documents, existing browser stacks and the pricing rules themselves. Anomaly’s <a href="https://github.com/anomalyco/blood-web">Blood Web</a> is experimental. This kit pins a working revision and checks both paths on upgrade.</p>
+    <p>Use <strong>loom_web</strong> for new interactive screens. Use <strong>loom</strong> directly for static pages, printable documents, existing browser stacks and the pricing rules themselves. Anomaly’s <a href="https://github.com/anomalyco/blood-web">Blood Web</a> is experimental. This kit pins a working revision and checks both paths on upgrade.</p>
     """
 }

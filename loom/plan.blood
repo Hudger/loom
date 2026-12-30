@@ -1,0 +1,96 @@
+namespace loom
+
+pub struct PlanOption {
+    pub key: str
+    pub title: str
+    pub note: str = ""
+    pub selected: bool = false
+}
+
+/// A selectable tile. Group these under a named role="group" element.
+pub fn choice(item: PlanOption) -> str {
+    let note = if item.note.is_empty() { "" } else { "<small>${text(item.note)}</small>" }
+    let state = if item.selected { "true" } else { "false" }
+    "<button type='button' class='h-choice' data-action='${attr(item.key)}' aria-pressed='$state'><strong>${text(item.title)}</strong>$note</button>"
+}
+
+pub struct CountDisplay {
+    pub key: str
+    pub label: str
+    pub value: str
+    pub at_min: bool = false
+    pub at_max: bool = false
+}
+
+/// A stepped value that doesn't require text entry. Use stepper() if typing is useful.
+pub fn counter(item: CountDisplay) -> str {
+    let name = attr(item.label)
+    let min = if item.at_min { " disabled" } else { "" }
+    let max = if item.at_max { " disabled" } else { "" }
+    """
+    <div class="h-count" data-counter="${attr(item.key)}" role="group" aria-label="$name">
+        <button type="button" aria-label="Decrease $name" data-action="less"$min>−</button>
+        <output>${text(item.value)}</output>
+        <button type="button" aria-label="Increase $name" data-action="more"$max>+</button>
+    </div>
+    """
+}
+
+pub fn care_counter(area: u32) -> CountDisplay {
+    CountDisplay { key: "area", label: "lawn size", value: care_area(area), at_min: area <= CARE_MIN, at_max: area >= CARE_MAX }
+}
+
+@derive(Copy)
+pub enum CareOption { Weekly, Alternate, Edges, Beds }
+
+pub fn care_option(item: CareOption, selected: bool) -> PlanOption {
+    match item {
+        .Weekly => PlanOption { key: "weekly", title: "Weekly", note: "$CARE_WEEKLY visits", selected },
+        .Alternate => PlanOption { key: "fortnight", title: "Every other week", note: "$CARE_ALTERNATE visits", selected },
+        .Edges => PlanOption { key: "edge", title: "Edge paths", note: "+${care_price(CARE_EDGE)}", selected },
+        .Beds => PlanOption { key: "beds", title: "Weed beds", note: "+${care_price(CARE_BEDS)}", selected },
+    }
+}
+
+/// Pure HTML path for applications that don't link Blood Web.
+pub fn care_quote(plan: CarePlan = CarePlan {}) -> str {
+    let s = plan
+    s.area = bounded_area(s.area)
+    let total = care_total(s)
+    let count = care_counter(s.area)
+    let weekly = choice(care_option(.Weekly, s.weekly))
+    let alternate = choice(care_option(.Alternate, !s.weekly))
+    let edges = choice(care_option(.Edges, s.edging))
+    let beds = choice(care_option(.Beds, s.beds))
+    """
+    <section class="h-care" data-area="${s.area}" data-min="$CARE_MIN" data-max="$CARE_MAX" data-weekly="$CARE_WEEKLY" data-alternate="$CARE_ALTERNATE" aria-label="Lawn care plan">
+        <div data-care-settings>
+            <div class="h-care-step"><h3>Lawn size</h3>${counter(count)}</div>
+            <div class="h-care-step">
+                <h3>Visit schedule</h3>
+                <div class="h-choices" role="group" aria-label="Visit schedule">$weekly$alternate</div>
+            </div>
+            <div class="h-care-step">
+                <h3>Extras per visit</h3>
+                <div class="h-choices" role="group" aria-label="Extras per visit">$edges$beds</div>
+            </div>
+        </div>
+        <div class="h-care-review" hidden>
+            ${badge("Plan preview", .Green)}
+            <h3>${care_area(s.area)}</h3>
+            <p data-summary="schedule"></p>
+            <p data-summary="edge">Edge paths</p>
+            <p data-summary="beds">Weed garden beds</p>
+            <p>Sample only. No visit has been booked.</p>
+        </div>
+        <div class="h-care-total" aria-live="polite">
+            <div><strong>Four-week total</strong><p>${care_terms(total)}</p></div>
+            <output aria-label="Four-week total">${care_price(total.cycle)}</output>
+        </div>
+        <div class="h-care-actions">
+            ${button("Review plan", "review")}
+            ${button("Reset", "reset", Button { kind: .Outline })}
+        </div>
+    </section>
+    """
+}

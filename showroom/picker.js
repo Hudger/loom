@@ -60,7 +60,7 @@ export function initPicker(copy) {
       button.title = `${def.title} · ${def.motionNote}`
       button.innerHTML = stringify(render(def, { size: 30, variant }))
       button.appendChild(document.createElement('span')).textContent = def.name
-      button.onclick = () => copy(`hudger.icon("${def.name}", 30, "${variant}")`)
+      button.onclick = () => copy(`loom.icon("${def.name}", 30, "${variant}")`)
       grid.append(button)
     }
     count.textContent = matches.length

@@ -16,21 +16,21 @@ bun --silent run canvas < canvas/examples/visit.json > out/visit-fragment.html
 bun canvas/verify.mjs
 ```
 
-The CLI accepts JSON on standard input and writes an escaped HTML fragment on success. Failure means nonzero status with a diagnostic on stderr and **no** HTML. Include `assets/kit.css` and then `assets/canvas.css` in the host page, relative to an asset directory created by `build.sh`. Native rendering works without Blood Web, a browser or a model. For a standalone snapshot, use the editor's HTML button. It embeds local styles, the scene's still art and the initial values in a script-free file, not subsequent field edits.
+The CLI accepts JSON on standard input and writes an escaped HTML fragment on success. Failure means nonzero status with a diagnostic on stderr and **no** HTML. Include `assets/loom.css` and then `assets/canvas.css` in the host page, relative to an asset directory created by `build.sh`. Native rendering works without Blood Web, a browser or a model. For a standalone snapshot, use the editor's HTML button. It embeds local styles, the scene's still art and the initial values in a script-free file, not subsequent field edits.
 
-For the example below declare both direct dependencies: `deps: [Dep { name: "hudger_ui" }, Dep { name: "hudger" }]`. The second provides `hudger.text` for escaping the error. Neither library needs host capabilities. The CLI only needs standard input and output.
+For the example below declare both direct dependencies: `deps: [Dep { name: "loom_canvas" }, Dep { name: "loom" }]`. The second provides `loom.text` for escaping the error. Neither library needs host capabilities. The CLI only needs standard input and output.
 
 ```blood
 namespace example
 
 pub fn panel(source: str) -> str {
-    let result = hudger_ui.render(source)
-    if !result.error.is_empty() { return "<p>${hudger.text(result.error)}</p>" }
+    let result = loom_canvas.render(source)
+    if !result.error.is_empty() { return "<p>${loom.text(result.error)}</p>" }
     result.html
 }
 ```
 
-`render_bytes` also accepts UTF-8 bytes. `hudger_ui.catalog()` returns JSON with exact component names, allowed properties, value formats, required flags and whether the component takes children. The build generates the JSON Schema from this registry. The renderer is authoritative for byte limits, lexical integer rules, duplicate keys, tree connectivity and cross-field constraints the schema cannot express.
+`render_bytes` also accepts UTF-8 bytes. `loom_canvas.catalog()` returns JSON with exact component names, allowed properties, value formats, required flags and whether the component takes children. The build generates the JSON Schema from this registry. The renderer is authoritative for byte limits, lexical integer rules, duplicate keys, tree connectivity and cross-field constraints the schema cannot express.
 
 ## Generate a scene
 
@@ -58,7 +58,7 @@ Try `visit.json` for forms, `week.json` for dithered charts or `dispatch.json` f
 
 `assets/canvas.js` loads a local import-free Wasm build of the same Blood functions. The wrapper renders an isolated subtree. Keep it outside forms and outside the DOM managed by a Blood Web island. A Blood Web app can supply data and handle actions through a host boundary, without routing generated strings into framework code.
 
-Use the **built** `dist/assets/` directory. Like other showroom modules, the editor imports siblings there: `build.sh` copies `canvas.js` and `standalone.js` from `hudger_ui/` beside `canvas_lab.js` from `showroom/`. The source directories are not web roots.
+Use the **built** `dist/assets/` directory. Like other showroom modules, the editor imports siblings there: `build.sh` copies `canvas.js` and `standalone.js` from `loom_canvas/` beside `canvas_lab.js` from `showroom/`. The source directories are not web roots.
 
 ```js
 import { loadCanvas } from './assets/canvas.js'
@@ -83,4 +83,4 @@ view.dispose()
 
 ## Extend
 
-Add a shape to [the registry](../hudger_ui/catalog.blood), validate new formats in [validate.blood](../hudger_ui/validate.blood) and [schema.mjs](schema.mjs), and map only checked data to a trusted Blood component in [draw.blood](../hudger_ui/draw.blood). Reuse the shared tone and chart ink rather than accepting arbitrary CSS. Add a representative JSON document and a rejected case. Run `bun run verify`; it compares native and Wasm output, checks invalid cases and ensures every registered type occurs in the example corpus. The separate [Wasm entry](../wasm/scenewasm/entry.blood) returns a one-byte success tag followed by the UTF-8 HTML or error. An insufficient destination returns zero without a partial result.
+Add a shape to [the registry](../loom_canvas/catalog.blood), validate new formats in [validate.blood](../loom_canvas/validate.blood) and [schema.mjs](schema.mjs), and map only checked data to a trusted Blood component in [draw.blood](../loom_canvas/draw.blood). Reuse the shared tone and chart ink rather than accepting arbitrary CSS. Add a representative JSON document and a rejected case. Run `bun run verify`; it compares native and Wasm output, checks invalid cases and ensures every registered type occurs in the example corpus. The separate [Wasm entry](../wasm/scenewasm/entry.blood) returns a one-byte success tag followed by the UTF-8 HTML or error. An insufficient destination returns zero without a partial result.

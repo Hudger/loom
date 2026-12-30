@@ -116,13 +116,13 @@ The angled oval on the current page and in appointments echoes the Loop. Use a 4
 
 ## Components
 
-Prefer native controls. Keep the pure Blood API in hudger, browser exports in `wasm/bridge` and sample content in showroom. Compose new screens from functions, not copies of their output.
+Prefer native controls. Keep the pure Blood API in loom, browser exports in `wasm/bridge` and sample content in showroom. Compose new screens from functions, not copies of their output.
 
 Show each piece with a live example and copyable Blood. Keep connected examples together when hiding another part would break the interaction. Use the stage money line for the proportions and exact values of work at each stage. Filtering and clearing must work from the text labels too. Offer a named handoff and visible Undo without requiring drag.
 
 Follow [Dither UI’s print screens](https://dither-ui.com/docs/print-screens/). Place the densest ink at the baseline and let it thin toward a sharp cap or contour. Use ordered pixels for a single series, a distinct stripe for comparison and fine ticks for goals. Repeat each series pattern in its key. Preserve units, zero baselines and a readable value for every mark, including when motion is off. Never texture a label or the entire application canvas.
 
-Apply this to small bars and progress indicators too, including generated Canvas scenes, thumbnails and exports. Use the masks in `hudger/plot.css` and the shared `chartMasks()` asset pass. A screen repeats a 4×4 cell pattern at a fixed pitch. For a stretched SVG, apply `.h-ink-dither` to the outer fill layer and draw strokes separately. Reveal ink with a clip or opacity rather than scaling its pixels. Check both the real example and its thumbnail: a pattern that collapses to a solid fill at small sizes does not pass.
+Apply this to small bars and progress indicators too, including generated Canvas scenes, thumbnails and exports. Use the masks in `loom/plot.css` and the shared `chartMasks()` asset pass. A screen repeats a 4×4 cell pattern at a fixed pitch. For a stretched SVG, apply `.h-ink-dither` to the outer fill layer and draw strokes separately. Reveal ink with a clip or opacity rather than scaling its pixels. Check both the real example and its thumbnail: a pattern that collapses to a solid fill at small sizes does not pass.
 
 Let a selected figure change a shared chart. Distinguish the preceding period by a dashed line and a named date range. Hover is for inspection; a click or arrow key keeps a reading selected. Offer day buttons for touch and a route from the total to the records behind it. The [Stripe analytics](https://docs.stripe.com/payments/analytics) comparison and [Attio reporting](https://attio.com/help/reference/managing-your-data/dashboard-and-reports/build-a-sales-reporting-dashboard) views are useful references for this pattern.
 

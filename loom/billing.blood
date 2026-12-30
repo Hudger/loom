@@ -1,0 +1,40 @@
+namespace loom
+
+/// Nonnegative invoice figures in cents. An overpayment is a credit, not a
+/// negative receivable or a larger-than-100% collection bar.
+@derive(Copy, Eq, Show)
+pub struct InvoiceBalance {
+    pub billed: u32
+    pub applied: u32 = 0
+}
+
+pub fn amount_text(cents: u64) -> str {
+    ins_money_plain(cents)
+}
+
+pub fn balance_due(item: InvoiceBalance) -> u32 {
+    if item.applied >= item.billed { 0 } else { item.billed - item.applied }
+}
+
+pub fn amount_breakdown(item: InvoiceBalance) -> str {
+    let due = balance_due(item)
+    let credit = if item.applied > item.billed { item.applied - item.billed } else { 0u32 }
+    let filled = ins_scaled((item.billed - due).to_u64(), item.billed.to_u64(), 10000)
+    let label = if credit > 0 { "Credit" } else { "Balance due" }
+    let amount = if credit > 0 { credit } else { due }
+    """
+    <dl class="h-amounts">
+        <div><dt>Invoice total</dt><dd>${amount_text(item.billed.to_u64())}</dd></div>
+        <div><dt>Payments applied</dt><dd>${amount_text(item.applied.to_u64())}</dd></div>
+        <div class="h-amount-result" style="--applied:$filled"><dt>$label</dt><dd>${amount_text(amount.to_u64())}</dd></div>
+    </dl>
+    """
+}
+
+pub fn due_status(days_late: i32) -> str {
+    if days_late == 0 { return "Due today" }
+    if days_late == -1 { return "Due tomorrow" }
+    if days_late < 0 { return "Due in ${days_late.unsigned_abs()} days" }
+    if days_late == 1 { return "1 day late" }
+    "$days_late days late"
+}

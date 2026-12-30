@@ -1,0 +1,29 @@
+namespace loom
+
+/// Subtract the rounded discount, then apply sales tax. Both round half up.
+pub fn total(cents: u32, discount_percent: u32, tax_bps: u32) -> u64 {
+    let price = cents.to_u64()
+    let discount = std.num.min(discount_percent, 100).to_u64()
+    let net = price - (price * discount + 50) / 100
+    net + (net * tax_bps.to_u64() + 5000) / 10000
+}
+
+/// A crew's 8am–6pm day, one bit per 30 minutes. Zero means invalid.
+pub fn slot_mask(start: u32, length: u32) -> u32 {
+    if start >= 20 || length == 0 || length > 20 - start { return 0 }
+    let bit: u32 = 1
+    ((bit << length) - 1) << start
+}
+
+pub fn can_place(busy: u32, start: u32, length: u32) -> bool {
+    let mask = slot_mask(start, length)
+    mask != 0 && (busy & mask) == 0
+}
+
+/// Earliest free slot, or 20 if no contiguous run fits.
+pub fn next_slot(busy: u32, length: u32) -> u32 {
+    for i in 0..20 {
+        if can_place(busy, i.to_u32(), length) { return i.to_u32() }
+    }
+    20
+}

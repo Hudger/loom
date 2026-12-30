@@ -82,7 +82,7 @@ export function initClayLab(root) {
   let looping = false
 
   const callText = (piece, loop) =>
-    `hudger.clay(.${piece.dataset.variant}, "${piece.dataset.name}",\n    size: ${piece.dataset.kind === 'art' ? 320 : 112}, animated: ${loop})`
+    `loom.clay(.${piece.dataset.variant}, "${piece.dataset.name}",\n    size: ${piece.dataset.kind === 'art' ? 320 : 112}, animated: ${loop})`
 
   function applyFormat(loop, selectRadio = true) {
     looping = loop

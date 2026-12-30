@@ -10,63 +10,63 @@ priv fn brand() -> str {
 
 priv fn rail() -> str {
     let primary = """
-            ${hudger.sidebar_link("#components", "Components", "layout-grid")}
-            ${hudger.sidebar_link("#start", "Getting started", "book-open")}
-            ${hudger.sidebar_link("#integrations", "Blood Web", "code")}
+            ${loom.sidebar_link("#components", "Components", "layout-grid")}
+            ${loom.sidebar_link("#start", "Getting started", "book-open")}
+            ${loom.sidebar_link("#integrations", "Blood Web", "code")}
     """
-    let groups: Vec<hudger.SidebarGroup> = [
-        hudger.SidebarGroup { title: "Workflows", glyph: "briefcase-business", open: true, links: """
-            ${hudger.sidebar_link("#reports", "Dashboards", "chart-column-big")}
-            ${hudger.sidebar_link("#scheduling", "Scheduling", "calendar-clock")}
-            ${hudger.sidebar_link("#billing", "Billing", "receipt-text")}
-            ${hudger.sidebar_link("#generative", "Generative UI", "braces")}
-            ${hudger.sidebar_link("#crm", "CRM widgets", "kanban")}
-            ${hudger.sidebar_link("#web-controls", "Web controls", "blocks")}
-            ${hudger.sidebar_link("#clay", "Clay workshop", "shapes")}
+    let groups: Vec<loom.SidebarGroup> = [
+        loom.SidebarGroup { title: "Workflows", glyph: "briefcase-business", open: true, links: """
+            ${loom.sidebar_link("#reports", "Dashboards", "chart-column-big")}
+            ${loom.sidebar_link("#scheduling", "Scheduling", "calendar-clock")}
+            ${loom.sidebar_link("#billing", "Billing", "receipt-text")}
+            ${loom.sidebar_link("#generative", "Generative UI", "braces")}
+            ${loom.sidebar_link("#crm", "CRM widgets", "kanban")}
+            ${loom.sidebar_link("#web-controls", "Web controls", "blocks")}
+            ${loom.sidebar_link("#clay", "Clay workshop", "shapes")}
         """ },
-        hudger.SidebarGroup { title: "Foundations", glyph: "swatches", links: """
-            ${hudger.sidebar_link("#colors", "Colors & brand", "palette")}
-            ${hudger.sidebar_link("#typography", "Typography", "type")}
-            ${hudger.sidebar_link("#icons", "Icons", "shapes")}
-            ${hudger.sidebar_link("#illustrations", "Illustrations", "flower-2")}
-            ${hudger.sidebar_link("#motion", "Motion", "orbit")}
-            ${hudger.sidebar_link("#ink", "Chart studio", "chart-column-big")}
+        loom.SidebarGroup { title: "Foundations", glyph: "swatches", links: """
+            ${loom.sidebar_link("#colors", "Colors & brand", "palette")}
+            ${loom.sidebar_link("#typography", "Typography", "type")}
+            ${loom.sidebar_link("#icons", "Icons", "shapes")}
+            ${loom.sidebar_link("#illustrations", "Illustrations", "flower-2")}
+            ${loom.sidebar_link("#motion", "Motion", "orbit")}
+            ${loom.sidebar_link("#ink", "Chart studio", "chart-column-big")}
         """ },
-        hudger.SidebarGroup { title: "Controls", glyph: "settings-2", open: true, links: """
-            ${hudger.sidebar_link("#buttons", "Buttons", "mouse-pointer")}
-            ${hudger.sidebar_link("#forms", "Form controls", "toggle-on")}
-            ${hudger.sidebar_link("#pickers", "Date & time", "calendar")}
-            ${hudger.sidebar_link("#fields", "Job fields", "list")}
-            ${hudger.sidebar_link("#navigation", "Navigation", "sidebar")}
-            ${hudger.sidebar_link("#feedback", "Feedback", "bell")}
-            ${hudger.sidebar_link("#overlays", "Overlays", "layers")}
+        loom.SidebarGroup { title: "Controls", glyph: "settings-2", open: true, links: """
+            ${loom.sidebar_link("#buttons", "Buttons", "mouse-pointer")}
+            ${loom.sidebar_link("#forms", "Form controls", "toggle-on")}
+            ${loom.sidebar_link("#pickers", "Date & time", "calendar")}
+            ${loom.sidebar_link("#fields", "Job fields", "list")}
+            ${loom.sidebar_link("#navigation", "Navigation", "sidebar")}
+            ${loom.sidebar_link("#feedback", "Feedback", "bell")}
+            ${loom.sidebar_link("#overlays", "Overlays", "layers")}
         """ },
-        hudger.SidebarGroup { title: "Content", glyph: "layers", links: """
-            ${hudger.sidebar_link("#layout", "Layout", "layout")}
-            ${hudger.sidebar_link("#promo", "Marketing", "panel-top")}
-            ${hudger.sidebar_link("#data", "Data display", "table")}
-            ${hudger.sidebar_link("#charts", "Charts", "chart-column-big")}
-            ${hudger.sidebar_link("#insights", "Business charts", "chart-pie")}
-            ${hudger.sidebar_link("#media", "Images & pricing", "sliders")}
+        loom.SidebarGroup { title: "Content", glyph: "layers", links: """
+            ${loom.sidebar_link("#layout", "Layout", "layout")}
+            ${loom.sidebar_link("#promo", "Marketing", "panel-top")}
+            ${loom.sidebar_link("#data", "Data display", "table")}
+            ${loom.sidebar_link("#charts", "Charts", "chart-column-big")}
+            ${loom.sidebar_link("#insights", "Business charts", "chart-pie")}
+            ${loom.sidebar_link("#media", "Images & pricing", "sliders")}
         """ },
-        hudger.SidebarGroup { title: "Field work", glyph: "sprout", links: """
-            ${hudger.sidebar_link("#garden", "Plant catalog", "flower-2")}
-            ${hudger.sidebar_link("#masonry", "Measurements", "ruler")}
-            ${hudger.sidebar_link("#snow", "Route operations", "snowflake")}
+        loom.SidebarGroup { title: "Field work", glyph: "sprout", links: """
+            ${loom.sidebar_link("#garden", "Plant catalog", "flower-2")}
+            ${loom.sidebar_link("#masonry", "Measurements", "ruler")}
+            ${loom.sidebar_link("#snow", "Route operations", "snowflake")}
         """ },
-        hudger.SidebarGroup { title: "Examples", glyph: "gallery-horizontal", links: """
-            ${hudger.sidebar_link("#overview", "Template preview", "panel-top")}
-            ${hudger.sidebar_link("#studio", "Site studio", "gallery-horizontal")}
-            ${hudger.sidebar_link("#dispatch", "Dispatch", "calendar-clock")}
-            ${hudger.sidebar_link("#customers", "Customers", "users")}
-            ${hudger.sidebar_link("#estimates", "Estimates", "receipt-text")}
-            ${hudger.sidebar_link("#landing", "Landing page", "panel-top")}
+        loom.SidebarGroup { title: "Examples", glyph: "gallery-horizontal", links: """
+            ${loom.sidebar_link("#overview", "Template preview", "panel-top")}
+            ${loom.sidebar_link("#studio", "Site studio", "gallery-horizontal")}
+            ${loom.sidebar_link("#dispatch", "Dispatch", "calendar-clock")}
+            ${loom.sidebar_link("#customers", "Customers", "users")}
+            ${loom.sidebar_link("#estimates", "Estimates", "receipt-text")}
+            ${loom.sidebar_link("#landing", "Landing page", "panel-top")}
         """ },
     ]
     """
     <aside id="rail" class="h-sidebar">
-        <div class="h-row rail-head">${brand()}${hudger.icon_button("Close menu", "x", "close-menu")}</div>
-        ${hudger.sidebar_navigation("kit", "Kit", primary, groups)}
+        <div class="h-row rail-head">${brand()}${loom.icon_button("Close menu", "x", "close-menu")}</div>
+        ${loom.sidebar_navigation("kit", "Loom", primary, groups)}
     </aside>
     """
 }
@@ -74,15 +74,15 @@ priv fn rail() -> str {
 priv fn toolbar() -> str {
     """
     <header class="toolbar h-row">
-        ${hudger.icon_button("Open menu", "menu", "menu")}
+        ${loom.icon_button("Open menu", "menu", "menu")}
         <a class="mobile-mark" href="#components"><img src="assets/hudger-symbol-violet.svg" alt="Hudger"></a>
-        <div class="crumb h-row"><a href="#components">UI Kit</a>${hudger.icon("chevron-right", 14)}<strong>Components</strong></div>
+        <div class="crumb h-row"><a href="#components">Loom</a>${loom.icon("chevron-right", 14)}<strong>Components</strong></div>
         ${component_path()}
-        <button data-action="search" aria-label="Search the kit" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-controls="finder">${hudger.icon("search", 17)}<span>Jump to…</span><kbd>⌘ K</kbd></button>
+        <button data-action="search" aria-label="Search Loom" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-controls="finder">${loom.icon("search", 17)}<span>Jump to…</span><kbd>⌘ K</kbd></button>
         <span class="divider"></span>
-        <a href="https://github.com/Hudger/hudger-ui-kit" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${hudger.icon("github-logo", 20)}</a>
+        <a href="https://github.com/Hudger/loom" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${loom.icon("github-logo", 20)}</a>
         <button class="h-btn h-square h-ghost" data-action="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
-            <span class="day-brand">${hudger.icon("moon", 20)}</span><span class="night-brand">${hudger.icon("sun", 20)}</span>
+            <span class="day-brand">${loom.icon("moon", 20)}</span><span class="night-brand">${loom.icon("sun", 20)}</span>
         </button>
     </header>
     """
@@ -94,10 +94,10 @@ priv fn hero() -> str {
         <img class="day-brand" src="assets/foothills.webp" alt="" width="2172" height="724" fetchpriority="high">
         <img class="night-brand" src="assets/foothills-night.webp" alt="" width="2172" height="724">
         <div>
-            <div class="h-row"><h1>Hudger UI Kit</h1><span>v0.3.0</span></div>
+            <div class="h-row"><h1>Loom</h1><span>v0.3.0</span></div>
             <p>Components, motion, and templates<br>for field service software.</p>
             <div class="h-row">
-                <a href="#components" class="h-btn h-primary">Explore components ${hudger.icon("arrow-right", 17)}</a>
+                <a href="#components" class="h-btn h-primary">Explore components ${loom.icon("arrow-right", 17)}</a>
                 <a href="#start" class="h-btn h-outline">Get started</a>
             </div>
         </div>
@@ -106,7 +106,7 @@ priv fn hero() -> str {
 }
 
 priv fn tab(slug: str, title: str, glyph: str) -> str {
-    "<button class='h-row' data-demo='$slug'>${hudger.icon(glyph, 18)}$title</button>"
+    "<button class='h-row' data-demo='$slug'>${loom.icon(glyph, 18)}$title</button>"
 }
 
 priv fn example(name: str, body: str) -> str {
@@ -130,8 +130,8 @@ priv fn examples() -> str {
                 ${tab("landing", "Landing page", "panel-top")}
             </div>
             <div class="tools h-row">
-                ${hudger.button("Code", "code", hudger.Button { glyph: "code", kind: .Outline, small: true })}
-                ${hudger.icon_button("Expand template", "expand-arrows", "expand", .Outline)}
+                ${loom.button("Code", "code", loom.Button { glyph: "code", kind: .Outline, small: true })}
+                ${loom.icon_button("Expand template", "expand-arrows", "expand", .Outline)}
             </div>
         </div>
         ${example("dispatch", dispatch())}
@@ -197,17 +197,17 @@ priv fn document() -> str {
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Hudger UI Kit</title>
+        <title>Loom</title>
         <link rel="icon" href="assets/hudger-symbol-violet.svg">
         <link rel="preload" as="font" href="assets/manrope.woff2" crossorigin>
-        <link rel="stylesheet" href="assets/kit.css">
+        <link rel="stylesheet" href="assets/loom.css">
         <link rel="stylesheet" href="assets/canvas.css">
         <link rel="stylesheet" href="assets/site.css">
         <script src="assets/theme.js"></script>
         <script type="module" src="assets/site.js"></script>
     </head>
     <body id="app">
-        ${hudger.toast_stack()}
+        ${loom.toast_stack()}
         <div class="shade" data-action="close-menu"></div>
         ${rail()}
         <div id="canvas">
@@ -218,10 +218,10 @@ priv fn document() -> str {
                 ${catalog()}
             </main>
         </div>
-        ${hudger.command_menu("finder", "Search the kit", [], "Search components, pages or actions…")}
+        ${loom.command_menu("finder", "Search Loom", [], "Search components, pages or actions…")}
         <dialog class="h-dialog" id="source" aria-label="Template source">
-            <div class="spread"><h3>Blood source</h3>${hudger.icon_button("Close source", "x", "close-source")}</div>
-            <div class="code-block"><pre><code></code></pre>${hudger.icon_button("Copy code", "copy", "copy-code", .Outline)}</div>
+            <div class="spread"><h3>Blood source</h3>${loom.icon_button("Close source", "x", "close-source")}</div>
+            <div class="code-block"><pre><code></code></pre>${loom.icon_button("Copy code", "copy", "copy-code", .Outline)}</div>
         </dialog>
     </body>
     </html>
@@ -231,7 +231,7 @@ priv fn document() -> str {
 pub fn main() fails { std.sys.IoError } {
     provide { std.sys.Host } {
         std.sys.write_text("out/showroom.html", document())?
-        std.sys.write_text("out/canvas-catalog.json", hudger_ui.catalog())?
+        std.sys.write_text("out/canvas-catalog.json", loom_canvas.catalog())?
         let names = ""
         for item in studies() {
             std.sys.write_text("out/${item.slug}.html", study_page(item))?

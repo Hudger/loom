@@ -1,75 +1,75 @@
 namespace showroom
 
-// Promo section catalog: one browsable spec per hudger/promo part.
+// Promo section catalog: one browsable spec per loom/promo part.
 // Demos compose the parts for a fictional Fort Collins crew; every snippet
-// is a single hudger expression with real kit links and owner assets.
+// is a single loom expression with real kit links and owner assets.
 // showroom/verify.mjs compiles each snippet in a plain Blood consumer.
 
 priv fn promo_examples() -> str {
-    let ribbon_demo = hudger.ribbon(hudger.Ribbon { message: "Spring slots are open across Fort Collins", link_label: "See example pricing", href: "#estimates" })
+    let ribbon_demo = loom.ribbon(loom.Ribbon { message: "Spring slots are open across Fort Collins", link_label: "See example pricing", href: "#estimates" })
     let ribbon_snippet = """
-    hudger.ribbon(hudger.Ribbon { message: "Spring slots are open across Fort Collins", link_label: "See example pricing", href: "#estimates" })
+    loom.ribbon(loom.Ribbon { message: "Spring slots are open across Fort Collins", link_label: "See example pricing", href: "#estimates" })
     """
     let out = spec("Announcement ribbon", "One line plus one real link. Pin it above a headline, never stacked twice.", ribbon_demo, ribbon_snippet)
-    let split_demo = hudger.split_intro(hudger.SplitIntro { kicker: "Fort Collins, Colorado", title: "A yard built for", accent: "Horsetooth summers.", lede: "Design, planting, and stonework tuned to Front Range sun. One crew, straight numbers, booked in minutes.", primary_label: "See example pricing", primary_href: "#estimates", secondary_label: "Browse the kit", secondary_href: "#buttons", photo: "field.webp", photo_alt: "Two landscapers smiling over a phone in a garden", caption: "Devyn and Mara confirming today's planting plan.", stat_value: "4.9", stat_label: "210 neighbor reviews" })
+    let split_demo = loom.split_intro(loom.SplitIntro { kicker: "Fort Collins, Colorado", title: "A yard built for", accent: "Horsetooth summers.", lede: "Design, planting, and stonework tuned to Front Range sun. One crew, straight numbers, booked in minutes.", primary_label: "See example pricing", primary_href: "#estimates", secondary_label: "Browse the kit", secondary_href: "#buttons", photo: "field.webp", photo_alt: "Two landscapers smiling over a phone in a garden", caption: "Devyn and Mara confirming today's planting plan.", stat_value: "4.9", stat_label: "210 neighbor reviews" })
     let split_snippet = """
-    hudger.split_intro(hudger.SplitIntro { kicker: "Fort Collins, Colorado", title: "A yard built for", accent: "Horsetooth summers.", lede: "Design, planting, and stonework tuned to Front Range sun.", primary_label: "See example pricing", primary_href: "#estimates", secondary_label: "Browse the kit", secondary_href: "#buttons", photo: "field.webp", photo_alt: "Two landscapers in a garden", stat_value: "4.9", stat_label: "210 neighbor reviews" })
+    loom.split_intro(loom.SplitIntro { kicker: "Fort Collins, Colorado", title: "A yard built for", accent: "Horsetooth summers.", lede: "Design, planting, and stonework tuned to Front Range sun.", primary_label: "See example pricing", primary_href: "#estimates", secondary_label: "Browse the kit", secondary_href: "#buttons", photo: "field.webp", photo_alt: "Two landscapers in a garden", stat_value: "4.9", stat_label: "210 neighbor reviews" })
     """
     out.push(spec("Split intro", "Fact-led headline beside captioned art. The stat badge is optional; drop it for new crews.", split_demo, split_snippet))
-    let feat_one = hudger.CheckFeature { glyph: "calendar-clock", title: "Site visit in 2 days", blurb: "Walk the yard with a designer and leave with a sketch plus a fixed price." }
-    let feat_two = hudger.CheckFeature { glyph: "sprout", title: "Water-wise planting", blurb: "Native and xeric options that cut summer water by about a third." }
-    let feat_three = hudger.CheckFeature { glyph: "ruler", title: "Measured twice", blurb: "Every bed and path is measured on site before a number is promised." }
-    let check_demo = hudger.feature_checklist(hudger.Checklist { kicker: "How we work", title: "Start with a walk-through", lede: "Three promises that survive contact with real weather.", items: [feat_one, feat_two, feat_three] })
-    out.push(spec("Feature checklist", "Icon cards with plain-language blurbs. Swap glyphs and copy per trade.", check_demo, r#"hudger.feature_checklist(hudger.Checklist { kicker: "How we work", title: "Start with a walk-through", items: [hudger.CheckFeature { glyph: "sprout", title: "Water-wise planting", blurb: "Native options for hot summers." }] })"#))
-    let tier_one = hudger.tier_price(hudger.TierPrice { name: "Yard Reset", price: "from $1,900", per: "one visit", blurb: "Overgrown beds back to clean lines in a week.", points: ["Cleanup plus fresh mulch", "Haul-away included"], cta: "Book a visit", href: "#estimates" })
-    let tier_two = hudger.tier_price(hudger.TierPrice { name: "Season Care", price: "from $240", per: "per visit", blurb: "A standing slot, spring to fall.", points: ["Monthly tidy plus prune", "Priority storm cleanup"], cta: "Book season care", href: "#estimates", featured: true })
-    let tier_three = hudger.tier_price(hudger.TierPrice { name: "Outdoor Living", price: "Custom", per: "fixed quote", blurb: "Patios, paths, and planting designed together.", points: ["Sketch plus fixed price", "2-year plant warranty"], cta: "Book a visit", href: "#estimates" })
-    let tiers_demo = hudger.tier_grid("$tier_one$tier_two$tier_three")
+    let feat_one = loom.CheckFeature { glyph: "calendar-clock", title: "Site visit in 2 days", blurb: "Walk the yard with a designer and leave with a sketch plus a fixed price." }
+    let feat_two = loom.CheckFeature { glyph: "sprout", title: "Water-wise planting", blurb: "Native and xeric options that cut summer water by about a third." }
+    let feat_three = loom.CheckFeature { glyph: "ruler", title: "Measured twice", blurb: "Every bed and path is measured on site before a number is promised." }
+    let check_demo = loom.feature_checklist(loom.Checklist { kicker: "How we work", title: "Start with a walk-through", lede: "Three promises that survive contact with real weather.", items: [feat_one, feat_two, feat_three] })
+    out.push(spec("Feature checklist", "Icon cards with plain-language blurbs. Swap glyphs and copy per trade.", check_demo, r#"loom.feature_checklist(loom.Checklist { kicker: "How we work", title: "Start with a walk-through", items: [loom.CheckFeature { glyph: "sprout", title: "Water-wise planting", blurb: "Native options for hot summers." }] })"#))
+    let tier_one = loom.tier_price(loom.TierPrice { name: "Yard Reset", price: "from $1,900", per: "one visit", blurb: "Overgrown beds back to clean lines in a week.", points: ["Cleanup plus fresh mulch", "Haul-away included"], cta: "Book a visit", href: "#estimates" })
+    let tier_two = loom.tier_price(loom.TierPrice { name: "Season Care", price: "from $240", per: "per visit", blurb: "A standing slot, spring to fall.", points: ["Monthly tidy plus prune", "Priority storm cleanup"], cta: "Book season care", href: "#estimates", featured: true })
+    let tier_three = loom.tier_price(loom.TierPrice { name: "Outdoor Living", price: "Custom", per: "fixed quote", blurb: "Patios, paths, and planting designed together.", points: ["Sketch plus fixed price", "2-year plant warranty"], cta: "Book a visit", href: "#estimates" })
+    let tiers_demo = loom.tier_grid("$tier_one$tier_two$tier_three")
     let tiers_snippet = """
-    hudger.tier_grid(hudger.tier_price(hudger.TierPrice { name: "Season Care", price: "from $240", per: "per visit", blurb: "A standing slot, spring to fall.", points: ["Monthly tidy plus prune"], cta: "Book season care", href: "#estimates", featured: true }))
+    loom.tier_grid(loom.tier_price(loom.TierPrice { name: "Season Care", price: "from $240", per: "per visit", blurb: "A standing slot, spring to fall.", points: ["Monthly tidy plus prune"], cta: "Book season care", href: "#estimates", featured: true }))
     """
     out.push(spec("Tier pricing", "Simple tiers with a featured middle. Compose rows with tier_grid; keep points short.", tiers_demo, tiers_snippet))
-    let media_demo = hudger.media_feature(hudger.MediaFeature { kicker: "Stonework", title: "Paths that survive freeze-thaw", body: "Flagstone and edging set for Colorado winters, with lighting planned before the first dig.", points: ["Fixed quote before work starts", "2-year warranty on stone"], link_label: "See the lighting demo", href: "#landing", photo: "stone-wall.webp", photo_alt: "A dry stone wall beside a garden path", caption: "Dry stone wall, Glover project.", flip: true })
+    let media_demo = loom.media_feature(loom.MediaFeature { kicker: "Stonework", title: "Paths that survive freeze-thaw", body: "Flagstone and edging set for Colorado winters, with lighting planned before the first dig.", points: ["Fixed quote before work starts", "2-year warranty on stone"], link_label: "See the lighting demo", href: "#landing", photo: "stone-wall.webp", photo_alt: "A dry stone wall beside a garden path", caption: "Dry stone wall, Glover project.", flip: true })
     let media_snippet = """
-    hudger.media_feature(hudger.MediaFeature { kicker: "Stonework", title: "Paths that survive freeze-thaw", body: "Flagstone set for Colorado winters.", points: ["Fixed quote before work starts"], link_label: "See the lighting demo", href: "#landing", photo: "stone-wall.webp", photo_alt: "A dry stone wall", flip: true })
+    loom.media_feature(loom.MediaFeature { kicker: "Stonework", title: "Paths that survive freeze-thaw", body: "Flagstone set for Colorado winters.", points: ["Fixed quote before work starts"], link_label: "See the lighting demo", href: "#landing", photo: "stone-wall.webp", photo_alt: "A dry stone wall", flip: true })
     """
     out.push(spec("Media feature", "Copy beside captioned art. Flip alternates sides down a page; keep bodies short.", media_demo, media_snippet))
-    let trust_demo = hudger.trust_strip(hudger.TrustStrip { label: "Why neighbors book", items: [hudger.TrustItem { glyph: "check", label: "Licensed & insured", note: "CO license on every quote" }, hudger.TrustItem { glyph: "star", label: "4.9 from 210 reviews" }, hudger.TrustItem { glyph: "phone", label: "Humans answer", note: "Mon to Fri, 8 to 6" }] })
-    out.push(spec("Trust strip", "Reassurances in text, never icons alone. Four markers max before it reads as boasting.", trust_demo, r#"hudger.trust_strip(hudger.TrustStrip { label: "Why neighbors book", items: [hudger.TrustItem { glyph: "check", label: "Licensed & insured" }] })"#))
-    let stats_demo = hudger.stat_strip(hudger.StatStrip { caption: "Last season across Fort Collins", items: [hudger.Stat { value: "480+", label: "yards cared for" }, hudger.Stat { value: "2 days", label: "to a site visit" }, hudger.Stat { value: "$89", label: "visit, credited to your job" }, hudger.Stat { value: "2-yr", label: "plant warranty" }] })
-    out.push(spec("Stat strip", "Four numbers that answer: how fast, how much, how sure. Caption dates the claim.", stats_demo, r#"hudger.stat_strip(hudger.StatStrip { items: [hudger.Stat { value: "480+", label: "yards cared for" }] })"#))
-    let quote_demo = hudger.pull_quote(hudger.PullQuote { quote: "They sketched the whole bed on the spot and the price never moved.", name: "Maya R.", role: "Old Town, Fort Collins", photo: "p1.webp" })
-    out.push(spec("Pull quote", "One voice, large. Portraits are optional; initials carry the fallback.", quote_demo, r#"hudger.pull_quote(hudger.PullQuote { quote: "They sketched the bed on the spot.", name: "Maya R.", role: "Old Town", initials: "MR" })"#))
-    let bio_one = hudger.person_bio(hudger.Person { name: "Devyn Ash", role: "Founder & designer", bio: "Ten seasons designing Front Range yards that drink less and live longer.", photo: "p2.webp" })
-    let bio_two = hudger.person_bio(hudger.Person { name: "Mara K.", role: "Crew lead", bio: "Runs the Tuesday route and every storm cleanup. Your gate code is safe with her.", photo: "p5.webp" })
-    let bios_demo = hudger.bio_grid("$bio_one$bio_two")
-    out.push(spec("People bios", "Faces with one-line proof each. Add a third card; the grid takes it.", bios_demo, r#"hudger.bio_grid(hudger.person_bio(hudger.Person { name: "Devyn Ash", role: "Founder", bio: "Ten seasons on the Front Range.", initials: "DA" }))"#))
-    let area_demo = hudger.service_area(hudger.ServiceArea { kicker: "Service area", title: "Fort Collins and close neighbors", body: "Inside this loop we measure, quote, and build ourselves. Outside it, we say so honestly and point you onward.", places: ["Fort Collins", "Loveland", "Windsor", "Timnath"], phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "See example pricing", href: "#estimates" })
+    let trust_demo = loom.trust_strip(loom.TrustStrip { label: "Why neighbors book", items: [loom.TrustItem { glyph: "check", label: "Licensed & insured", note: "CO license on every quote" }, loom.TrustItem { glyph: "star", label: "4.9 from 210 reviews" }, loom.TrustItem { glyph: "phone", label: "Humans answer", note: "Mon to Fri, 8 to 6" }] })
+    out.push(spec("Trust strip", "Reassurances in text, never icons alone. Four markers max before it reads as boasting.", trust_demo, r#"loom.trust_strip(loom.TrustStrip { label: "Why neighbors book", items: [loom.TrustItem { glyph: "check", label: "Licensed & insured" }] })"#))
+    let stats_demo = loom.stat_strip(loom.StatStrip { caption: "Last season across Fort Collins", items: [loom.Stat { value: "480+", label: "yards cared for" }, loom.Stat { value: "2 days", label: "to a site visit" }, loom.Stat { value: "$89", label: "visit, credited to your job" }, loom.Stat { value: "2-yr", label: "plant warranty" }] })
+    out.push(spec("Stat strip", "Four numbers that answer: how fast, how much, how sure. Caption dates the claim.", stats_demo, r#"loom.stat_strip(loom.StatStrip { items: [loom.Stat { value: "480+", label: "yards cared for" }] })"#))
+    let quote_demo = loom.pull_quote(loom.PullQuote { quote: "They sketched the whole bed on the spot and the price never moved.", name: "Maya R.", role: "Old Town, Fort Collins", photo: "p1.webp" })
+    out.push(spec("Pull quote", "One voice, large. Portraits are optional; initials carry the fallback.", quote_demo, r#"loom.pull_quote(loom.PullQuote { quote: "They sketched the bed on the spot.", name: "Maya R.", role: "Old Town", initials: "MR" })"#))
+    let bio_one = loom.person_bio(loom.Person { name: "Devyn Ash", role: "Founder & designer", bio: "Ten seasons designing Front Range yards that drink less and live longer.", photo: "p2.webp" })
+    let bio_two = loom.person_bio(loom.Person { name: "Mara K.", role: "Crew lead", bio: "Runs the Tuesday route and every storm cleanup. Your gate code is safe with her.", photo: "p5.webp" })
+    let bios_demo = loom.bio_grid("$bio_one$bio_two")
+    out.push(spec("People bios", "Faces with one-line proof each. Add a third card; the grid takes it.", bios_demo, r#"loom.bio_grid(loom.person_bio(loom.Person { name: "Devyn Ash", role: "Founder", bio: "Ten seasons on the Front Range.", initials: "DA" }))"#))
+    let area_demo = loom.service_area(loom.ServiceArea { kicker: "Service area", title: "Fort Collins and close neighbors", body: "Inside this loop we measure, quote, and build ourselves. Outside it, we say so honestly and point you onward.", places: ["Fort Collins", "Loveland", "Windsor", "Timnath"], phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "See example pricing", href: "#estimates" })
     let area_snippet = """
-    hudger.service_area(hudger.ServiceArea { kicker: "Service area", title: "Fort Collins and close neighbors", body: "Inside this loop we build ourselves.", places: ["Fort Collins", "Loveland"], phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "See example pricing", href: "#estimates" })
+    loom.service_area(loom.ServiceArea { kicker: "Service area", title: "Fort Collins and close neighbors", body: "Inside this loop we build ourselves.", places: ["Fort Collins", "Loveland"], phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "See example pricing", href: "#estimates" })
     """
     out.push(spec("Service area", "Coverage with place pills and a human phone number. Honest edges build trust.", area_demo, area_snippet))
-    let cmp_one = hudger.compare_row(hudger.CompareRow { label: "Fixed written quote", cells: ["yes", "yes"] })
-    let cmp_two = hudger.compare_row(hudger.CompareRow { label: "Haul-away included", cells: ["yes", "no"] })
-    let cmp_three = hudger.compare_row(hudger.CompareRow { label: "Season visits", cells: ["1", "12"] })
-    let cmp_demo = hudger.compare_table(hudger.CompareTable { caption: "Reset once, or keep us on call.", head: ["Yard Reset", "Season Care"], rows: "$cmp_one$cmp_two$cmp_three" })
-    out.push(spec("Comparison table", "Two plans side by side. Use yes and no for included rows; plain text otherwise.", cmp_demo, r#"hudger.compare_table(hudger.CompareTable { caption: "Reset once, or keep us on call.", head: ["Reset", "Care"], rows: hudger.compare_row(hudger.CompareRow { label: "Haul-away", cells: ["yes", "no"] }) })"#))
-    let callout_demo = hudger.photo_callout(hudger.PhotoCallout { photo: "fairway.webp", photo_alt: "A striped lawn at dusk", title: "The lawn is the easy part", body: "Mowing lines fade in a week. Edges, beds, and drainage decide the season — start with a measured plan.", link_label: "Open the lawn demo", href: "#landing" })
+    let cmp_one = loom.compare_row(loom.CompareRow { label: "Fixed written quote", cells: ["yes", "yes"] })
+    let cmp_two = loom.compare_row(loom.CompareRow { label: "Haul-away included", cells: ["yes", "no"] })
+    let cmp_three = loom.compare_row(loom.CompareRow { label: "Season visits", cells: ["1", "12"] })
+    let cmp_demo = loom.compare_table(loom.CompareTable { caption: "Reset once, or keep us on call.", head: ["Yard Reset", "Season Care"], rows: "$cmp_one$cmp_two$cmp_three" })
+    out.push(spec("Comparison table", "Two plans side by side. Use yes and no for included rows; plain text otherwise.", cmp_demo, r#"loom.compare_table(loom.CompareTable { caption: "Reset once, or keep us on call.", head: ["Reset", "Care"], rows: loom.compare_row(loom.CompareRow { label: "Haul-away", cells: ["yes", "no"] }) })"#))
+    let callout_demo = loom.photo_callout(loom.PhotoCallout { photo: "fairway.webp", photo_alt: "A striped lawn at dusk", title: "The lawn is the easy part", body: "Mowing lines fade in a week. Edges, beds, and drainage decide the season — start with a measured plan.", link_label: "Open the lawn demo", href: "#landing" })
     let callout_snippet = """
-    hudger.photo_callout(hudger.PhotoCallout { photo: "fairway.webp", photo_alt: "A striped lawn at dusk", title: "The lawn is the easy part", body: "Edges and drainage decide the season.", link_label: "Open the lawn demo", href: "#landing" })
+    loom.photo_callout(loom.PhotoCallout { photo: "fairway.webp", photo_alt: "A striped lawn at dusk", title: "The lawn is the easy part", body: "Edges and drainage decide the season.", link_label: "Open the lawn demo", href: "#landing" })
     """
     out.push(spec("Photo callout", "Full-bleed image with an overlapping card. One photo, one claim, one link.", callout_demo, callout_snippet))
-    let contact_demo = hudger.contact_strip(hudger.ContactStrip { title: "Tell us about your yard.", body: "Two minutes, one visit, a fixed price. Nothing here sends a crew anywhere.", phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "Get started", href: "#start", hours: "Mon to Fri, 8 to 6" })
+    let contact_demo = loom.contact_strip(loom.ContactStrip { title: "Tell us about your yard.", body: "Two minutes, one visit, a fixed price. Nothing here sends a crew anywhere.", phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "Get started", href: "#start", hours: "Mon to Fri, 8 to 6" })
     let contact_snippet = """
-    hudger.contact_strip(hudger.ContactStrip { title: "Tell us about your yard.", body: "Two minutes, one visit, a fixed price.", phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "Get started", href: "#start" })
+    loom.contact_strip(loom.ContactStrip { title: "Tell us about your yard.", body: "Two minutes, one visit, a fixed price.", phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "Get started", href: "#start" })
     """
     out.push(spec("Contact strip", "Compact closer: promise, hours, phone, one action. No form, no dead buttons.", contact_demo, contact_snippet))
-    let faq_one = hudger.faq_entry(hudger.FaqEntry { q: "What does a yard like mine cost?", a: "Most resets land between $1,900 and $4,500. The $89 visit ends with a fixed quote, credited to your job." })
-    let faq_two = hudger.faq_entry(hudger.FaqEntry { q: "How soon can you start?", a: "Site visits run within 2 days. Resets usually start within 2 weeks in season." })
-    let faq_three = hudger.faq_entry(hudger.FaqEntry { q: "Where do you work?", a: "Fort Collins plus Loveland, Windsor, and Timnath. Outside that, we say so honestly." })
-    let faq_demo = hudger.faq_group(hudger.FaqGroup { kicker: "Fair questions", title: "Asked at the fence", lede: "Short answers, no fine print.", items: "$faq_one$faq_two$faq_three" })
-    out.push(spec("FAQ group", "Native disclosures, no script. Three to five questions; each answer fits in two lines.", faq_demo, r#"hudger.faq_group(hudger.FaqGroup { kicker: "Fair questions", title: "Asked at the fence", items: hudger.faq_entry(hudger.FaqEntry { q: "Where do you work?", a: "Fort Collins and neighbors." }) })"#))
-    let section_demo = hudger.promo_section(hudger.PromoSection { id: "proof", kicker: "Proof", title: "Numbers from last season", lede: "Counted jobs, not projections.", body: hudger.stat_strip(hudger.StatStrip { items: [hudger.Stat { value: "480+", label: "yards cared for" }, hudger.Stat { value: "2 days", label: "to a site visit" }] }) })
-    out.push(spec("Section shell", "Kicker, headline, standfirst, and any trusted body. Wrap any part to join a page.", section_demo, r#"hudger.promo_section(hudger.PromoSection { id: "proof", kicker: "Proof", title: "Numbers", body: hudger.stat_strip(hudger.StatStrip { items: [hudger.Stat { value: "480+", label: "yards" }] }) })"#))
+    let faq_one = loom.faq_entry(loom.FaqEntry { q: "What does a yard like mine cost?", a: "Most resets land between $1,900 and $4,500. The $89 visit ends with a fixed quote, credited to your job." })
+    let faq_two = loom.faq_entry(loom.FaqEntry { q: "How soon can you start?", a: "Site visits run within 2 days. Resets usually start within 2 weeks in season." })
+    let faq_three = loom.faq_entry(loom.FaqEntry { q: "Where do you work?", a: "Fort Collins plus Loveland, Windsor, and Timnath. Outside that, we say so honestly." })
+    let faq_demo = loom.faq_group(loom.FaqGroup { kicker: "Fair questions", title: "Asked at the fence", lede: "Short answers, no fine print.", items: "$faq_one$faq_two$faq_three" })
+    out.push(spec("FAQ group", "Native disclosures, no script. Three to five questions; each answer fits in two lines.", faq_demo, r#"loom.faq_group(loom.FaqGroup { kicker: "Fair questions", title: "Asked at the fence", items: loom.faq_entry(loom.FaqEntry { q: "Where do you work?", a: "Fort Collins and neighbors." }) })"#))
+    let section_demo = loom.promo_section(loom.PromoSection { id: "proof", kicker: "Proof", title: "Numbers from last season", lede: "Counted jobs, not projections.", body: loom.stat_strip(loom.StatStrip { items: [loom.Stat { value: "480+", label: "yards cared for" }, loom.Stat { value: "2 days", label: "to a site visit" }] }) })
+    out.push(spec("Section shell", "Kicker, headline, standfirst, and any trusted body. Wrap any part to join a page.", section_demo, r#"loom.promo_section(loom.PromoSection { id: "proof", kicker: "Proof", title: "Numbers", body: loom.stat_strip(loom.StatStrip { items: [loom.Stat { value: "480+", label: "yards" }] }) })"#))
     out
 }

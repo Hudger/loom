@@ -68,27 +68,27 @@ priv struct OpenInvoice {
     service: str
     /// May 1 = 1, June 30 = 61 and July 1 = 62, for this fixed demo only.
     due: u32
-    amount: hudger.InvoiceBalance
+    amount: loom.InvoiceBalance
 }
 
 priv fn invoices() -> Vec<OpenInvoice> {
     [
         OpenInvoice { id: 1048, customer: "Maple House", email: "mia@example.com", service: "Garden cleanup", due: 49,
-            amount: hudger.InvoiceBalance { billed: 138000, applied: 34000 } },
+            amount: loom.InvoiceBalance { billed: 138000, applied: 34000 } },
         OpenInvoice { id: 1047, customer: "Reed & Finch", email: "office@example.com", service: "Courtyard lighting", due: 65,
-            amount: hudger.InvoiceBalance { billed: 746075, applied: 260000 } },
+            amount: loom.InvoiceBalance { billed: 746075, applied: 260000 } },
         OpenInvoice { id: 1046, customer: "Willow Creek", email: "emma@example.com", service: "Tree care", due: 61,
-            amount: hudger.InvoiceBalance { billed: 246000 } },
+            amount: loom.InvoiceBalance { billed: 246000 } },
         OpenInvoice { id: 1045, customer: "Avery Lane", email: "avery@example.com", service: "Drip line repair", due: 59,
-            amount: hudger.InvoiceBalance { billed: 28550 } },
+            amount: loom.InvoiceBalance { billed: 28550 } },
         OpenInvoice { id: 1044, customer: "Oak Park", email: "grounds@example.com", service: "Weekly mowing", due: 22,
-            amount: hudger.InvoiceBalance { billed: 36000 } },
+            amount: loom.InvoiceBalance { billed: 36000 } },
         OpenInvoice { id: 1043, customer: "Kelly Page", email: "kelly@example.com", service: "Garden cleanup", due: 73,
-            amount: hudger.InvoiceBalance { billed: 69525 } },
+            amount: loom.InvoiceBalance { billed: 69525 } },
         OpenInvoice { id: 1042, customer: "Cedar Lane HOA", email: "cedar@example.com", service: "Stone wall", due: 27,
-            amount: hudger.InvoiceBalance { billed: 397550, applied: 150000 } },
+            amount: loom.InvoiceBalance { billed: 397550, applied: 150000 } },
         OpenInvoice { id: 1041, customer: "The Spruce Hotel", email: "frontdesk@example.com", service: "Path lighting", due: 39,
-            amount: hudger.InvoiceBalance { billed: 188450, applied: 50000 } },
+            amount: loom.InvoiceBalance { billed: 188450, applied: 50000 } },
     ]
 }
 
@@ -101,7 +101,7 @@ priv fn invoice_age(day: u32) -> DueFilter {
 }
 
 priv fn invoice_money(item: OpenInvoice) -> u64 {
-    hudger.balance_due(item.amount).to_u64()
+    loom.balance_due(item.amount).to_u64()
 }
 
 priv fn includes_invoice(ids: Vec<u32>, id: u32) -> bool {
@@ -120,7 +120,7 @@ priv fn invoice_match(s: Billing, item: OpenInvoice) -> bool {
     let q = s.query.trim()
     if q.is_empty() { return true }
     let haystack = "${item.customer} INV-${item.id} ${item.service} ${item.email}"
-    hudger_web.matches_query(haystack, q)
+    loom_web.matches_query(haystack, q)
 }
 
 priv fn invoice_precedes(first: OpenInvoice, second: OpenInvoice, order: InvoiceOrder) -> bool {
@@ -283,24 +283,24 @@ priv fn billing_figure(group: DueFilter) -> (u64, u64) {
 
 priv fn billing_aging(s: Billing, mut v: web.View<BillingMsg>) {
     let labels = ["Outstanding", "Not overdue", "1–30 days late", "31+ days late"]
-    let tones = [hudger.Tone.Neutral, .Violet, .Amber, .Red]
+    let tones = [loom.Tone.Neutral, .Violet, .Amber, .Red]
     let groups = billing_groups()
     v.div(class: "h-aging", role: "group", label: "Filter invoices by age on June 30") { v =>
         v.div(class: "h-aging-filters") { v =>
             for i in 0..groups.len() {
                 let group = groups[i]
                 let (cents, count) = billing_figure(group)
-                let option = hudger_web.AgingOption {
+                let option = loom_web.AgingOption {
                     key: "age-$i", title: labels[i].clone(), cents: cents, count: count,
                     selected: s.filter == group, tone: tones[i],
                 }
-                hudger_web.aging_option(mut v, option) { => .Filter(group) }
+                loom_web.aging_option(mut v, option) { => .Filter(group) }
             }
         }
         v.div(class: "h-aging-band", decorative: true) { v =>
             for i in 1..groups.len() {
                 let (cents, _count) = billing_figure(groups[i])
-                let css = "h-${hudger.tone(tones[i])}"
+                let css = "h-${loom.tone(tones[i])}"
                 let focus = s.filter == .Open || s.filter == groups[i] || s.filter == .Drafts
                 v.span(class: css) { v =>
                     v.attr("style", "--share:$cents")
@@ -316,14 +316,14 @@ priv fn billing_tools(s: Billing, mut v: web.View<BillingMsg>) {
     let old = s.order == .Oldest
     v.div(class: "h-bill-tools") { v =>
         v.div(class: "h-bill-search") { v =>
-            hudger_web.icon(mut v, "search")
+            loom_web.icon(mut v, "search")
             v.field("query", "Search invoices", s.query, kind: .Search, placeholder: "Customer, service or invoice…") { move text => .Search(move text) }
         }
         if s.selected.is_empty() {
-            hudger_web.tool(mut v, hudger_web.Tool {
+            loom_web.tool(mut v, loom_web.Tool {
                 key: "oldest", title: "Oldest first", glyph: "clock", toggle: true, active: old,
             }) { => .Order(if old { .Number } else { .Oldest }) }
-            hudger_web.tool(mut v, hudger_web.Tool {
+            loom_web.tool(mut v, loom_web.Tool {
                 key: "drafts", title: "Drafts ${s.drafts.len()}", glyph: "mail", toggle: true, active: drafts,
             }) { => .Filter(if drafts { .Open } else { .Drafts }) }
         } else {
@@ -334,12 +334,12 @@ priv fn billing_tools(s: Billing, mut v: web.View<BillingMsg>) {
 
 priv fn billing_heading(s: Billing, mut v: web.View<BillingMsg>) {
     let count = invoice_targets(s).len()
-    let checked: hudger_web.SelectionState = if s.selected.is_empty() { .None } else if s.selected.len() == count { .All } else { .Some }
+    let checked: loom_web.SelectionState = if s.selected.is_empty() { .None } else if s.selected.len() == count { .All } else { .Some }
     let reverse = s.order == .Largest
     v.el("thead") { v =>
         v.el("tr") { v =>
             v.el("th") { v =>
-                hudger_web.selection_mark(mut v, hudger_web.RowSelection {
+                loom_web.selection_mark(mut v, loom_web.RowSelection {
                     key: "select-all", label: "Select all eligible invoices", checked: checked, disabled: count == 0,
                 }) { => .All }
             }
@@ -356,7 +356,7 @@ priv fn billing_heading(s: Billing, mut v: web.View<BillingMsg>) {
                     v.attr("type", "button")
                     v.on_click(.Order(if reverse { .Smallest } else { .Largest }))
                     v.text("Balance")
-                    hudger_web.icon(mut v, if s.order == .Smallest { "arrow-up" } else { "arrow-down" })
+                    loom_web.icon(mut v, if s.order == .Smallest { "arrow-up" } else { "arrow-down" })
                 }
             }
         }
@@ -369,10 +369,10 @@ priv fn billing_table(s: Billing, mut v: web.View<BillingMsg>) {
     if rows.is_empty() {
         let drafts = s.filter == .Drafts && s.query.trim().is_empty()
         v.div(class: "h-bill-blank") { v =>
-            hudger_web.icon(mut v, if drafts { "mail" } else { "search" })
+            loom_web.icon(mut v, if drafts { "mail" } else { "search" })
             v.el("strong", role: "status") { v => v.text(if drafts { "No reminder drafts yet" } else { "No matching invoices" }) }
             v.p { v => v.text(if drafts { "Select overdue invoices and review the reminders first." } else { "Try another name or check all open invoices." }) }
-            hudger_web.tool(mut v, hudger_web.Tool { key: "reset", title: "Show all invoices", glyph: "arrow-left" }) { => .Reset }
+            loom_web.tool(mut v, loom_web.Tool { key: "reset", title: "Show all invoices", glyph: "arrow-left" }) { => .Reset }
         }
         return
     }
@@ -384,26 +384,26 @@ priv fn billing_table(s: Billing, mut v: web.View<BillingMsg>) {
             for row in rows {
                 let item = items[row]
                 let id = item.id
-                let line = hudger_web.BillLine {
+                let line = loom_web.BillLine {
                     key: "row-$id", customer: item.customer.clone(), service: item.service.clone(),
                     number: "INV-$id", due: invoice_date(item.due), days_late: 61 - item.due.to_i32(),
-                    balance: hudger.amount_text(invoice_money(item)), expanded: s.expanded == .Some(id),
+                    balance: loom.amount_text(invoice_money(item)), expanded: s.expanded == .Some(id),
                     selected: includes_invoice(s.selected, id), draft: includes_invoice(s.drafts, id),
                     eligible: invoice_eligible(s, item),
                 }
-                hudger_web.invoice_line(mut v, line, { => .Pick(id) }, { => .Inspect(id) })
+                loom_web.invoice_line(mut v, line, { => .Pick(id) }, { => .Inspect(id) })
             }
         }
     }
     let noun = if rows.len() == 1 { "invoice" } else { "invoices" }
     v.div(class: "h-billing-sum", role: "status") { v =>
         v.span { v => v.text("${rows.len()} $noun") }
-        v.el("strong") { v => v.text(hudger.amount_text(amount)) }
+        v.el("strong") { v => v.text(loom.amount_text(amount)) }
     }
 }
 
 priv fn reminder_copy(item: OpenInvoice) -> str {
-    let amount = hudger.amount_text(invoice_money(item))
+    let amount = loom.amount_text(invoice_money(item))
     "Hello, our records show a balance of $amount on invoice INV-${item.id} for ${item.customer}, due ${invoice_date(item.due)}. If you’ve already paid, thank you. Otherwise, please let us know if you need another copy of the invoice."
 }
 
@@ -415,14 +415,14 @@ priv fn billing_details(s: Billing, mut v: web.View<BillingMsg>) {
             v.header { v =>
                 v.span { v => v.text("INV-$id") }
                 if s.example != .Details {
-                    hudger_web.tool(mut v, hudger_web.Tool { key: "close-detail", title: "Close invoice", glyph: "x", icon_only: true }) { => .Close }
+                    loom_web.tool(mut v, loom_web.Tool { key: "close-detail", title: "Close invoice", glyph: "x", icon_only: true }) { => .Close }
                 }
             }
             v.el("h3") { v => v.text(item.customer) }
             v.p { v => v.text("${item.service} · Due ${invoice_date(item.due)}") }
-            v.html(web.Html.trusted(hudger.amount_breakdown(item.amount)))
+            v.html(web.Html.trusted(loom.amount_breakdown(item.amount)))
             v.div(class: "h-invoice-recipient") { v =>
-                hudger_web.icon(mut v, "mail")
+                loom_web.icon(mut v, "mail")
                 v.text(item.email)
             }
             if includes_invoice(s.drafts, id) {
@@ -430,10 +430,10 @@ priv fn billing_details(s: Billing, mut v: web.View<BillingMsg>) {
                 v.p { v => v.text(reminder_copy(item)) }
             } else if s.example == .Details {
                 let next = if id == 1041 { 1048u32 } else { id - 1 }
-                hudger_web.tool(mut v, hudger_web.Tool { key: "next", glyph: "arrow-right", title: "Next invoice" }) { => .Inspect(next) }
+                loom_web.tool(mut v, loom_web.Tool { key: "next", glyph: "arrow-right", title: "Next invoice" }) { => .Inspect(next) }
             } else if invoice_eligible(s, item) {
                 let selected = includes_invoice(s.selected, id)
-                hudger_web.tool(mut v, hudger_web.Tool {
+                loom_web.tool(mut v, loom_web.Tool {
                     key: "mark", glyph: if selected { "minus" } else { "plus" },
                     title: if selected { "Remove from selection" } else { "Select for reminder" },
                 }) { => .Pick(id) }
@@ -445,10 +445,10 @@ priv fn billing_details(s: Billing, mut v: web.View<BillingMsg>) {
 }
 
 priv fn billing_batch(s: Billing, mut v: web.View<BillingMsg>) {
-    let summary = hudger_web.BatchSummary {
-        count: s.selected.len(), total: hudger.amount_text(invoice_total(s.selected)), action: "Review reminders",
+    let summary = loom_web.BatchSummary {
+        count: s.selected.len(), total: loom.amount_text(invoice_total(s.selected)), action: "Review reminders",
     }
-    hudger_web.selection_bar(mut v, summary, { => .Clear }, { => .Review })
+    loom_web.selection_bar(mut v, summary, { => .Clear }, { => .Review })
 }
 
 priv fn billing_selection(s: Billing, mut v: web.View<BillingMsg>) {
@@ -469,8 +469,8 @@ priv fn billing_review(s: Billing, mut v: web.View<BillingMsg>) {
     let label = if count == 1 { "Save draft" } else { "Save $count drafts" }
     v.section(class: "h-reminder-review") { v =>
         v.header { v =>
-            hudger_web.tool(mut v, hudger_web.Tool { key: "edit", title: "Edit selection", glyph: "arrow-left" }) { => .Edit }
-            v.el("strong") { v => v.text("${hudger.amount_text(invoice_total(s.selected))} outstanding") }
+            loom_web.tool(mut v, loom_web.Tool { key: "edit", title: "Edit selection", glyph: "arrow-left" }) { => .Edit }
+            v.el("strong") { v => v.text("${loom.amount_text(invoice_total(s.selected))} outstanding") }
         }
         v.el("h3") { v => v.text("Review reminders") }
         v.p { v => v.text("One draft per invoice. Nothing is sent.") }
@@ -479,12 +479,12 @@ priv fn billing_review(s: Billing, mut v: web.View<BillingMsg>) {
             v.div(class: "h-reminder-letter") { v =>
                 v.header { v =>
                     v.el("strong") { v => v.text("To ${row.email}") }
-                    v.span { v => v.text("INV-${row.id} · ${hudger.amount_text(invoice_money(row))}") }
+                    v.span { v => v.text("INV-${row.id} · ${loom.amount_text(invoice_money(row))}") }
                 }
                 v.p { v => v.text(reminder_copy(row)) }
             }
         }
-        hudger_web.button(mut v, hudger_web.Action { key: "save", title: label.clone(), disabled: !invoice_selected(s) }, .Save(s.revision))
+        loom_web.button(mut v, loom_web.Action { key: "save", title: label.clone(), disabled: !invoice_selected(s) }, .Save(s.revision))
     }
 }
 
@@ -498,7 +498,7 @@ priv fn billing_worklist(s: Billing, mut v: web.View<BillingMsg>) {
         let message = if s.last_batch == 1 { "1 draft saved" } else { "${s.last_batch} drafts saved" }
         v.div(class: "h-draft-receipt") { v =>
             v.span(role: "status") { v => v.text("$message · Nothing sent") }
-            hudger_web.tool(mut v, hudger_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
+            loom_web.tool(mut v, loom_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo(s.revision) }
         }
     }
     billing_selection(s, mut v)

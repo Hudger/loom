@@ -13,8 +13,8 @@ recipient's preference. Black uses a true #000 canvas and its own night artwork.
 ## Assemble components quickly
 
 1. Open [Saved components](http://localhost:4418/#components/saved). Choose **Service page** or **New job form** for plain Blood, **Crew dispatch** or **Office desk** for Blood Web. A starter set adds only missing examples. You can also bookmark individual examples from the catalog.
-2. In **Order & code**, use the arrows to rearrange calls. A spacing choice wraps them in `hudger.stack`; **No wrapper** returns their combined markup. Search within Saved to work with a subset. Moving one match past another leaves hidden bookmarks in place. Only the ordered routes are saved on this device.
-3. **Copy Blood** copies the visible calls as one `components()` function. **Download .blood** adds a `namespace starter` header; change it to your package namespace. Include a `hudger` dependency and, for calls to `apps.`, the [Blood Web setup](../hudger_web/README.md#reuse-a-component). Give fields unique IDs and swap in your own images, text and destinations. Finish with the [asset pass](../hudger/README.md#reuse-the-library).
+2. In **Order & code**, use the arrows to rearrange calls. A spacing choice wraps them in `loom.stack`; **No wrapper** returns their combined markup. Search within Saved to work with a subset. Moving one match past another leaves hidden bookmarks in place. Only the ordered routes are saved on this device.
+3. **Copy Blood** copies the visible calls as one `components()` function. **Download .blood** adds a `namespace starter` header; change it to your package namespace. Include a `loom` dependency and, for calls to `apps.`, the [Blood Web setup](../loom_web/README.md#reuse-a-component). Give fields unique IDs and swap in your own images, text and destinations. Finish with the [asset pass](../loom/README.md#reuse-the-library).
 
 Plain snippets don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
 
@@ -64,7 +64,7 @@ The [three bundled skills](../.agents/skills/) cover application code, runtime d
 
 | Skill | Example request |
 | --- | --- |
-| [`hudger-ui`](../.agents/skills/hudger-ui/SKILL.md) | Build a crew availability filter in Blood Web. Include an empty state and a keyboard-accessible reset. |
+| [`loom`](../.agents/skills/loom/SKILL.md) | Build a crew availability filter in Blood Web. Include an empty state and a keyboard-accessible reset. |
 | [`hudger-generative-ui`](../.agents/skills/hudger-generative-ui/SKILL.md) | Return a validated Canvas scene: six of eight visits booked for tomorrow. Only allow `review_route`. |
 | [`hudger-clay`](../.agents/skills/hudger-clay/SKILL.md) | Prepare a recipe for a lilac measuring tape with a transparent sway loop. Do not generate yet. |
 

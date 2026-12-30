@@ -1,9 +1,9 @@
-import { chartMasks } from '../hudger/assets.mjs'
+import { chartMasks } from '../loom/assets.mjs'
 
 // A small portable style sheet for script-free exports. Use system font
 // fallbacks so recipients need neither the kit nor third-party font files.
-const files = ['base', 'data', 'plot', 'insights', 'clay'].map((name) => `hudger/${name}.css`)
-files.push('hudger_ui/canvas.css')
+const files = ['base', 'data', 'plot', 'insights', 'clay'].map((name) => `loom/${name}.css`)
+files.push('loom_canvas/canvas.css')
 const styles = await Promise.all(files.map((path) => Bun.file(path).text()))
 const css = styles.join('\n').replace(/@font-face\s*\{[^}]*\}/g, '')
 await Bun.write(

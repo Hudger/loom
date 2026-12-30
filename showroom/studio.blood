@@ -54,11 +54,11 @@ priv fn studio() -> str {
         <section class="study-tile">
             <a class="study-link" href="${item.slug}.html">
                 <div><img loading="lazy" src="assets/preview-${item.slug}.webp" alt=""></div>
-                <span class="h-row">${item.category}${hudger.icon("arrow-up-right")}</span>
+                <span class="h-row">${item.category}${loom.icon("arrow-up-right")}</span>
                 <h2>${item.name}</h2>
             </a>
             <p>${item.summary}</p>
-            <a class="h-row" href="assets/${item.slug}.blood" download>${hudger.icon("download", 16)}Blood source</a>
+            <a class="h-row" href="assets/${item.slug}.blood" download>${loom.icon("download", 16)}Blood source</a>
         </section>
         """)
     }
@@ -70,7 +70,7 @@ priv fn study_page(site: Study) -> str {
     let theme = if site.dark { "dark" } else { "light" }
     let script = if site.framework { "blood-boot.min" } else { site.slug }
     let island = if site.framework {
-        "<a href='assets/${site.slug}-app.blood' download>${hudger.icon("download", 16)}Island source</a>"
+        "<a href='assets/${site.slug}-app.blood' download>${loom.icon("download", 16)}Island source</a>"
     } else {
         ""
     }
@@ -82,7 +82,7 @@ priv fn study_page(site: Study) -> str {
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>${site.name} · Hudger Studio</title>
         <link rel="icon" href="assets/hudger-symbol-violet.svg">
-        <link rel="stylesheet" href="assets/kit.css">
+        <link rel="stylesheet" href="assets/loom.css">
         <link rel="stylesheet" href="assets/studio-base.css">
         <link rel="stylesheet" href="assets/${site.slug}.css">
         ${site.extras}
@@ -91,10 +91,10 @@ priv fn study_page(site: Study) -> str {
     <body class="study-${site.slug}">
         ${site.body}
         <footer class="studio-colophon">
-            <a href="./#studio">${hudger.icon("arrow-left", 16)}Hudger Studio</a>
+            <a href="./#studio">${loom.icon("arrow-left", 16)}Hudger Studio</a>
             <span>Interactive example · Sample data</span>
             $island
-            <a href="assets/${site.slug}.blood" download>${hudger.icon("download", 16)}Blood source</a>
+            <a href="assets/${site.slug}.blood" download>${loom.icon("download", 16)}Blood source</a>
         </footer>
     </body>
     </html>

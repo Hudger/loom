@@ -1,4 +1,4 @@
-// build.sh places the hudger_ui adapters and shared kit modules beside this file.
+// build.sh places the loom_canvas adapters and shared kit modules beside this file.
 import { loadCanvas } from './canvas.js'
 import { standalone } from './standalone.js'
 import { copy, toast } from './ui.js'

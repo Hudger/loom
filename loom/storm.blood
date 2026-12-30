@@ -1,0 +1,495 @@
+namespace loom
+
+// Winter-operations primitives for the Frontline storm control room.
+// Pure markup; pair with loom/storm.css and loom/storm.js.
+// Caller data escapes through loom.text / loom.attr. SVG path
+// data is author-owned constants, never caller input.
+
+pub struct StormRoute {
+    pub id: str
+    pub code: str
+    pub name: str
+    pub district: str
+    pub miles_tenths: u32
+    pub crew_id: str
+    pub unit: str
+    pub status: str
+    pub path: str
+    pub stops: Vec<u32>
+    pub px: u64
+    pub py: u64
+    pub blocked_from: u64 = 0
+    pub blocked_until: u64 = 0
+}
+
+pub struct StormCrew {
+    pub id: str
+    pub name: str
+    pub initials: str
+    pub truck: str
+    pub role: str
+    pub status: str
+}
+
+pub struct StormIncident {
+    pub id: str
+    pub title: str
+    pub location: str
+    pub route_id: str
+    pub from_tick: u64
+    pub to_tick: u64
+    pub severity: str
+    pub x: u64
+    pub y: u64
+}
+
+pub struct StormSite {
+    pub name: str
+    pub kind: str
+    pub route_id: str
+    pub route_code: str
+    pub status: str
+}
+
+/// Shift hour for a timeline tick: tick 0 is 4 AM, tick 8 is noon.
+pub fn storm_time(tick: u64) -> str {
+    let h = 4u64 + tick
+    if h < 12u64 {
+        "$h:00 AM"
+    } else if h == 12u64 {
+        "12:00 PM"
+    } else {
+        "${h - 12u64}:00 PM"
+    }
+}
+
+/// Percent cleared for a route at a tick. Short series hold their
+/// last value; anything past 100 clamps.
+pub fn route_pct(stops: Vec<u32>, tick: u64) -> u64 {
+    let n = stops.len()
+    if n == 0u64 {
+        return 0u64
+    }
+    let at = if tick < n { tick } else { n - 1u64 }
+    let v = stops[at].to_u64()
+    if v > 100u64 { 100u64 } else { v }
+}
+
+/// Tenths of a mile as a one-decimal label, e.g. 48.9 mi.
+pub fn tenths_label(t: u64) -> str {
+    "${t / 10u64}.${t % 10u64} mi"
+}
+
+/// Cleared tenths across every route at a tick.
+pub fn cleared_tenths(routes: Vec<StormRoute>, tick: u64) -> u64 {
+    let done: u64 = 0
+    for i in 0..routes.len() {
+        done += route_pct(routes[i].stops, tick) * routes[i].miles_tenths.to_u64() / 100u64
+    }
+    done
+}
+
+pub fn total_tenths(routes: Vec<StormRoute>) -> u64 {
+    let sum: u64 = 0
+    for i in 0..routes.len() {
+        sum += routes[i].miles_tenths.to_u64()
+    }
+    sum
+}
+
+/// Routes partly cleared at a tick: started but not finished.
+pub fn active_routes(routes: Vec<StormRoute>, tick: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0..routes.len() {
+        let p = route_pct(routes[i].stops, tick)
+        if p > 0u64 && p < 100u64 {
+            n += 1u64
+        }
+    }
+    n
+}
+
+/// Count moving plows, not routes still waiting for a blockage to clear.
+pub fn cutting_plows(routes: Vec<StormRoute>, tick: u64) -> u64 {
+    let count: u64 = 0
+    for r in routes {
+        let pct = route_pct(r.stops, tick)
+        let blocked = tick >= r.blocked_from && tick < r.blocked_until
+        if pct > 0 && pct < 100 && !blocked { count += 1 }
+    }
+    count
+}
+
+/// Incidents whose open window contains the tick.
+pub fn open_incidents(items: Vec<StormIncident>, tick: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0..items.len() {
+        if tick >= items[i].from_tick && tick < items[i].to_tick {
+            n += 1u64
+        }
+    }
+    n
+}
+
+/// Semantic color for a plow route status.
+pub fn route_tone(status: str) -> Tone {
+    match status {
+        "Cleared" => .Green
+        "Plowing" => .Blue
+        "En route" => .Violet
+        "Paused" => .Amber
+        "Blocked" => .Red
+        _ => .Neutral
+    }
+}
+
+/// Semantic color for an incident severity.
+pub fn incident_tone(severity: str) -> Tone {
+    match severity {
+        "Major" => .Red
+        "Minor" => .Amber
+        _ => .Neutral
+    }
+}
+
+/// Semantic color for a priority-site status.
+pub fn site_tone(status: str) -> Tone {
+    match status {
+        "Cleared" => .Green
+        "In progress" => .Blue
+        "Waiting" => .Amber
+        "Blocked" => .Red
+        _ => .Neutral
+    }
+}
+
+/// Semantic color for a crew status.
+pub fn crew_tone(status: str) -> Tone {
+    match status {
+        "On route" => .Blue
+        "On break" => .Amber
+        "Staged" => .Neutral
+        _ => .Neutral
+    }
+}
+
+priv fn incident_state_tone(state: str) -> Tone {
+    match state {
+        "Open now" => .Red
+        "Cleared" => .Green
+        _ => .Neutral
+    }
+}
+
+priv fn prog_str(stops: Vec<u32>) -> str {
+    let out: str = ""
+    for i in 0..stops.len() {
+        if i > 0u64 {
+            out.push(",")
+        }
+        out.push("${stops[i]}")
+    }
+    out
+}
+
+priv fn crew_at(crews: Vec<StormCrew>, id: str) -> u64 {
+    for i in 0..crews.len() {
+        if crews[i].id == id {
+            return i
+        }
+    }
+    0u64
+}
+
+priv fn assignment(routes: Vec<StormRoute>, crew_id: str) -> str {
+    for i in 0..routes.len() {
+        if routes[i].crew_id == crew_id {
+            return "${routes[i].code} ${routes[i].name}"
+        }
+    }
+    "Storm command"
+}
+
+/// Dense headline number with a Kineticons glyph, e.g. lane miles.
+pub fn storm_kpi(key: str, label: str, value: str, sub: str, glyph: str) -> str {
+    """
+    <div class="st-kpi" data-fl-kpi="${attr(key)}">
+        <span class="st-kpi-ic" aria-hidden="true">${icon(glyph, 19)}</span>
+        <div class="st-kpi-body"><span class="st-kpi-label">${text(label)}</span><strong data-fl-kpi-value>${text(value)}</strong><small data-fl-kpi-sub>${text(sub)}</small></div>
+    </div>
+    """
+}
+
+/// The readable list counterpart of the map: one toggle button per
+/// route with a progress bar. The browser layer keeps both in sync.
+pub fn storm_routes(routes: Vec<StormRoute>, tick: u64, selected: str) -> str {
+    let items: str = ""
+    for i in 0..routes.len() {
+        items.push(route_button(routes[i], tick, routes[i].id == selected))
+    }
+    """
+    <ul class="st-routes" aria-label="Plow routes">$items</ul>
+    """
+}
+
+priv fn route_button(r: StormRoute, tick: u64, on: bool) -> str {
+    let pct = route_pct(r.stops, tick)
+    let press = if on { "true" } else { "false" }
+    let cls = if on { " is-on" } else { "" }
+    """
+    <li><button type="button" class="st-route$cls" data-fl-route="${attr(r.id)}" data-code="${attr(r.code)}" data-name="${attr(r.name)}" data-blocked-from="${r.blocked_from}" data-blocked-until="${r.blocked_until}" data-crew="${attr(r.crew_id)}" data-miles="${r.miles_tenths}" data-prog="${attr(prog_str(r.stops))}" aria-pressed="$press" aria-label="${attr(r.code)} ${attr(r.name)}, ${attr(r.status)}, $pct percent cleared">
+        <span class="st-route-code" aria-hidden="true">${text(r.code)}</span>
+        <span class="st-route-main"><strong>${text(r.name)}</strong><small>${text(r.district)} · ${tenths_label(r.miles_tenths.to_u64())}</small></span>
+        ${badge(r.status, route_tone(r.status))}
+        <span class="st-bar" aria-hidden="true"><i style="width:$pct%" data-fl-bar></i></span>
+        <span class="st-pct" data-fl-pct>$pct%</span>
+    </button></li>
+    """
+}
+
+priv fn road_net(cls: str) -> str {
+    """
+    <g class="$cls" fill="none" stroke-linecap="round" aria-hidden="true">
+        <path d="M120,20 L120,460"/><path d="M200,20 L200,470"/><path d="M280,20 L285,470"/>
+        <path d="M360,20 L360,470"/><path d="M440,20 L445,470"/><path d="M520,20 L520,300"/>
+        <path d="M610,120 L610,440"/>
+        <path d="M20,100 L700,100"/><path d="M20,180 L700,180"/><path d="M20,260 L700,260"/>
+        <path d="M20,340 L560,340"/><path d="M20,420 L560,420"/>
+        <path d="M30,420 C180,300 200,180 360,120 C480,80 580,90 700,60"/>
+    </g>
+    """
+}
+
+priv fn storm_shape(r: StormRoute, tick: u64, on: bool) -> str {
+    let pct = route_pct(r.stops, tick)
+    let press = if on { "true" } else { "false" }
+    """
+    <g class="fl-r" data-fl-shape="${attr(r.id)}" data-code="${attr(r.code)}" data-name="${attr(r.name)}" data-miles="${r.miles_tenths}" data-prog="${attr(prog_str(r.stops))}" data-blocked-from="${r.blocked_from}" data-blocked-until="${r.blocked_until}" tabindex="0" role="button" aria-pressed="$press" aria-label="${attr(r.code)} ${attr(r.name)}: ${attr(r.status)}, $pct percent cleared">
+        <path class="fl-casing" d="${attr(r.path)}"/>
+        <path class="fl-line" d="${attr(r.path)}" pathLength="100"/>
+        <path class="fl-done" d="${attr(r.path)}" pathLength="100" data-fl-done stroke-dasharray="100" stroke-dashoffset="${100u64 - pct}"/>
+        <g class="fl-plow" data-fl-plow transform="translate(${r.px},${r.py})"><rect x="-20" y="-11" width="40" height="22" rx="7"/><text y="4.5">${text(r.unit)}</text></g>
+    </g>
+    """
+}
+
+priv fn storm_pin(m: StormIncident, tick: u64) -> str {
+    let open = tick >= m.from_tick && tick < m.to_tick
+    let past = tick >= m.to_tick
+    let state = if past { "is-past" } else if open { "is-open" } else { "is-next" }
+    let sev = if m.severity == "Major" { "fl-major" } else { "fl-minor" }
+    let label = "${m.severity} incident: ${m.title} at ${m.location}, ${storm_time(m.from_tick)} to ${storm_time(m.to_tick)}"
+    """
+    <g class="fl-pin $state $sev" data-fl-pin="${attr(m.id)}" data-from="${m.from_tick}" data-to="${m.to_tick}" transform="translate(${m.x},${m.y})" tabindex="0" role="button" aria-pressed="false" aria-label="${attr(label)}">
+        <circle class="fl-pulse" r="15"/>
+        <path class="fl-flag" d="M0,-10 L9,6 L-9,6 Z"/>
+        <text class="fl-bang" y="4">!</text>
+    </g>
+    """
+}
+
+/// The central interactive graphic: a fictional Alder Falls street map
+/// drawn as inline SVG, with one group per plow route and one pin per
+/// incident. The browser layer moves plows and reveals progress.
+pub fn storm_map(routes: Vec<StormRoute>, incidents: Vec<StormIncident>, tick: u64, selected: str) -> str {
+    let shapes: str = ""
+    for i in 0..routes.len() {
+        shapes.push(storm_shape(routes[i], tick, routes[i].id == selected))
+    }
+    let pins: str = ""
+    for i in 0..incidents.len() {
+        pins.push(storm_pin(incidents[i], tick))
+    }
+    """
+    <svg class="fl-map" viewBox="0 0 720 560" role="group" aria-label="Alder Falls plow routes and incidents">
+        <rect class="fl-ground" x="4" y="4" width="712" height="552" rx="16"/>
+        <path class="fl-lake" d="M4,478 C140,448 260,506 400,478 C500,458 600,486 716,466 L716,556 L4,556 Z"/>
+        <path class="fl-river" d="M596,4 C580,110 624,200 592,300 C572,368 590,440 578,500"/>
+        <rect class="fl-park" x="96" y="128" width="128" height="84" rx="10"/>
+        <rect class="fl-park" x="428" y="52" width="132" height="72" rx="10"/>
+        ${road_net("fl-under")}
+        ${road_net("fl-over")}
+        <g class="fl-dist" aria-hidden="true">
+            <text x="300" y="58" text-anchor="middle">Northgate</text>
+            <text x="238" y="228" text-anchor="middle">Old Mill</text>
+            <text x="150" y="452" text-anchor="middle">Lakeshore</text>
+            <text x="490" y="248" text-anchor="middle">Depot</text>
+        </g>
+        <g class="fl-street" aria-hidden="true">
+            <text x="380" y="170">Foundry Ave</text>
+            <text x="192" y="120" transform="rotate(-90 192,120)">Mill Rd</text>
+            <text x="420" y="250">5th St</text>
+            <text x="360" y="92">Ridge Rd</text>
+            <text x="300" y="462">Lakeshore Dr</text>
+            <text x="512" y="180" transform="rotate(-90 512,180)">Depot St</text>
+        </g>
+        <text class="fl-water" x="396" y="524" text-anchor="middle" aria-hidden="true">Alder Lake</text>
+        <text class="fl-water" x="616" y="220" transform="rotate(84 616,220)" text-anchor="middle" aria-hidden="true">Alder Creek</text>
+        $shapes
+        $pins
+        <g class="fl-compass" aria-hidden="true"><circle cx="672" cy="52" r="17"/><path d="M672,42 L677,58 L672,55 L667,58 Z"/><text x="672" y="78" text-anchor="middle">N</text></g>
+        <g class="fl-scale" aria-hidden="true"><path d="M548,536 L628,536 M548,530 L548,536 M628,530 L628,536"/><text x="588" y="524" text-anchor="middle">2 mi</text></g>
+        <text class="fl-note" x="24" y="542" aria-hidden="true">Fictional demo map · Alder Falls</text>
+    </svg>
+    """
+}
+
+/// One-line shift summary, e.g. 7:00 AM, 4 of 4 routes cutting.
+pub fn storm_status(routes: Vec<StormRoute>, incidents: Vec<StormIncident>, tick: u64) -> str {
+    let open = open_incidents(incidents, tick)
+    let active = active_routes(routes, tick)
+    let word = if open == 1u64 { "incident" } else { "incidents" }
+    "${storm_time(tick)} · $active of ${routes.len()} routes in progress · $open open $word · ${tenths_label(cleared_tenths(routes, tick))} of ${tenths_label(total_tenths(routes))} cleared"
+}
+
+/// Scrubbable shift timeline: play button, native range, tick marks,
+/// and a live status line. The browser layer replays the whole map.
+pub fn storm_timeline(ticks: u64, tick: u64, status: str, key: str = "fl") -> str {
+    let id = attr(key)
+    let marks: str = ""
+    for i in 0..ticks {
+        marks.push("<span>${storm_time(i)}</span>")
+    }
+    let max = if ticks == 0u64 { 0u64 } else { ticks - 1u64 }
+    """
+    <div class="st-time">
+        <button type="button" class="st-play" data-fl-play aria-label="Play shift hours" aria-pressed="false">
+            <span data-fl-ic-play>${icon("play", 18)}</span><span data-fl-ic-pause hidden>${icon("pause", 18)}</span>
+        </button>
+        <div class="st-scrub">
+            <div class="st-scrub-top"><label for="$id-tick">Shift hour</label><output id="$id-clock" data-fl-clock for="$id-tick">${text(storm_time(tick))}</output></div>
+            <input type="range" id="$id-tick" data-fl-tick min="0" max="$max" step="1" value="$tick" aria-describedby="$id-status">
+            <div class="st-ticks" aria-hidden="true">$marks</div>
+        </div>
+        <p class="st-status" id="$id-status" data-fl-status role="status">${text(status)}</p>
+    </div>
+    """
+}
+
+/// Detail cards for every route; the browser layer shows the selected one.
+pub fn storm_route_panels(routes: Vec<StormRoute>, crews: Vec<StormCrew>, tick: u64, selected: str) -> str {
+    let out: str = ""
+    for i in 0..routes.len() {
+        out.push(route_panel(routes[i], crews[crew_at(crews, routes[i].crew_id)], tick, routes[i].id == selected))
+    }
+    out
+}
+
+priv fn route_panel(r: StormRoute, c: StormCrew, tick: u64, show: bool) -> str {
+    let pct = route_pct(r.stops, tick)
+    let hide = if show { "" } else { " hidden" }
+    """
+    <article class="st-panel" data-fl-panel="${attr(r.id)}"$hide aria-label="${attr(r.code)} ${attr(r.name)} details">
+        <div class="st-panel-top"><span class="st-route-code" aria-hidden="true">${text(r.code)}</span><div><strong>${text(r.name)}</strong><small>${text(r.district)} · ${tenths_label(r.miles_tenths.to_u64())} · ${text(c.truck)}</small></div>${badge(r.status, route_tone(r.status))}</div>
+        <div class="st-meter" role="img" aria-label="$pct percent cleared"><i style="width:$pct%" data-fl-bar></i></div>
+        <dl class="st-facts">
+            <div><dt>Cleared</dt><dd data-fl-pct>$pct%</dd></div>
+            <div><dt>As of</dt><dd data-fl-when>${text(storm_time(tick))}</dd></div>
+            <div><dt>Crew</dt><dd>${text(c.name)} · ${text(c.status)}</dd></div>
+        </dl>
+    </article>
+    """
+}
+
+/// Detail cards for every crew with their current assignment.
+pub fn storm_crew_panels(crews: Vec<StormCrew>, routes: Vec<StormRoute>, tick: u64, selected: str) -> str {
+    let out: str = ""
+    for i in 0..crews.len() {
+        out.push(crew_panel(crews[i], assignment(routes, crews[i].id), tick, crews[i].id == selected))
+    }
+    out
+}
+
+priv fn crew_panel(c: StormCrew, job: str, tick: u64, show: bool) -> str {
+    let hide = if show { "" } else { " hidden" }
+    """
+    <article class="st-panel" data-fl-panel="${attr(c.id)}"$hide aria-label="${attr(c.name)} details">
+        <div class="st-panel-top">${avatar(c.initials, "", crew_tone(c.status))}<div><strong>${text(c.name)}</strong><small>${text(c.role)} · ${text(c.truck)}</small></div>${badge(c.status, crew_tone(c.status))}</div>
+        <dl class="st-facts">
+            <div><dt>Assignment</dt><dd>${text(job)}</dd></div>
+            <div><dt>As of</dt><dd data-fl-when>${text(storm_time(tick))}</dd></div>
+            <div><dt>Contact</dt><dd>Dispatch channel 3</dd></div>
+        </dl>
+    </article>
+    """
+}
+
+/// Crew roster: one toggle button per crew with status badge.
+pub fn storm_crews(crews: Vec<StormCrew>, selected: str) -> str {
+    let items: str = ""
+    for i in 0..crews.len() {
+        items.push(crew_chip(crews[i], crews[i].id == selected))
+    }
+    """
+    <ul class="st-crews" aria-label="Crews">$items</ul>
+    """
+}
+
+priv fn crew_chip(c: StormCrew, on: bool) -> str {
+    let press = if on { "true" } else { "false" }
+    let cls = if on { " is-on" } else { "" }
+    """
+    <li><button type="button" class="st-crew$cls" data-fl-crew="${attr(c.id)}" aria-pressed="$press" aria-label="${attr(c.name)}, ${attr(c.truck)}, ${attr(c.status)}">
+        ${avatar(c.initials, "", crew_tone(c.status))}
+        <span class="st-crew-main"><strong>${text(c.name)}</strong><small>${text(c.truck)} · ${text(c.role)}</small></span>
+        ${badge(c.status, crew_tone(c.status))}
+    </button></li>
+    """
+}
+
+/// Incident cards with acknowledge and locate actions.
+pub fn storm_incidents(items: Vec<StormIncident>, tick: u64) -> str {
+    let cards: str = ""
+    for i in 0..items.len() {
+        cards.push(incident_card(items[i], tick))
+    }
+    """
+    <ul class="st-incs">$cards<li class="st-clear" data-fl-clear hidden>${icon("check", 16)}<span>All clear — every incident is resolved or acknowledged.</span></li></ul>
+    """
+}
+
+priv fn incident_card(m: StormIncident, tick: u64) -> str {
+    let open = tick >= m.from_tick && tick < m.to_tick
+    let past = tick >= m.to_tick
+    let state = if past { "Cleared" } else if open { "Open now" } else { "Scheduled" }
+    let cls = if past { " is-past" } else if open { " is-open" } else { " is-next" }
+    let ack_off = if open { "" } else { " disabled" }
+    let ack_label = if open { "Acknowledge" } else if past { "Cleared" } else { "Opens ${storm_time(m.from_tick)}" }
+    """
+    <li><article class="st-inc$cls" data-fl-card="${attr(m.id)}" data-from="${m.from_tick}" data-to="${m.to_tick}" aria-label="${attr(m.severity)} incident: ${attr(m.title)}">
+        <div class="st-inc-top">${badge(m.severity, incident_tone(m.severity))}<span class="st-state" data-fl-state>${badge(state, incident_state_tone(state))}</span></div>
+        <strong>${text(m.title)}</strong>
+        <small>${text(m.location)} · ${text(storm_time(m.from_tick))} – ${text(storm_time(m.to_tick))}</small>
+        <div class="st-inc-act">
+            <button type="button" class="h-btn h-outline h-sm" data-fl-ack="${attr(m.id)}"$ack_off>${icon("check", 15)}<span>$ack_label</span></button>
+            <button type="button" class="h-btn h-ghost h-sm" data-fl-locate="${attr(m.id)}">${icon("crosshair", 15)}<span>Show on map</span></button>
+        </div>
+    </article></li>
+    """
+}
+
+/// Priority sites with the route that serves each one.
+pub fn storm_sites(sites: Vec<StormSite>) -> str {
+    let rows: str = ""
+    for i in 0..sites.len() {
+        rows.push(site_row(sites[i]))
+    }
+    """
+    <div class="st-tablewrap"><table class="h-table st-sites">
+        <caption>Priority sites by plow route</caption>
+        <thead><tr><th scope="col">Site</th><th scope="col">Route</th><th scope="col">Status</th><th scope="col"><span class="st-sr">Action</span></th></tr></thead>
+        <tbody>$rows</tbody>
+    </table></div>
+    """
+}
+
+priv fn site_row(s: StormSite) -> str {
+    """
+    <tr>
+        <td><strong>${text(s.name)}</strong><small class="st-cell-sub">${text(s.kind)}</small></td>
+        <td>${text(s.route_code)}</td>
+        <td>${badge(s.status, site_tone(s.status))}</td>
+        <td class="st-act"><button type="button" class="h-btn h-ghost h-sm" data-fl-goto="${attr(s.route_id)}">${icon("map-pin", 15)}<span>View route</span></button></td>
+    </tr>
+    """
+}

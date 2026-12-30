@@ -70,12 +70,12 @@ test "punch assign updates the ticket and appends history" {
 }
 
 test "punch kit labels stay muted except urgent" {
-    assert hudger.punch_priority_kind("Urgent") == "urgent"
-    assert hudger.punch_priority_kind("High") == "high"
-    assert hudger.punch_priority_kind("Normal") == "normal"
-    assert hudger.punch_filter_label(0) == "Open"
-    assert hudger.punch_filter_label(1) == "Closed"
-    assert hudger.punch_assignees().len() == 5
+    assert loom.punch_priority_kind("Urgent") == "urgent"
+    assert loom.punch_priority_kind("High") == "high"
+    assert loom.punch_priority_kind("Normal") == "normal"
+    assert loom.punch_filter_label(0) == "Open"
+    assert loom.punch_filter_label(1) == "Closed"
+    assert loom.punch_assignees().len() == 5
 }
 
 test "ticket fragment renders an embeddable island without a second main landmark" {

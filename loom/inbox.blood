@@ -1,0 +1,38 @@
+namespace loom
+
+// Punchlist inbox pure helpers: crew, labels and initials for the
+// dispatch triage demo. Pair with loom_web/inbox.blood widgets.
+
+/// Crew that can take a ticket. First entry means nobody yet.
+pub fn punch_assignees() -> Vec<str> {
+    ["Unassigned", "Maya R.", "Priya N.", "J. Lindqvist", "T. Marsh"]
+}
+
+/// Human label for a filter tab. 0 is open, 1 is closed, 2 is all.
+pub fn punch_filter_label(f: u32) -> str {
+    match f {
+        1 => "Closed",
+        2 => "All",
+        _ => "Open",
+    }
+}
+
+/// CSS kind for a priority badge. Keeps the single ember token for urgent.
+pub fn punch_priority_kind(p: str) -> str {
+    match p {
+        "Urgent" => "urgent",
+        "High" => "high",
+        _ => "normal",
+    }
+}
+
+/// Two-letter mark for the crew menu. Unknown names stay neutral.
+pub fn punch_initials(name: str) -> str {
+    match name {
+        "Maya R." => "MR",
+        "Priya N." => "PN",
+        "J. Lindqvist" => "JL",
+        "T. Marsh" => "TM",
+        _ => "--",
+    }
+}

@@ -3,7 +3,7 @@ import { createCanvas } from '../dist/assets/canvas.js'
 import { standalone } from '../dist/assets/standalone.js'
 
 for (const file of ['canvas.js', 'standalone.js', 'canvas.css']) {
-  assert.equal(await Bun.file(`dist/assets/${file}`).text(), await Bun.file(`hudger_ui/${file}`).text())
+  assert.equal(await Bun.file(`dist/assets/${file}`).text(), await Bun.file(`loom_canvas/${file}`).text())
 }
 
 const module = await WebAssembly.compile(await Bun.file('dist/assets/canvas.wasm').arrayBuffer())

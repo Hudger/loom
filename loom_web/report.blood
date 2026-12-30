@@ -1,0 +1,187 @@
+namespace loom_web
+
+/// A selectable figure. The caller owns both the metric and its comparison window.
+pub struct Indicator {
+    pub key: str
+    pub title: str
+    pub value: u32
+    pub previous: u32
+    pub unit: loom.ReadingUnit
+    pub selected: bool
+    pub compare: bool = true
+}
+
+pub fn indicator<M: Storable>(mut v: web.View<M>, item: Indicator, select: () -> M) {
+    let current = loom.reading_label(item.value.to_u64(), item.unit)
+    let old = loom.reading_label(item.previous.to_u64(), item.unit)
+    let detail = if item.compare { "${item.title}: $current, previous $old" } else { "${item.title}: $current" }
+    v.el("button", key: item.key, class: "h-indicator", label: detail, title: detail) { v =>
+        v.attr("type", "button")
+        v.attr("aria-pressed", if item.selected { "true" } else { "false" })
+        v.on_click(select())
+        v.span { v => v.text(item.title) }
+        v.el("strong") { v => v.text(current) }
+        if item.compare {
+            let direction = if item.value == item.previous { "flat" } else if item.value > item.previous { "up" } else { "down" }
+            v.el("small") { v =>
+                v.attr("data-change", direction)
+                v.text(loom.relative_change(item.value, item.previous))
+            }
+        }
+    }
+}
+
+pub struct Window {
+    pub key: str
+    pub title: str
+    pub selected: bool
+}
+
+pub fn period_switch<M: Storable>(mut v: web.View<M>, choices: Vec<Window>, pick: u32 -> M) {
+    v.div(class: "h-period-switch", role: "group", label: "Report period") { v =>
+        for i in 0..choices.len() {
+            let key = choices[i].key.clone()
+            let title = choices[i].title.clone()
+            let selected = choices[i].selected
+            v.el("button", key: key, class: "h-period") { v =>
+                v.attr("type", "button")
+                v.attr("aria-pressed", if selected { "true" } else { "false" })
+                v.on_click(pick(i.to_u32()))
+                v.text(title)
+            }
+        }
+    }
+}
+
+priv fn trace_key(index: u32, last: u32, key: str) -> Option<u32> {
+    if key == "ArrowLeft" && index > 0 { return .Some(index - 1) }
+    if key == "ArrowRight" && index < last { return .Some(index + 1) }
+    if key == "Home" { return .Some(0) }
+    if key == "End" { return .Some(last) }
+    .None
+}
+
+/// Use one tab stop for the entire series. After a keyboard selection, the host
+/// should move focus to `trace/point-N` (see the report example).
+pub fn daily_trace<M: Storable>(mut v: web.View<M>, t: loom.Trend, selected: u32, pick: u32 -> M) {
+    let n = t.readings.len()
+    if n < 2 {
+        v.p(class: "h-muted", role: "status") { v => v.text("Add at least two readings to compare.") }
+        return
+    }
+    let high = loom.trend_limit(t)
+    let active = std.num.min(selected.to_u64(), n - 1)
+    let last = (n - 1).to_u32()
+    v.div(key: "trace", class: "h-comparison", role: "group", label: t.title) { v =>
+        v.div(class: "h-comparison-chart") { v =>
+            // Only numeric geometry and closed units enter the trusted SVG and axis.
+            v.html(web.Html.trusted(loom.comparison_axis(t)))
+            v.div(class: "h-comparison-canvas") { v =>
+                v.html(web.Html.trusted(loom.comparison_ink(t)))
+                v.div(class: "h-trace-markers") { v =>
+                    for i in 0..n {
+                        let point = i.to_u32()
+                        let key = "point-$point"
+                        let date = t.readings[i].label.clone()
+                        let current = loom.reading_label(t.readings[i].value.to_u64(), t.unit)
+                        let prior = loom.reading_label(t.readings[i].previous.to_u64(), t.unit)
+                        let prior_date = t.readings[i].previous_label.clone()
+                        let label = if t.compare { "$date: $current, $prior_date: $prior" } else { "$date: $current" }
+                        let offset = 10000u64 - t.readings[i].value.to_u64() * 10000 / high
+                        let edge = if i * 3 < n { "start" } else if i * 3 >= n * 2 { "end" } else { "middle" }
+                        let on = i == active
+                        v.el("button", key: key, class: "h-trace-point", label: label) { v =>
+                            v.attr("type", "button")
+                            v.attr("style", "--y:$offset")
+                            v.attr("data-edge", edge)
+                            v.attr("aria-pressed", if on { "true" } else { "false" })
+                            v.attr("tabindex", if on { "0" } else { "-1" })
+                            v.attr("aria-keyshortcuts", "ArrowLeft ArrowRight Home End")
+                            v.on_click(pick(point))
+                            v.on(web.KEY_DOWN) { e =>
+                                if e.alt || e.ctrl || e.meta || e.composing { return .None }
+                                if trace_key(point, last, e.key) is .Some(to) { return .Some(pick(to)) }
+                                .None
+                            }
+                            v.span(class: "h-trace-tip", decorative: true) { v =>
+                                v.el("strong") { v => v.text("$date · $current") }
+                                if t.compare { v.span { v => v.text("$prior_date · $prior") } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        v.div(class: "h-comparison-labels", decorative: true) { v =>
+            for i in 0..5 {
+                let date = t.readings[(i * (n - 1) + 2) / 4].label.clone()
+                v.span { v => v.text(date) }
+            }
+        }
+    }
+}
+
+pub struct ServiceShare {
+    pub key: str
+    pub name: str
+    pub amount: u32
+    pub total: u32
+    pub selected: bool
+    pub tone: loom.Tone = .Violet
+}
+
+/// A ranking row and filter in one. Shares are relative to the full total,
+/// never to the service that happened to rank first.
+pub fn service_share<M: Storable>(mut v: web.View<M>, row: ServiceShare, pick: () -> M) {
+    let total = row.total.to_u64()
+    let share = if total == 0 { 0u64 } else { std.num.min(10000u64, row.amount.to_u64() * 10000 / total) }
+    let cls = "h-service-share h-${loom.tone(row.tone)}"
+    let amount = loom.whole_price(row.amount.to_u64())
+    v.el("button", key: row.key, class: cls) { v =>
+        v.attr("type", "button")
+        v.attr("aria-pressed", if row.selected { "true" } else { "false" })
+        v.on_click(pick())
+        v.span { v =>
+            v.text(row.name)
+            if row.selected { icon(mut v, "check") }
+        }
+        v.el("strong") { v => v.text(amount) }
+        v.el("i", decorative: true) { v =>
+            v.el("b", class: "h-ink-stripe") { v => v.attr("style", "--share:$share") }
+        }
+    }
+}
+
+pub struct LedgerVisit {
+    pub key: str
+    pub account: str
+    pub service: str
+    pub operator: str
+    pub duration: str
+    pub amount: str
+    pub location: str
+    pub note: str
+    pub expanded: bool
+}
+
+pub fn visit_row<M: Storable>(mut v: web.View<M>, row: LedgerVisit, toggle: () -> M) {
+    v.div(key: row.key, class: "h-visit-row") { v =>
+        v.el("button", key: "details", class: "h-visit-toggle") { v =>
+            v.attr("type", "button")
+            v.attr("aria-expanded", if row.expanded { "true" } else { "false" })
+            v.on_click(toggle())
+            v.el("strong") { v => v.text(row.account) }
+            v.span(class: "h-visit-service") { v => v.text(row.service) }
+            v.span(class: "h-visit-who") { v => v.text(row.operator) }
+            v.span(class: "h-visit-hours") { v => v.text(row.duration) }
+            v.el("b") { v => v.text(row.amount) }
+            icon(mut v, "chevron-down")
+        }
+        if row.expanded {
+            v.div(class: "h-visit-note") { v =>
+                v.span { v => icon(mut v, "map-pin"); v.text(row.location) }
+                v.p { v => v.text(row.note) }
+            }
+        }
+    }
+}

@@ -3,5 +3,5 @@ namespace bridge
 /// The same four-week service cycle that drives the Blood Web app.
 @export("care")
 pub fn care(area: u32, weekly: u32, edging: u32, beds: u32) -> u32 {
-    hudger.care_total(hudger.CarePlan { area, weekly: weekly != 0, edging: edging != 0, beds: beds != 0 }).cycle
+    loom.care_total(loom.CarePlan { area, weekly: weekly != 0, edging: edging != 0, beds: beds != 0 }).cycle
 }

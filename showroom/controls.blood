@@ -5,71 +5,71 @@ namespace showroom
 
 pub fn buttons() -> str {
     let variants = """
-    <div class="ctl-row">${hudger.button("Save job", "save-job", hudger.Button { glyph: "check" })}${hudger.button("Preview", "preview", hudger.Button { kind: .Outline, glyph: "eye" })}${hudger.button("Not now", "cancel", hudger.Button { kind: .Ghost })}${hudger.button("Duplicate", "duplicate", hudger.Button { kind: .Soft, glyph: "copy" })}${hudger.button("Delete", "delete", hudger.Button { kind: .Danger, glyph: "trash-2" })}</div>
+    <div class="ctl-row">${loom.button("Save job", "save-job", loom.Button { glyph: "check" })}${loom.button("Preview", "preview", loom.Button { kind: .Outline, glyph: "eye" })}${loom.button("Not now", "cancel", loom.Button { kind: .Ghost })}${loom.button("Duplicate", "duplicate", loom.Button { kind: .Soft, glyph: "copy" })}${loom.button("Delete", "delete", loom.Button { kind: .Danger, glyph: "trash-2" })}</div>
     """
     let sizes = """
-    <div class="ctl-grid"><div class="ctl-row">${hudger.button("Small save", "save-job", hudger.Button { glyph: "check", small: true })}${hudger.button("Small preview", "preview", hudger.Button { kind: .Outline, small: true })}${hudger.button("Small ghost", "cancel", hudger.Button { kind: .Ghost, small: true })}</div><div class="ctl-row">${hudger.button("Booked out", "booked", hudger.Button { glyph: "calendar", disabled: true })}${hudger.icon_button("Search jobs", "search", "search-jobs")}${hudger.icon_button("Add job", "plus", "add-job", .Primary)}${hudger.icon_button("Export", "download", "export", .Outline)}</div></div>
+    <div class="ctl-grid"><div class="ctl-row">${loom.button("Small save", "save-job", loom.Button { glyph: "check", small: true })}${loom.button("Small preview", "preview", loom.Button { kind: .Outline, small: true })}${loom.button("Small ghost", "cancel", loom.Button { kind: .Ghost, small: true })}</div><div class="ctl-row">${loom.button("Booked out", "booked", loom.Button { glyph: "calendar", disabled: true })}${loom.icon_button("Search jobs", "search", "search-jobs")}${loom.icon_button("Add job", "plus", "add-job", .Primary)}${loom.icon_button("Export", "download", "export", .Outline)}</div></div>
     """
-    let seg = hudger.segmented("Schedule view", ["Day", "Week", "Month"], 1)
+    let seg = loom.segmented("Schedule view", ["Day", "Week", "Month"], 1)
     let seg_demo = """
     <div class="ctl-col">$seg<p class="h-hint">Native radios, so arrow keys and screen readers get grouping for free.</p></div>
     """
     let copy_demo = """
-    <div class="ctl-row">${hudger.copy_button("Copy quote link", "https://hudger.example/quotes/1042")} ${hudger.button("Dispatch crew", "dispatch", hudger.Button { glyph: "truck" })}</div>
+    <div class="ctl-row">${loom.copy_button("Copy quote link", "https://loom.example/quotes/1042")} ${loom.button("Dispatch crew", "dispatch", loom.Button { glyph: "truck" })}</div>
     """
     let tools = """
-    <div class="ctl-row" role="toolbar" aria-label="Job tools">${hudger.icon_button("Search jobs", "search", "search-jobs")}${hudger.icon_button("Add job", "plus", "add-job", .Primary)}${hudger.icon_button("Download schedule", "download", "export", .Outline)}${hudger.icon_button("Call customer", "phone", "call", .Soft)}</div>
+    <div class="ctl-row" role="toolbar" aria-label="Job tools">${loom.icon_button("Search jobs", "search", "search-jobs")}${loom.icon_button("Add job", "plus", "add-job", .Primary)}${loom.icon_button("Download schedule", "download", "export", .Outline)}${loom.icon_button("Call customer", "phone", "call", .Soft)}</div>
     """
     let out: str = ""
-    out.push(spec("Button variants", "Five tones for five jobs: commit, preview, defer, duplicate, destroy.", variants, r#"hudger.button("Save job", "save-job", hudger.Button { glyph: "check" })"#))
-    out.push(spec("Sizes and states", "Compact rows, disabled days and icon-only actions with real labels.", sizes, r#"hudger.icon_button("Search jobs", "search", "search-jobs")"#))
-    out.push(spec("Segmented choice", "Day, week or month on one native radiogroup with a pill highlight.", seg_demo, r#"hudger.segmented("Schedule view", ["Day", "Week", "Month"], 1)"#))
-    out.push(spec("Copy to clipboard", "Copies the quote link and confirms with a toast, no navigation.", copy_demo, r#"hudger.copy_button("Copy quote link", "https://hudger.example/quotes/1042")"#))
-    out.push(spec("Icon toolbar", "A labeled toolbar of square actions; every icon carries its name.", tools, r#"hudger.icon_button("Add job", "plus", "add-job", .Primary)"#))
+    out.push(spec("Button variants", "Five tones for five jobs: commit, preview, defer, duplicate, destroy.", variants, r#"loom.button("Save job", "save-job", loom.Button { glyph: "check" })"#))
+    out.push(spec("Sizes and states", "Compact rows, disabled days and icon-only actions with real labels.", sizes, r#"loom.icon_button("Search jobs", "search", "search-jobs")"#))
+    out.push(spec("Segmented choice", "Day, week or month on one native radiogroup with a pill highlight.", seg_demo, r#"loom.segmented("Schedule view", ["Day", "Week", "Month"], 1)"#))
+    out.push(spec("Copy to clipboard", "Copies the quote link and confirms with a toast, no navigation.", copy_demo, r#"loom.copy_button("Copy quote link", "https://loom.example/quotes/1042")"#))
+    out.push(spec("Icon toolbar", "A labeled toolbar of square actions; every icon carries its name.", tools, r#"loom.icon_button("Add job", "plus", "add-job", .Primary)"#))
     out
 }
 
 pub fn forms() -> str {
     let contact_demo = """
-    <div class="ctl-grid"><div>${hudger.text_input("ctl-f-name", "Full name", "Jordan Ellis", "", "Who meets the crew on site.", "", "text", true)}</div><div>${hudger.text_input("ctl-f-phone", "Mobile", "(970) 555-0142", "", "For day-of arrival texts.", "", "tel", true)}</div></div>
+    <div class="ctl-grid"><div>${loom.text_input("ctl-f-name", "Full name", "Jordan Ellis", "", "Who meets the crew on site.", "", "text", true)}</div><div>${loom.text_input("ctl-f-phone", "Mobile", "(970) 555-0142", "", "For day-of arrival texts.", "", "tel", true)}</div></div>
     """
     let notes_demo = """
-    <div class="ctl-grid"><div>${hudger.select_input("ctl-f-service", "Service", ["Mowing", "Leaf cleanup", "Mulch beds", "Aeration"], 2, "Mulch is the usual upsell in October.")}</div><div>${hudger.textarea_input("ctl-f-notes", "Gate and pets", "Gate code, dogs, locked side yard…", "", "Crew reads this before ringing the bell.")}</div></div>
+    <div class="ctl-grid"><div>${loom.select_input("ctl-f-service", "Service", ["Mowing", "Leaf cleanup", "Mulch beds", "Aeration"], 2, "Mulch is the usual upsell in October.")}</div><div>${loom.textarea_input("ctl-f-notes", "Gate and pets", "Gate code, dogs, locked side yard…", "", "Crew reads this before ringing the bell.")}</div></div>
     """
     let services: Vec<str> = ["Mowing", "Leaf cleanup", "Mulch beds", "Aeration", "Hedge trimming", "Lawn edging", "Tree pruning", "Irrigation repair", "Sod installation", "Snow removal"]
-    let search_demo = "<div class='ctl-col' style='max-width:400px'>${hudger.select_input("ctl-f-search", "Service type", services)}</div>"
+    let search_demo = "<div class='ctl-col' style='max-width:400px'>${loom.select_input("ctl-f-search", "Service type", services)}</div>"
     let choices_demo = """
-    <div class="ctl-col" data-ctl-choices><div class="ctl-grid"><div>${hudger.check_row("ctl-c-mow", "Mowing", "Every Thursday", true)}</div><div>${hudger.check_row("ctl-c-edge", "Edging", "Along walks and beds")}</div></div><div class="ctl-grid"><div>${hudger.radio_row("ctl-visit", "ctl-visit-first", "First visit", "Walk it with the customer", true)}</div><div>${hudger.radio_row("ctl-visit", "ctl-visit-repeat", "Repeat route", "Crew has the gate code")}</div></div><p class="h-hint" data-ctl-summary aria-live="polite">Nothing selected yet</p></div>
+    <div class="ctl-col" data-ctl-choices><div class="ctl-grid"><div>${loom.check_row("ctl-c-mow", "Mowing", "Every Thursday", true)}</div><div>${loom.check_row("ctl-c-edge", "Edging", "Along walks and beds")}</div></div><div class="ctl-grid"><div>${loom.radio_row("ctl-visit", "ctl-visit-first", "First visit", "Walk it with the customer", true)}</div><div>${loom.radio_row("ctl-visit", "ctl-visit-repeat", "Repeat route", "Crew has the gate code")}</div></div><p class="h-hint" data-ctl-summary aria-live="polite">Nothing selected yet</p></div>
     """
     let switch_demo = """
-    <div class="ctl-grid"><div>${hudger.switch_row("ctl-s-sms", "Arrival texts", "Customer gets an on-my-way note.", true)}</div><div>${hudger.switch_row("ctl-s-photo", "Photo report", "After photos with every invoice.")}</div></div>
+    <div class="ctl-grid"><div>${loom.switch_row("ctl-s-sms", "Arrival texts", "Customer gets an on-my-way note.", true)}</div><div>${loom.switch_row("ctl-s-photo", "Photo report", "After photos with every invoice.")}</div></div>
     """
     let media_demo = """
-    <div class="ctl-grid"><div>${hudger.range_row("ctl-r-lawn", "Lawn size", 0, 20000, 8500, "sq ft", "Drives the mowing estimate.")}</div><div>${hudger.file_row("ctl-f-photo", "Yard photo", "A wide shot of the front slope helps.", "image/*")}</div></div>
+    <div class="ctl-grid"><div>${loom.range_row("ctl-r-lawn", "Lawn size", 0, 20000, 8500, "sq ft", "Drives the mowing estimate.")}</div><div>${loom.file_row("ctl-f-photo", "Yard photo", "A wide shot of the front slope helps.", "image/*")}</div></div>
     """
-    let validation_demo = hudger.estimate_request("ctl-v")
+    let validation_demo = loom.estimate_request("ctl-v")
     let out: str = ""
-    out.push(spec("Text fields", "Required name and phone with hints; errors announce when present.", contact_demo, r#"hudger.text_input("ctl-f-name", "Full name", "Jordan Ellis", "", "Who meets the crew.", "", "text", true)"#))
-    out.push(spec("Notes and select", "A service picker beside a crew note; both ride the same field grid.", notes_demo, r#"hudger.select_input("ctl-f-service", "Service", ["Mowing", "Leaf cleanup", "Mulch beds"], 2)"#))
-    out.push(spec("Searchable dropdown", "Search appears automatically at 10 options. Type to filter, use the arrow keys to move and press Enter to choose.", search_demo, r#"hudger.select_input("ctl-f-search", "Service type", [
+    out.push(spec("Text fields", "Required name and phone with hints; errors announce when present.", contact_demo, r#"loom.text_input("ctl-f-name", "Full name", "Jordan Ellis", "", "Who meets the crew.", "", "text", true)"#))
+    out.push(spec("Notes and select", "A service picker beside a crew note; both ride the same field grid.", notes_demo, r#"loom.select_input("ctl-f-service", "Service", ["Mowing", "Leaf cleanup", "Mulch beds"], 2)"#))
+    out.push(spec("Searchable dropdown", "Search appears automatically at 10 options. Type to filter, use the arrow keys to move and press Enter to choose.", search_demo, r#"loom.select_input("ctl-f-search", "Service type", [
     "Mowing", "Leaf cleanup", "Mulch beds", "Aeration", "Hedge trimming",
     "Lawn edging", "Tree pruning", "Irrigation repair", "Sod installation", "Snow removal",
 ])"#))
-    out.push(spec("Checks and radios", "Native boxes with a live plain-language summary underneath.", choices_demo, r#"hudger.check_row("ctl-c-mow", "Mowing", "Every Thursday", true)"#))
-    out.push(spec("Switches", "Two notification toggles on role=switch; state stays in the checkbox.", switch_demo, r#"hudger.switch_row("ctl-s-sms", "Arrival texts", "Customer gets a note.", true)"#))
-    out.push(spec("Slider and file", "Lawn size drives the estimate; the picker names the chosen photo.", media_demo, r#"hudger.range_row("ctl-r-lawn", "Lawn size", 0, 20000, 8500, "sq ft")"#))
-    out.push(spec("Inline validation", "Submit the form to check required fields and email format.", validation_demo, r#"hudger.estimate_request("ctl-v")"#))
+    out.push(spec("Checks and radios", "Native boxes with a live plain-language summary underneath.", choices_demo, r#"loom.check_row("ctl-c-mow", "Mowing", "Every Thursday", true)"#))
+    out.push(spec("Switches", "Two notification toggles on role=switch; state stays in the checkbox.", switch_demo, r#"loom.switch_row("ctl-s-sms", "Arrival texts", "Customer gets a note.", true)"#))
+    out.push(spec("Slider and file", "Lawn size drives the estimate; the picker names the chosen photo.", media_demo, r#"loom.range_row("ctl-r-lawn", "Lawn size", 0, 20000, 8500, "sq ft")"#))
+    out.push(spec("Inline validation", "Submit the form to check required fields and email format.", validation_demo, r#"loom.estimate_request("ctl-v")"#))
     out
 }
 
 pub fn navigation() -> str {
-    let crumbs = hudger.breadcrumbs([hudger.Crumb { label: "Jobs", href: "/jobs" }, hudger.Crumb { label: "1042 Maple St", href: "/jobs/1042" }])
+    let crumbs = loom.breadcrumbs([loom.Crumb { label: "Jobs", href: "/jobs" }, loom.Crumb { label: "1042 Maple St", href: "/jobs/1042" }])
     let crumb_demo = """
     <div class="ctl-col">$crumbs<p class="h-hint">Links are samples: they toast instead of leaving the demo.</p></div>
     """
-    let pager = hudger.pagination(3, 12)
+    let pager = loom.pagination(3, 12)
     let pane_plan: str = """
-    <p class="h-muted">Crew, arrival window and gate code for Thursday at 1042 Maple St.</p><div class="ctl-row" style="margin-top:10px">${hudger.badge("Scheduled", .Violet)}${hudger.badge("Crew B", .Blue)}</div>
+    <p class="h-muted">Crew, arrival window and gate code for Thursday at 1042 Maple St.</p><div class="ctl-row" style="margin-top:10px">${loom.badge("Scheduled", .Violet)}${loom.badge("Crew B", .Blue)}</div>
     """
     let pane_route: str = """
     <p class="h-muted">Four stops, 38 minutes of drive time, mulch loaded Wednesday night.</p>
@@ -77,37 +77,37 @@ pub fn navigation() -> str {
     let pane_notes: str = """
     <p class="h-muted">Side gate sticks; bring the narrow mower. Dog is friendly.</p>
     """
-    let job_tabs = hudger.tabs([hudger.TabItem { id: "ctl-tab-plan", label: "Plan", glyph: "calendar", body: pane_plan }, hudger.TabItem { id: "ctl-tab-route", label: "Route", glyph: "truck", body: pane_route }, hudger.TabItem { id: "ctl-tab-notes", label: "Notes", glyph: "file-text", body: pane_notes }], 0)
-    let faq = hudger.accordion([hudger.AccItem { title: "What if it rains?", body: "We slide mowing one day and text you by <strong>7 AM</strong>." }, hudger.AccItem { title: "Do I need to be home?", body: "No. Leave the gate unlocked and we send <strong>before and after photos</strong>." }, hudger.AccItem { title: "How do extras work?", body: "Reply to any quote text; extras join the <strong>next visit</strong>." }], 0)
+    let job_tabs = loom.tabs([loom.TabItem { id: "ctl-tab-plan", label: "Plan", glyph: "calendar", body: pane_plan }, loom.TabItem { id: "ctl-tab-route", label: "Route", glyph: "truck", body: pane_route }, loom.TabItem { id: "ctl-tab-notes", label: "Notes", glyph: "file-text", body: pane_notes }], 0)
+    let faq = loom.accordion([loom.AccItem { title: "What if it rains?", body: "We slide mowing one day and text you by <strong>7 AM</strong>." }, loom.AccItem { title: "Do I need to be home?", body: "No. Leave the gate unlocked and we send <strong>before and after photos</strong>." }, loom.AccItem { title: "How do extras work?", body: "Reply to any quote text; extras join the <strong>next visit</strong>." }], 0)
     let out: str = ""
-    out.push(spec("Breadcrumbs", "Two levels deep; the current job renders as text, never a link.", crumb_demo, r#"hudger.breadcrumbs([hudger.Crumb { label: "Jobs", href: "/jobs" }])"#))
-    out.push(spec("Pagination", "Twelve pages of customers; prev and next disable at the ends.", pager, r#"hudger.pagination(3, 12)"#))
-    out.push(spec("Tabs", "Plan, route and notes with arrow-key travel and true tab semantics.", job_tabs, r#"hudger.tabs([hudger.TabItem { id: "plan", label: "Plan", glyph: "calendar", body: "…" }], 0)"#))
-    out.push(spec("Accordion", "Rain, access and extras on native disclosures; no script required.", faq, r#"hudger.accordion([hudger.AccItem { title: "What if it rains?", body: "…" }], 0)"#))
+    out.push(spec("Breadcrumbs", "Two levels deep; the current job renders as text, never a link.", crumb_demo, r#"loom.breadcrumbs([loom.Crumb { label: "Jobs", href: "/jobs" }])"#))
+    out.push(spec("Pagination", "Twelve pages of customers; prev and next disable at the ends.", pager, r#"loom.pagination(3, 12)"#))
+    out.push(spec("Tabs", "Plan, route and notes with arrow-key travel and true tab semantics.", job_tabs, r#"loom.tabs([loom.TabItem { id: "plan", label: "Plan", glyph: "calendar", body: "…" }], 0)"#))
+    out.push(spec("Accordion", "Rain, access and extras on native disclosures; no script required.", faq, r#"loom.accordion([loom.AccItem { title: "What if it rains?", body: "…" }], 0)"#))
     out
 }
 
 pub fn feedback() -> str {
     let progress_demo = """
-    <div class="ctl-col" id="ctl-day">${hudger.progress_bar("ctl-day-plan", "Today's route", 28)}<div class="h-ctl-inline"><button type="button" class="h-btn h-soft" data-ctl-progress-start="#ctl-day">${hudger.icon("download")}Run demo sync</button></div></div>
+    <div class="ctl-col" id="ctl-day">${loom.progress_bar("ctl-day-plan", "Today's route", 28)}<div class="h-ctl-inline"><button type="button" class="h-btn h-soft" data-ctl-progress-start="#ctl-day">${loom.icon("download")}Run demo sync</button></div></div>
     """
     let alerts = """
-    <div class="ctl-col">${hudger.alert_box(.Green, "Crew checked in", "Crew B arrived at 1042 Maple St at 8:04 AM.", "check")}${hudger.alert_box(.Amber, "Rain window", "Storms after 3 PM; mulch goes first, mow second.", "clock")}${hudger.alert_box(.Red, "Gate locked", "Side gate code failed twice; calling the customer.", "x")}${hudger.alert_box(.Blue, "Quote viewed", "The Willow Creek quote was opened 20 minutes ago.", "eye")}</div>
+    <div class="ctl-col">${loom.alert_box(.Green, "Crew checked in", "Crew B arrived at 1042 Maple St at 8:04 AM.", "check")}${loom.alert_box(.Amber, "Rain window", "Storms after 3 PM; mulch goes first, mow second.", "clock")}${loom.alert_box(.Red, "Gate locked", "Side gate code failed twice; calling the customer.", "x")}${loom.alert_box(.Blue, "Quote viewed", "The Willow Creek quote was opened 20 minutes ago.", "eye")}</div>
     """
     let badges = """
-    <div class="ctl-row">${hudger.badge("Scheduled", .Violet)}${hudger.badge("On site", .Blue)}${hudger.badge("Done", .Green)}${hudger.badge("Running late", .Amber)}${hudger.badge("Blocked", .Red)}${hudger.badge("Draft")}</div>
+    <div class="ctl-row">${loom.badge("Scheduled", .Violet)}${loom.badge("On site", .Blue)}${loom.badge("Done", .Green)}${loom.badge("Running late", .Amber)}${loom.badge("Blocked", .Red)}${loom.badge("Draft")}</div>
     """
-    let empty = hudger.empty_panel("inbox", "Route is clear", "No unscheduled requests in Fort Collins right now.", "Add job", "add-job")
-    let loading = hudger.skeleton(3)
+    let empty = loom.empty_panel("inbox", "Route is clear", "No unscheduled requests in Fort Collins right now.", "Add job", "add-job")
+    let loading = loom.skeleton(3)
     let loading_demo = """
     <div class="ctl-col"><div>$loading</div><p class="h-hint">Shimmer lines hold the layout while estimates load.</p></div>
     """
     let out: str = ""
-    out.push(spec("Progress", "Twenty-eight percent through the route; run the demo sync to finish.", progress_demo, r#"hudger.progress_bar("ctl-day-plan", "Today's route", 28)"#))
-    out.push(spec("Alerts", "Pair each status with a message and a recognizable icon.", alerts, r#"hudger.alert_box(.Green, "Crew checked in", "Arrived at 8:04 AM.", "check")"#))
-    out.push(spec("Status badges", "Dot badges for every schedule state, muted by default.", badges, r#"hudger.badge("Scheduled", .Violet)"#))
-    out.push(spec("Empty route", "A clear day still explains itself and offers the next step.", empty, r#"hudger.empty_panel("inbox", "Route is clear", "No requests right now.", "Add job", "add-job")"#))
-    out.push(spec("Loading lines", "Three shimmer lines keep their shape under reduced motion too.", loading_demo, r#"hudger.skeleton(3)"#))
+    out.push(spec("Progress", "Twenty-eight percent through the route; run the demo sync to finish.", progress_demo, r#"loom.progress_bar("ctl-day-plan", "Today's route", 28)"#))
+    out.push(spec("Alerts", "Pair each status with a message and a recognizable icon.", alerts, r#"loom.alert_box(.Green, "Crew checked in", "Arrived at 8:04 AM.", "check")"#))
+    out.push(spec("Status badges", "Dot badges for every schedule state, muted by default.", badges, r#"loom.badge("Scheduled", .Violet)"#))
+    out.push(spec("Empty route", "A clear day still explains itself and offers the next step.", empty, r#"loom.empty_panel("inbox", "Route is clear", "No requests right now.", "Add job", "add-job")"#))
+    out.push(spec("Loading lines", "Three shimmer lines keep their shape under reduced motion too.", loading_demo, r#"loom.skeleton(3)"#))
     out
 }
 
@@ -116,39 +116,39 @@ pub fn overlays() -> str {
     <p class="h-muted">Mark <strong>1042 Maple St · Leaf cleanup</strong> complete? This sample won’t send an invoice.</p>
     <button type="button" class="h-btn h-primary" data-ctl-close data-ctl-toast="Sample job completed">Complete job</button>
     """
-    let confirm = hudger.dialog_sheet("ctl-dlg-done", "Complete this job?", confirm_body, "Review completion", "Keep working")
+    let confirm = loom.dialog_sheet("ctl-dlg-done", "Complete this job?", confirm_body, "Review completion", "Keep working")
     let drawer_body: str = """
     <div class="ctl-grid"><div><p class="h-label">Customer</p><p class="h-muted">A. Rivera · (970) 555-0188</p></div><div><p class="h-label">Access</p><p class="h-muted">Side gate, code 4410. Dog is friendly.</p></div><div><p class="h-label">Balance</p><p class="h-muted">$184.00 due on completion</p></div><div><p class="h-label">Crew</p><p class="h-muted">Crew B · arriving 8:00–8:30 AM</p></div></div>
     """
-    let drawer = hudger.drawer_sheet("ctl-drawer-job", "1042 Maple St", drawer_body, "Open job details")
+    let drawer = loom.drawer_sheet("ctl-drawer-job", "1042 Maple St", drawer_body, "Open job details")
     let pop_body: str = """
     <p><strong>Crew note.</strong> <span class="h-muted">Narrow mower only; the side gate sticks after rain.</span></p>
     """
-    let pop = hudger.popover_wrap("ctl-pop-note", "Crew note", pop_body)
+    let pop = loom.popover_wrap("ctl-pop-note", "Crew note", pop_body)
     let toast_demo = """
-    <div class="ctl-col"><div class="ctl-row">${hudger.toast_trigger("Dispatch crew", "Crew dispatched to 1042 Maple St")}<button type="button" class="h-btn h-soft" data-ctl-toast="Job 1042 moved to Thursday" data-ctl-undo>Reschedule (undoable)</button></div><p class="h-hint">Hover or focus the notice to keep it visible.</p></div>
+    <div class="ctl-col"><div class="ctl-row">${loom.toast_trigger("Dispatch crew", "Crew dispatched to 1042 Maple St")}<button type="button" class="h-btn h-soft" data-ctl-toast="Job 1042 moved to Thursday" data-ctl-undo>Reschedule (undoable)</button></div><p class="h-hint">Hover or focus the notice to keep it visible.</p></div>
     """
     let out: str = ""
-    let commands = hudger.command_menu("job-actions", "Job actions", [
-        hudger.Command { key: "estimate", title: "Create an estimate", group: "Sales", glyph: "receipt-text", keywords: "quote" },
-        hudger.Command { key: "visit", title: "Schedule a visit", group: "Field work", glyph: "calendar-clock", keywords: "book" },
-        hudger.Command { key: "photos", title: "Add site photos", group: "Field work", glyph: "gallery-horizontal" },
-        hudger.Command { key: "crew", title: "Assign crew", group: "Field work", glyph: "users" },
+    let commands = loom.command_menu("job-actions", "Job actions", [
+        loom.Command { key: "estimate", title: "Create an estimate", group: "Sales", glyph: "receipt-text", keywords: "quote" },
+        loom.Command { key: "visit", title: "Schedule a visit", group: "Field work", glyph: "calendar-clock", keywords: "book" },
+        loom.Command { key: "photos", title: "Add site photos", group: "Field work", glyph: "gallery-horizontal" },
+        loom.Command { key: "crew", title: "Assign crew", group: "Field work", glyph: "users" },
     ])
     let picker = """
     <div class="ctl-col">
-        <button type="button" class="h-btn h-outline" aria-haspopup="dialog" aria-controls="job-actions" data-job-commands>${hudger.icon("search", 17)}Find a job action</button>
+        <button type="button" class="h-btn h-outline" aria-haspopup="dialog" aria-controls="job-actions" data-job-commands>${loom.icon("search", 17)}Find a job action</button>
         <output class="h-hint" data-job-choice>Choose an action to see its key.</output>
         $commands
     </div>
     """
-    out.push(spec("Command menu", "Search grouped actions. Use the arrow keys and Enter to choose a command, or Escape to cancel. Call initCommands from command.js to handle the selection.", picker, r#"hudger.command_menu("job-actions", "Job actions", [
-    hudger.Command { key: "estimate", title: "Create an estimate", group: "Sales", glyph: "receipt-text", keywords: "quote" },
-    hudger.Command { key: "visit", title: "Schedule a visit", group: "Field work", glyph: "calendar-clock" },
+    out.push(spec("Command menu", "Search grouped actions. Use the arrow keys and Enter to choose a command, or Escape to cancel. Call initCommands from command.js to handle the selection.", picker, r#"loom.command_menu("job-actions", "Job actions", [
+    loom.Command { key: "estimate", title: "Create an estimate", group: "Sales", glyph: "receipt-text", keywords: "quote" },
+    loom.Command { key: "visit", title: "Schedule a visit", group: "Field work", glyph: "calendar-clock" },
 ])"#))
-    out.push(spec("Confirm dialog", "A modal pause before invoicing, closable three ways: button, backdrop, escape.", confirm, r#"hudger.dialog_sheet("ctl-dlg-done", "Complete this job?", "…", "Review completion")"#))
-    out.push(spec("Job drawer", "Customer, access, balance and crew slide in without losing the list.", drawer, r#"hudger.drawer_sheet("ctl-drawer-job", "1042 Maple St", "…")"#))
-    out.push(spec("Crew-note popover", "A native popover anchored to its trigger, with a no-JS fallback.", pop, r#"hudger.popover_wrap("ctl-pop-note", "Crew note", "…")"#))
-    out.push(spec("Toasts", "Call initGallery() to connect the buttons to the notice host.", toast_demo, r#"hudger.toast_trigger("Dispatch crew", "Crew dispatched to 1042 Maple St")"#))
+    out.push(spec("Confirm dialog", "A modal pause before invoicing, closable three ways: button, backdrop, escape.", confirm, r#"loom.dialog_sheet("ctl-dlg-done", "Complete this job?", "…", "Review completion")"#))
+    out.push(spec("Job drawer", "Customer, access, balance and crew slide in without losing the list.", drawer, r#"loom.drawer_sheet("ctl-drawer-job", "1042 Maple St", "…")"#))
+    out.push(spec("Crew-note popover", "A native popover anchored to its trigger, with a no-JS fallback.", pop, r#"loom.popover_wrap("ctl-pop-note", "Crew note", "…")"#))
+    out.push(spec("Toasts", "Call initGallery() to connect the buttons to the notice host.", toast_demo, r#"loom.toast_trigger("Dispatch crew", "Crew dispatched to 1042 Maple St")"#))
     out
 }

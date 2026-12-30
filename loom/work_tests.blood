@@ -1,0 +1,31 @@
+namespace loom
+
+test "tax is calculated on the discounted cents and halves round up" {
+    assert total(12505, 10, 825) == 12182
+    assert total(50, 0, 100) == 51
+    assert total(2000000000, 0, 10000) == 4000000000
+    assert total(500, 100, 250) == 0
+}
+
+test "back-to-back bookings fit; overlap and end-of-day overflow do not" {
+    let morning = slot_mask(0, 5)
+    let noon = slot_mask(8, 3)
+    assert next_slot(morning | noon, 3) == 5
+    assert next_slot(morning | noon, 4) == 11
+    assert !can_place(morning | noon, 6, 3)
+    assert !can_place(0, 17, 4)
+    assert can_place(0, 17, 3)
+    assert !can_place(0, 1, 0)
+    assert next_slot(slot_mask(0, 20), 1) == 20
+}
+
+test "data remains text even in a single-quoted button attribute" {
+    let out = button("<b>Visit</b>", "' onclick='alert(1)")
+    assert out.contains("&lt;b&gt;Visit&lt;/b&gt;")
+    assert !out.contains(" onclick='")
+}
+
+test "formatted credits retain sign and cents across the full i64 range" {
+    assert dollars(std.i64.MIN) == "-92233720368547758.08"
+    assert money(-100000105).contains("-$$1,000,001.05")
+}

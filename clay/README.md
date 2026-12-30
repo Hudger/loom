@@ -2,15 +2,15 @@
 
 [Generate artwork or browse the library](http://localhost:4418/#clay) · [Blood examples](http://localhost:4418/#illustrations) · [Sample icon sheet](examples/field.json) · [Sample illustration](examples/garden.json)
 
-Ten original pieces ship in [the kit](../hudger/assets/clay), each with a transparent PNG and a looping GIF. Use a single clay object to explain a quiet screen, a confirmation, or a service. Keep 16–24 px controls, technical symbols and dense lists in Kineticons.
+Ten original pieces ship in [the kit](../loom/assets/clay), each with a transparent PNG and a looping GIF. Use a single clay object to explain a quiet screen, a confirmation, or a service. Keep 16–24 px controls, technical symbols and dense lists in Kineticons.
 
 ```blood
-hudger.clay(.Plant, "New planting", size: 112)
-hudger.clay_player(.Truck, "Crew on the way", 128)
-hudger.clay_empty(hudger.ClayCopy { art: .Calendar, title: "No visits today", message: "Choose another day to see planned work." })
+loom.clay(.Plant, "New planting", size: 112)
+loom.clay_player(.Truck, "Crew on the way", 128)
+loom.clay_empty(loom.ClayCopy { art: .Calendar, title: "No visits today", message: "Choose another day to see planned work." })
 ```
 
-The still is the default. `clay_player` includes a native play/stop control. For a custom control, render `hudger.clay(.Truck, "Crew on the way", size: 128, animated: playing)` and toggle the caller's `playing` flag on user request. Reduced motion selects the still. Pass `""` for a decorative image; keep important text in HTML. The core asset pass copies both formats. `Clay` is a fixed set of local assets. For a new permanent asset, review the pair and add it to the enum, `clay_name`, media folder and checks together.
+The still is the default. `clay_player` includes a native play/stop control. For a custom control, render `loom.clay(.Truck, "Crew on the way", size: 128, animated: playing)` and toggle the caller's `playing` flag on user request. Reduced motion selects the still. Pass `""` for a decorative image; keep important text in HTML. The core asset pass copies both formats. `Clay` is a fixed set of local assets. For a new permanent asset, review the pair and add it to the enum, `clay_name`, media folder and checks together.
 
 ## Make a new one
 

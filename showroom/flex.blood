@@ -22,9 +22,9 @@ priv fn flex_nav() -> str {
             <a href="#faq">FAQ</a>
         </nav>
         <div class="fx-tools">
-            <button type="button" class="fx-mode" aria-label="Toggle dark mode">${hudger.icon("moon", 19)}${hudger.icon("sun", 19)}</button>
-            <a href="./#dispatch" class="fx-btn fx-ink">Open CRM ${hudger.icon("arrow-up-right", 17)}</a>
-            <button type="button" class="fx-menu" aria-expanded="false" aria-controls="fx-links" aria-label="Menu">${hudger.icon("menu", 22)}${hudger.icon("x", 22)}</button>
+            <button type="button" class="fx-mode" aria-label="Toggle dark mode">${loom.icon("moon", 19)}${loom.icon("sun", 19)}</button>
+            <a href="./#dispatch" class="fx-btn fx-ink">Open CRM ${loom.icon("arrow-up-right", 17)}</a>
+            <button type="button" class="fx-menu" aria-expanded="false" aria-controls="fx-links" aria-label="Menu">${loom.icon("menu", 22)}${loom.icon("x", 22)}</button>
         </div>
       </div>
     </header>
@@ -40,14 +40,14 @@ priv fn flex_pitch() -> str {
                 <h1>The next job<br>is <em>calling.</em></h1>
                 <p>Hudger is the CRM for landscapers. Go from a customer’s first call to a priced job on the crew’s calendar.</p>
                 <div class="fx-actions">
-                    <a class="fx-btn fx-fill" href="#call">${hudger.icon("phone", 20)} Try a sample call</a>
-                    <a class="fx-more" href="#estimate">See the estimate ${hudger.icon("arrow-down", 17)}</a>
+                    <a class="fx-btn fx-fill" href="#call">${loom.icon("phone", 20)} Try a sample call</a>
+                    <a class="fx-more" href="#estimate">See the estimate ${loom.icon("arrow-down", 17)}</a>
                 </div>
             </div>
             <a class="fx-caller" href="#call" aria-label="Try the incoming sample call from Maya Reed">
                 <img src="assets/p4.webp" width="48" height="48" alt="">
                 <span><small>Incoming call</small><strong>Maya Reed</strong></span>
-                <i>${hudger.icon("phone", 21)}</i>
+                <i>${loom.icon("phone", 21)}</i>
             </a>
         </div>
     </section>
@@ -60,7 +60,7 @@ priv fn flex_demo() -> str {
         <div><p class="fx-kicker">01 &nbsp; / &nbsp; The call</p><h2>It starts with a muddy path.</h2></div>
         <div>
             <p>Call as Maya, a homeowner in Fort Collins. Pick her replies and watch the details land in Hudger. No microphone or real call needed.</p>
-            <button type="button" class="fx-listen" hidden>${hudger.icon("play", 16)}<span>Hear the question</span></button>
+            <button type="button" class="fx-listen" hidden>${loom.icon("play", 16)}<span>Hear the question</span></button>
         </div>
     </div>
     <noscript><p class="fx-wrap">Enable JavaScript to try the sample call, change the price and book a crew.</p></noscript>
@@ -69,7 +69,7 @@ priv fn flex_demo() -> str {
 }
 
 priv fn flex_result() -> str {
-    let photos = hudger.photo_reveal(hudger.PhotoPair {
+    let photos = loom.photo_reveal(loom.PhotoPair {
         before: "path-before.webp", after: "path-after.webp",
         description: "Side yard path · Fort Collins, CO", start: 38,
     })
@@ -80,7 +80,7 @@ priv fn flex_result() -> str {
             <p class="fx-kicker">04 &nbsp; / &nbsp; The handoff</p>
             <h2>Now show them what changed.</h2>
             <p>From a patch of worn grass to a flagstone walk. Keep both photos with the job so the office can show the homeowner what the crew finished.</p>
-            <p class="fx-drag">${hudger.icon("arrow-left-right", 20)} Slide across the photo to compare.</p>
+            <p class="fx-drag">${loom.icon("arrow-left-right", 20)} Slide across the photo to compare.</p>
         </div>
         $photos
       </div>
@@ -89,23 +89,23 @@ priv fn flex_result() -> str {
 }
 
 priv fn flex_faq() -> str {
-    let rows = hudger.faq_entry(hudger.FaqEntry {
+    let rows = loom.faq_entry(loom.FaqEntry {
         q: "Do I need to make a real phone call?",
         a: "No. Choose a reply as Maya to see what the office would record. The call is scripted. Your microphone stays off, and no message is sent.",
     })
-    rows.push(hudger.faq_entry(hudger.FaqEntry {
+    rows.push(loom.faq_entry(loom.FaqEntry {
         q: "Can I change an estimate after a visit?",
         a: "Yes. In Maya’s estimate, select the edging or planting line to add or remove it. The price and the load list change together. If you’ve already booked a crew, you’ll need to confirm the revised job.",
     }))
-    rows.push(hudger.faq_entry(hudger.FaqEntry {
+    rows.push(loom.faq_entry(loom.FaqEntry {
         q: "What happens to the site visit fee?",
         a: "In this example, Horsetooth Yard Co. charges $$89 for the visit. The estimate subtracts that amount once from the project total. It’s an example of a contractor’s pricing, not a Hudger subscription fee.",
     }))
-    rows.push(hudger.faq_entry(hudger.FaqEntry {
+    rows.push(loom.faq_entry(loom.FaqEntry {
         q: "What can the crew see?",
         a: "The work order shows the address, start time, assigned crew, materials and access note. Try changing Maya’s reply about the gate, then check the work order.",
     }))
-    rows.push(hudger.faq_entry(hudger.FaqEntry {
+    rows.push(loom.faq_entry(loom.FaqEntry {
         q: "Can I try the rest of the CRM?",
         a: "Choose Open CRM to try a separate dispatch board with sample customers, jobs and estimates. This tour resets when you reload it. It doesn’t add Maya’s job to the board.",
     }))
@@ -131,8 +131,8 @@ priv fn flex() -> str {
             <div class="fx-wrap">
                 <h2>Take the next job<br>from here.</h2>
                 <div class="fx-actions">
-                    <a href="./#dispatch" class="fx-btn fx-fill">Open the demo CRM ${hudger.icon("arrow-up-right", 19)}</a>
-                    <a href="#call" class="fx-more">Back to the call ${hudger.icon("arrow-up", 17)}</a>
+                    <a href="./#dispatch" class="fx-btn fx-fill">Open the demo CRM ${loom.icon("arrow-up-right", 19)}</a>
+                    <a href="#call" class="fx-more">Back to the call ${loom.icon("arrow-up", 17)}</a>
                 </div>
             </div>
         </section>

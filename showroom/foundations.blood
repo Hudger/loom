@@ -2,7 +2,7 @@ namespace showroom
 
 pub fn code_block(snippet: str, copy_label: str = "Copy code") -> str {
     """
-    <div class="code-block"><pre><code>${hudger.text(snippet)}</code></pre>${hudger.icon_button(copy_label, "copy", "copy-code", .Outline)}</div>
+    <div class="code-block"><pre><code>${loom.text(snippet)}</code></pre>${loom.icon_button(copy_label, "copy", "copy-code", .Outline)}</div>
     """
 }
 
@@ -10,30 +10,30 @@ pub fn spec(title: str, description: str, demo: str, snippet: str, view: str = "
     let model = if file == "pipeline" { "<a href='assets/sales-model.blood' download>Sales model</a>" } else { "" }
     let wiring = if view.is_empty() { "" } else {
         """
-        <div class="view-source" data-web-view="${hudger.attr(view)}">
+        <div class="view-source" data-web-view="${loom.attr(view)}">
             <div class="spread">
                 <strong>Blood Web view</strong>
                 $model
-                <a class="h-btn h-ghost h-sm" href="assets/${hudger.attr(file)}-app.blood" download>${hudger.icon("download", 16)}Full source</a>
+                <a class="h-btn h-ghost h-sm" href="assets/${loom.attr(file)}-app.blood" download>${loom.icon("download", 16)}Full source</a>
             </div>
-            <div class="code-block"><pre><samp data-source="${hudger.attr(file)}"></samp></pre>${hudger.icon_button("Copy view", "copy", "copy-code", .Outline)}</div>
+            <div class="code-block"><pre><samp data-source="${loom.attr(file)}"></samp></pre>${loom.icon_button("Copy view", "copy", "copy-code", .Outline)}</div>
             <p class="h-muted">Uses the <a href="#integrations">Blood Web</a> runtime. The top snippet renders this example through <code>apps</code>. Adapt the view and its messages to your own model.</p>
         </div>
         """
     }
     """
     <section class="spec">
-        <h2>${hudger.text(title)}</h2><p class="h-muted">${hudger.text(description)}</p>
+        <h2>${loom.text(title)}</h2><p class="h-muted">${loom.text(description)}</p>
         <div class="h-panel">
             <div class="spec-bar h-row">
               <div class="h-row spec-mode">
-                ${hudger.button("Preview", "preview", hudger.Button { kind: .Soft, glyph: "eye", small: true })}
-                ${hudger.button("Blood", "source", hudger.Button { kind: .Ghost, glyph: "code", small: true })}
+                ${loom.button("Preview", "preview", loom.Button { kind: .Soft, glyph: "eye", small: true })}
+                ${loom.button("Blood", "source", loom.Button { kind: .Ghost, glyph: "code", small: true })}
               </div>
               <div class="h-row spec-actions">
-                ${hudger.icon_button("Copy component link", "link-2", "share-spec")}
-                ${hudger.icon_button("Save component", "bookmark", "save-spec")}
-                ${hudger.icon_button("Copy Blood", "copy", "copy-spec")}
+                ${loom.icon_button("Copy component link", "link-2", "share-spec")}
+                ${loom.icon_button("Save component", "bookmark", "save-spec")}
+                ${loom.icon_button("Copy Blood", "copy", "copy-spec")}
               </div>
             </div>
             <div class="sample">$demo</div>
@@ -45,49 +45,49 @@ pub fn spec(title: str, description: str, demo: str, snippet: str, view: str = "
 
 priv fn data_page() -> str {
     let ids = """
-    <div class="spread">${hudger.contact("Jack Miller", "Crew lead", "JM", "p1.webp")}
-    <div class="h-row">${hudger.avatar("SR", "p2.webp")}${hudger.avatar("MH", "p3.webp")}${hudger.avatar("AB", "p4.webp")}${hudger.avatar("+3")}</div></div>
+    <div class="spread">${loom.contact("Jack Miller", "Crew lead", "JM", "p1.webp")}
+    <div class="h-row">${loom.avatar("SR", "p2.webp")}${loom.avatar("MH", "p3.webp")}${loom.avatar("AB", "p4.webp")}${loom.avatar("+3")}</div></div>
     """
     let states = """
-    <div class="h-row wrap">${hudger.badge("Scheduled", .Violet)}${hudger.badge("On site", .Blue)}${hudger.badge("Paid", .Green)}${hudger.badge("Pending", .Amber)}${hudger.badge("Overdue", .Red)}${hudger.badge("Draft")}</div>
+    <div class="h-row wrap">${loom.badge("Scheduled", .Violet)}${loom.badge("On site", .Blue)}${loom.badge("Paid", .Green)}${loom.badge("Pending", .Amber)}${loom.badge("Overdue", .Red)}${loom.badge("Draft")}</div>
     """
     let history = """
     <ol class="h-timeline">
-    ${hudger.timeline_item("Invoice paid", "Today, 3:08 PM · ACH transfer", "check", .Green)}
-    ${hudger.timeline_item("Invoice sent", "Today, 12:14 PM · Jack Miller", "send")}
-    ${hudger.timeline_item("Work completed", "Yesterday, 4:22 PM · Mulch delivery", "truck", .Blue)}
+    ${loom.timeline_item("Invoice paid", "Today, 3:08 PM · ACH transfer", "check", .Green)}
+    ${loom.timeline_item("Invoice sent", "Today, 12:14 PM · Jack Miller", "send")}
+    ${loom.timeline_item("Work completed", "Yesterday, 4:22 PM · Mulch delivery", "truck", .Blue)}
     </ol>
     """
     let table = """
     <div style="overflow:auto"><table class="h-table"><thead><tr><th>Invoice</th><th>Status</th><th>Amount</th></tr></thead><tbody>
-    ${hudger.invoice_row("Willow Creek", "1,240.00", "Paid", .Green)}
-    ${hudger.invoice_row("Oak Park", "680.00", "Pending", .Amber)}
-    ${hudger.invoice_row("Northside", "943.50", "Overdue", .Red)}
+    ${loom.invoice_row("Willow Creek", "1,240.00", "Paid", .Green)}
+    ${loom.invoice_row("Oak Park", "680.00", "Pending", .Amber)}
+    ${loom.invoice_row("Northside", "943.50", "Overdue", .Red)}
     </tbody></table></div>
     """
-    let output = spec("Contacts & avatars", "Pair photos with names and fall back to initials.", ids, r#"hudger.contact("Jack Miller", "Crew lead", "JM", "p1.webp")"#)
-    output.push(spec("Status badges", "Include the status in text, not just color.", states, r#"hudger.badge("Scheduled", .Violet)"#))
-    output.push(spec("Activity timeline", "Group events in an ordered list, newest first.", history, r#"hudger.timeline_item("Invoice sent", "Today, 12:14 PM · Jack Miller", "send")"#))
-    output.push(spec("Invoice table", "Use tabular figures for money. Amounts shown in USD.", table, r#"hudger.invoice_row("Oak Park", "680.00", "Pending", .Amber)"#))
+    let output = spec("Contacts & avatars", "Pair photos with names and fall back to initials.", ids, r#"loom.contact("Jack Miller", "Crew lead", "JM", "p1.webp")"#)
+    output.push(spec("Status badges", "Include the status in text, not just color.", states, r#"loom.badge("Scheduled", .Violet)"#))
+    output.push(spec("Activity timeline", "Group events in an ordered list, newest first.", history, r#"loom.timeline_item("Invoice sent", "Today, 12:14 PM · Jack Miller", "send")"#))
+    output.push(spec("Invoice table", "Use tabular figures for money. Amounts shown in USD.", table, r#"loom.invoice_row("Oak Park", "680.00", "Pending", .Amber)"#))
     output
 }
 
 priv fn chart_page() -> str {
     let metrics = """
     <div class="metrics">
-    ${hudger.metric(hudger.Metric { label: "Revenue", value: "$$18.6k", delta: "+12%", color: .Violet, trend: [6, 11, 8, 15, 14, 18, 16, 21] })}
-    ${hudger.metric(hudger.Metric { label: "Visits", value: "124", delta: "+8%", color: .Green, trend: [8, 6, 12, 10, 13, 17, 14, 19] })}
-    ${hudger.metric(hudger.Metric { label: "Open leads", value: "38", delta: "−4%", color: .Amber, trend: [19, 13, 14, 12, 9, 11, 10, 8] })}
+    ${loom.metric(loom.Metric { label: "Revenue", value: "$$18.6k", delta: "+12%", color: .Violet, trend: [6, 11, 8, 15, 14, 18, 16, 21] })}
+    ${loom.metric(loom.Metric { label: "Visits", value: "124", delta: "+8%", color: .Green, trend: [8, 6, 12, 10, 13, 17, 14, 19] })}
+    ${loom.metric(loom.Metric { label: "Open leads", value: "38", delta: "−4%", color: .Amber, trend: [19, 13, 14, 12, 9, 11, 10, 8] })}
     </div>
     """
-    let hours = hudger.bar_chart("Hours booked this week", [
-        hudger.Bar { label: "Mon", value: 26 }, hudger.Bar { label: "Tue", value: 34 },
-        hudger.Bar { label: "Wed", value: 28 }, hudger.Bar { label: "Thu", value: 37 },
-        hudger.Bar { label: "Fri", value: 30 },
+    let hours = loom.bar_chart("Hours booked this week", [
+        loom.Bar { label: "Mon", value: 26 }, loom.Bar { label: "Tue", value: 34 },
+        loom.Bar { label: "Wed", value: 28 }, loom.Bar { label: "Thu", value: 37 },
+        loom.Bar { label: "Fri", value: 30 },
     ], "h")
-    let output = spec("Metrics & sparklines", "Sample weekly totals compared with the previous week.", metrics, r#"hudger.metric(hudger.Metric { label: "Visits", value: "124", delta: "+8%", color: .Green, trend: [8, 6, 12, 10, 13, 17, 14, 19] })"#)
-    output.push(spec("Column chart", "Start at zero and label each value.", hours, r#"hudger.bar_chart("Hours booked", [hudger.Bar { label: "Mon", value: 26 }, hudger.Bar { label: "Tue", value: 34 }], "h")"#))
-    output.push(spec("Progress ring", "Show the percentage inside the chart.", hudger.progress_ring(78, "Capacity"), r#"hudger.progress_ring(78, "Capacity")"#))
+    let output = spec("Metrics & sparklines", "Sample weekly totals compared with the previous week.", metrics, r#"loom.metric(loom.Metric { label: "Visits", value: "124", delta: "+8%", color: .Green, trend: [8, 6, 12, 10, 13, 17, 14, 19] })"#)
+    output.push(spec("Column chart", "Start at zero and label each value.", hours, r#"loom.bar_chart("Hours booked", [loom.Bar { label: "Mon", value: 26 }, loom.Bar { label: "Tue", value: 34 }], "h")"#))
+    output.push(spec("Progress ring", "Show the percentage inside the chart.", loom.progress_ring(78, "Capacity"), r#"loom.progress_ring(78, "Capacity")"#))
     output.push(plot_examples())
     output
 }
@@ -107,7 +107,7 @@ priv fn colors() -> str {
     </div>
     <h2>Check contrast</h2>
     <p class="h-muted">Compare any two tokens. Switch between light and dark to check the same pair on both surfaces.</p>
-    ${hudger.contrast_checker("ink", "bg")}
+    ${loom.contrast_checker("ink", "bg")}
     <h2>Color roles</h2><p class="h-muted">Select a role to copy the variable. Its value follows the current theme.</p>
     <div class="role-swatches"></div>
     <h2>Loop artwork</h2><p class="h-muted">The Hudger wordmark is set in Recoleta Regular. Select a lockup to download the outlined, transparent SVG.</p>
@@ -128,7 +128,7 @@ priv fn type_specimen(role: str, label: str, example: str) -> str {
     <button type="button" class="type-specimen" data-copy="var(--type-$role)" aria-label="Copy --type-$role">
         <span class="type-meta"><strong>$label</strong><code>--type-$role</code></span>
         <span class="type-preview" style="font:var(--type-$role)">$example</span>
-        ${hudger.icon("copy", 16)}
+        ${loom.icon("copy", 16)}
     </button>
     """
 }
@@ -179,7 +179,7 @@ priv fn icons() -> str {
         </div>
         <div class="spread"><strong id="icon-count" role="status">Loading icons…</strong><span class="h-muted">Select to copy Blood</span></div>
         <div id="glyphs"></div>
-        <div class="h-row pager">${hudger.icon_button("Previous page", "chevron-left", "back-icons", .Outline)}<span></span>${hudger.icon_button("Next page", "chevron-right", "more-icons", .Outline)}</div>
+        <div class="h-row pager">${loom.icon_button("Previous page", "chevron-left", "back-icons", .Outline)}<span></span>${loom.icon_button("Next page", "chevron-right", "more-icons", .Outline)}</div>
     </div>
     """
 }
@@ -189,46 +189,46 @@ priv fn motion_scene(name: str, effect: str, speed: str, scene: str, note: str) 
     <div class="motion-example">
         <button type="button" class="motion-scene" aria-pressed="false" data-effect="$effect" data-duration="$speed" data-note="$note">
             <span class="motion-stage" aria-hidden="true">$scene</span>
-            <span class="motion-caption">${hudger.icon("play", 15)}<strong>$name</strong><small></small></span>
+            <span class="motion-caption">${loom.icon("play", 15)}<strong>$name</strong><small></small></span>
         </button>
-        ${hudger.icon_button("Copy $name CSS", "copy", "copy-motion")}
+        ${loom.icon_button("Copy $name CSS", "copy", "copy-motion")}
     </div>
     """
 }
 
 priv fn motion() -> str {
-    let press = "<span class='h-btn h-primary' data-actor>${hudger.icon("plus", 17)}New estimate</span>"
+    let press = "<span class='h-btn h-primary' data-actor>${loom.icon("plus", 17)}New estimate</span>"
     let confirm = """
-    <span class="scene-paid scene-tile">${hudger.icon("receipt-text", 21)}
+    <span class="scene-paid scene-tile">${loom.icon("receipt-text", 21)}
       <span><strong>INV-1042</strong><small>$$1,240.00</small></span>
-      <span data-actor>${hudger.icon("check", 15)}Paid</span>
+      <span data-actor>${loom.icon("check", 15)}Paid</span>
     </span>
     """
     let notice = "<span class='scene-notice' data-actor>Visit moved to Thursday <b>Undo</b></span>"
     let command = """
     <span class="scene-menu" data-actor>
-      <span>${hudger.icon("calendar-clock", 16)}Schedule a visit</span>
-      <span>${hudger.icon("users", 16)}Assign a crew</span>
-      <span>${hudger.icon("copy", 16)}Duplicate</span>
+      <span>${loom.icon("calendar-clock", 16)}Schedule a visit</span>
+      <span>${loom.icon("users", 16)}Assign a crew</span>
+      <span>${loom.icon("copy", 16)}Duplicate</span>
     </span>
     """
     let detail = """
     <span class="scene-tile scene-site" data-actor>
       <img src="assets/afterlight-dusk.webp" alt="">
       <span><strong>Maple House</strong><small>Use the side gate</small></span>
-      ${hudger.icon("chevron-right", 16)}
+      ${loom.icon("chevron-right", 16)}
     </span>
     """
     let reveal = """
     <span class="scene-trend">
       <span>Revenue <strong>$$18,640</strong></span>
-      <span data-actor>${hudger.sparkline([5, 8, 7, 11, 8, 6, 9, 13, 11, 12, 17, 16, 18], .Violet)}</span>
+      <span data-actor>${loom.sparkline([5, 8, 7, 11, 8, 6, 9, 13, 11, 12, 17, 16, 18], .Violet)}</span>
     </span>
     """
     """
     <div class="motion-lab">
         <div class="motion-tools">
-            ${hudger.segmented("Playback speed", ["1×", "0.25×", "Off"])}
+            ${loom.segmented("Playback speed", ["1×", "0.25×", "Off"])}
             <span role="status"></span>
         </div>
         <div class="motion-grid">
@@ -245,7 +245,7 @@ priv fn motion() -> str {
         </div>
     </div>
     <h2>Icon feedback</h2><p class="h-muted">Hover or focus to preview a Kineticon. Select it to copy the Blood button.</p>
-    <div class="h-row wrap">${hudger.button("Assign crew", "example", hudger.Button { glyph: "truck" })}${hudger.button("Planting", "example", hudger.Button { kind: .Outline, glyph: "sprout" })}${hudger.button("Weather", "example", hudger.Button { kind: .Soft, glyph: "sun" })}</div>
+    <div class="h-row wrap">${loom.button("Assign crew", "example", loom.Button { glyph: "truck" })}${loom.button("Planting", "example", loom.Button { kind: .Outline, glyph: "sprout" })}${loom.button("Weather", "example", loom.Button { kind: .Soft, glyph: "sun" })}</div>
     """
 }
 
@@ -259,16 +259,16 @@ priv fn start() -> str {
     <h2>Work with an agent</h2>
     <p>The kit includes three project skills in <code>.agents/skills</code>. Copy a request to try one with your agent.</p>
     <h3>Build a component</h3>
-    ${code_block("Use hudger-ui to build a crew availability filter in Blood Web.\nInclude an empty state and a keyboard-accessible reset.", "Copy component prompt")}
+    ${code_block("Use the loom skill to build a crew availability filter in Blood Web.\nInclude an empty state and a keyboard-accessible reset.", "Copy component prompt")}
     <h3>Generate a <a href="#generative">Canvas scene</a></h3>
     ${code_block("Use hudger-generative-ui. Tomorrow, 6 of 8 visits are booked.\nOnly allow review_route. Validate and return just the JSON.", "Copy Canvas prompt")}
     <h3>Plan a <a href="#clay">clay illustration</a></h3>
     ${code_block("Use hudger-clay to prepare a lilac measuring tape icon recipe.\nTransparent background, sway loop. Do not generate yet.", "Copy clay prompt")}
     <h2>Start an interactive screen</h2>
-    <p>Use <strong>hudger_web</strong> with Blood Web. The <a href="#integrations">two-path demo</a> shows a service quote with typed messages alongside its framework-free version. Both compute prices with the same Blood function.</p>
+    <p>Use <strong>loom_web</strong> with Blood Web. The <a href="#integrations">two-path demo</a> shows a service quote with typed messages alongside its framework-free version. Both compute prices with the same Blood function.</p>
     <h2>Compose in Blood</h2>
-    <p>Add the hudger workspace package to your dependencies. Call a function to get HTML. Use the asset pass in the README to inline icons and serve the accompanying CSS and fonts.</p>
-    ${code_block(r#"hudger.button("New job", "job", hudger.Button { glyph: "plus" })"#)}
+    <p>Add <code>Dep { name: "loom" }</code> to your package dependencies. Call a function to get HTML. Follow the <a href="https://github.com/Hudger/loom/blob/main/loom/README.md">asset guide</a> to inline icons and serve the accompanying CSS and fonts.</p>
+    ${code_block(r#"loom.button("New job", "job", loom.Button { glyph: "plus" })"#)}
     <h2>Wire up inputs and charts</h2>
     <p>Use these optional browser modules for linked date limits, chart periods, number motion and interactive legends. Without them the native fields and chart values still render.</p>
     ${code_block("import { initFields } from './assets/fields.js'\nimport { initPickers } from './assets/pickers.js'\nimport { initPlots } from './assets/plot.js'\ninitFields(document)\ninitPickers(document)\ninitPlots(document)")}

@@ -1,0 +1,121 @@
+namespace loom
+
+test "ribbon escapes copy and target" {
+    let out = ribbon(Ribbon { message: "<b>Sale</b>", link_label: "See & save", href: "#start' onclick='x" })
+    assert out.contains("&lt;b&gt;Sale&lt;/b&gt;")
+    assert out.contains("See &amp; save")
+    assert !out.contains("onclick='x")
+    assert out.contains("href='#start")
+}
+
+test "split intro omits optional art extras and escapes photo text" {
+    let bare = split_intro(SplitIntro { kicker: "K", title: "T", lede: "L", primary_label: "Go", primary_href: "#start", photo: "field.webp", photo_alt: "Field" })
+    assert !bare.contains("h-promo-stat")
+    assert !bare.contains("figcaption")
+    assert bare.contains("assets/field.webp")
+    assert bare.contains("href='#start'")
+    let full = split_intro(SplitIntro { kicker: "K", title: "T & Co", accent: "<em>Now</em>", lede: "L", primary_label: "Go", primary_href: "#estimates", secondary_label: "More", secondary_href: "#icons", photo: "field.webp", photo_alt: "A & B", caption: "Cut <today>", stat_value: "4.9", stat_label: "Rating" })
+    assert full.contains("T &amp; Co")
+    assert full.contains("&lt;em&gt;Now&lt;/em&gt;")
+    assert full.contains("A &amp; B")
+    assert full.contains("Cut &lt;today&gt;")
+    assert full.contains("href='#icons'")
+}
+
+test "featured tier gains tag and primary action, plain tier does not" {
+    let feat = tier_price(TierPrice { name: "N", price: "P", per: "per", blurb: "B", points: ["A&B", "<C>"], cta: "Go", href: "#estimates", featured: true })
+    assert feat.contains("h-promo-feat")
+    assert feat.contains("Most booked")
+    assert feat.contains("h-btn h-primary")
+    assert feat.contains("A&amp;B")
+    assert feat.contains("&lt;C&gt;")
+    let plain = tier_price(TierPrice { name: "N", price: "P", per: "per", blurb: "B", points: [], cta: "Go", href: "#start" })
+    assert !plain.contains("h-promo-feat")
+    assert !plain.contains("<li>")
+    assert plain.contains("h-btn h-outline")
+}
+
+test "media feature flips order and escapes body copy" {
+    let left = media_feature(MediaFeature { kicker: "K", title: "T", body: "B", points: [], link_label: "See", href: "#landing", photo: "stone-wall.webp", photo_alt: "Wall" })
+    assert !left.contains("is-flip")
+    assert !left.contains("figcaption")
+    let right = media_feature(MediaFeature { kicker: "K", title: "<T>", body: "B & more", points: ["One"], link_label: "See", href: "#landing", photo: "stone-wall.webp", photo_alt: "Wall", caption: "Built <well>", flip: true })
+    assert right.contains("is-flip")
+    assert right.contains("&lt;T&gt;")
+    assert right.contains("B &amp; more")
+    assert right.contains("Built &lt;well&gt;")
+}
+
+test "trust strip and stat strip render every item escaped" {
+    let trust = trust_strip(TrustStrip { label: "Why us", items: [TrustItem { glyph: "check", label: "Licensed & insured", note: "#1 <rated>" }] })
+    assert trust.contains("Licensed &amp; insured")
+    assert trust.contains("#1 &lt;rated&gt;")
+    let stats = stat_strip(StatStrip { caption: "Last <season>", items: [Stat { value: "480+", label: "Yards & gardens" }] })
+    assert stats.contains("Last &lt;season&gt;")
+    assert stats.contains("Yards &amp; gardens")
+    assert stats.contains("<dl>")
+}
+
+test "quotes and bios fall back to initials without a photo" {
+    let quote = pull_quote(PullQuote { quote: "A <b>crew</b> & more", name: "N", role: "R", initials: "AB" })
+    assert quote.contains("&lt;b&gt;crew&lt;/b&gt;")
+    assert quote.contains("AB")
+    assert !quote.contains("<img")
+    let bio = person_bio(Person { name: "N & M", role: "R", bio: "B", photo: "p1.webp", initials: "NM" })
+    assert bio.contains("assets/p1.webp")
+    assert bio.contains("N &amp; M")
+}
+
+test "area and contact keep phone links intact and escape places" {
+    let area = service_area(ServiceArea { kicker: "K", title: "T", body: "B", places: ["Old <Town>", "A&B"], phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "Go", href: "#estimates" })
+    assert area.contains("Old &lt;Town&gt;")
+    assert area.contains("A&amp;B")
+    assert area.contains("href='tel:+19705550134'")
+    let strip = contact_strip(ContactStrip { title: "T", body: "B & co", phone: "(970) 555-0134", phone_href: "tel:+19705550134", cta: "Go", href: "#start", hours: "Mon<Fri" })
+    assert strip.contains("B &amp; co")
+    assert strip.contains("Mon&lt;Fri")
+    assert strip.contains("href='tel:+19705550134'")
+}
+
+test "compare rows mark inclusion accessibly and escape custom cells" {
+    let row = compare_row(CompareRow { label: "Haul <away>", cells: ["yes", "no", "2 <trips>"] })
+    assert row.contains("Haul &lt;away&gt;")
+    assert row.contains("Included")
+    assert row.contains("Not included")
+    assert row.contains("2 &lt;trips&gt;")
+    assert !row.contains(">yes<")
+    let table = compare_table(CompareTable { caption: "Pick <a> plan", head: ["A & B"], rows: compare_row(CompareRow { label: "L", cells: ["yes"] }) })
+    assert table.contains("Pick &lt;a&gt; plan")
+    assert table.contains("A &amp; B")
+    assert table.contains("<tbody>")
+    assert table.contains("tabindex='0'")
+    assert table.contains("role='region'")
+}
+
+test "callout, faq and section escape copy and preserve links" {
+    let callout = photo_callout(PhotoCallout { photo: "fairway.webp", photo_alt: "Lawn & <path>", title: "T", body: "B", link_label: "See", href: "#landing" })
+    assert callout.contains("assets/fairway.webp")
+    assert callout.contains("Lawn &amp; &lt;path&gt;")
+    assert callout.contains("href='#landing'")
+    let faq = faq_entry(FaqEntry { q: "Cost <range>?", a: "Most & more" })
+    assert faq.contains("Cost &lt;range&gt;?")
+    assert faq.contains("Most &amp; more")
+    let group = faq_group(FaqGroup { kicker: "K", title: "T", items: faq_entry(FaqEntry { q: "Q", a: "A" }) })
+    assert group.contains("h-promo-faq-list")
+    let section = promo_section(PromoSection { id: "s'id", kicker: "K", title: "T & U", body: stat_strip(StatStrip { items: [Stat { value: "1", label: "L" }] }) })
+    assert section.contains("data-section='s")
+    assert !section.contains("s'id")
+    assert section.contains("T &amp; U")
+    assert section.contains("h-promo-stats")
+}
+
+test "grids compose single parts without extra wrappers" {
+    let tiers = tier_grid(tier_price(TierPrice { name: "N", price: "P", per: "per", blurb: "B", points: ["X"], cta: "Go", href: "#start" }))
+    assert tiers.contains("h-promo-tiers")
+    assert tiers.contains("h-promo-tier")
+    let bios = bio_grid(person_bio(Person { name: "N", role: "R", bio: "B", initials: "N" }))
+    assert bios.contains("h-promo-bios")
+    assert bios.contains("h-promo-bio")
+    let ribbon_out = ribbon(Ribbon { message: "M", link_label: "L", href: "#icons" })
+    assert ribbon_out.contains("href='#icons'")
+}

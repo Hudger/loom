@@ -5,41 +5,41 @@ namespace showroom
 // route list counterpart, crew roster, incidents and priority sites.
 // All data is invented sample content; nothing leaves the browser.
 
-priv fn storm_routes_data() -> Vec<hudger.StormRoute> {
+priv fn storm_routes_data() -> Vec<loom.StormRoute> {
     [
-        hudger.StormRoute { id: "n1", code: "N-1", name: "Northgate Ridge", district: "Northgate", miles_tenths: 142u32, crew_id: "p3", unit: "P3", status: "Plowing", path: "M48,128 L168,108 L312,118 L452,100 L596,112 L688,100", stops: [5u32, 18u32, 34u32, 52u32, 68u32, 82u32, 92u32, 97u32, 100u32], px: 380u64, py: 109u64 },
-        hudger.StormRoute { id: "m2", code: "M-2", name: "Mill Loop", district: "Old Mill", miles_tenths: 96u32, crew_id: "p1", unit: "P1", status: "Plowing", path: "M168,232 L318,214 L352,296 L262,338 L158,308 Z", stops: [12u32, 30u32, 55u32, 78u32, 93u32, 100u32, 100u32, 100u32, 100u32], px: 250u64, py: 336u64 },
-        hudger.StormRoute { id: "l4", code: "L-4", name: "Lakeshore Drive", district: "Lakeshore", miles_tenths: 183u32, crew_id: "p5", unit: "P5", status: "Plowing", path: "M40,448 C170,428 300,462 440,442 C530,429 600,440 684,424", stops: [0u32, 0u32, 8u32, 25u32, 45u32, 63u32, 80u32, 91u32, 98u32], px: 205u64, py: 439u64 },
-        hudger.StormRoute { id: "d7", code: "D-7", name: "Depot Spur", district: "Depot", miles_tenths: 68u32, crew_id: "p2", unit: "P2", status: "Blocked", path: "M474,168 L512,282 L484,404", stops: [8u32, 22u32, 30u32, 30u32, 35u32, 55u32, 75u32, 90u32, 100u32], px: 491u64, py: 203u64, blocked_from: 3, blocked_until: 6 },
+        loom.StormRoute { id: "n1", code: "N-1", name: "Northgate Ridge", district: "Northgate", miles_tenths: 142u32, crew_id: "p3", unit: "P3", status: "Plowing", path: "M48,128 L168,108 L312,118 L452,100 L596,112 L688,100", stops: [5u32, 18u32, 34u32, 52u32, 68u32, 82u32, 92u32, 97u32, 100u32], px: 380u64, py: 109u64 },
+        loom.StormRoute { id: "m2", code: "M-2", name: "Mill Loop", district: "Old Mill", miles_tenths: 96u32, crew_id: "p1", unit: "P1", status: "Plowing", path: "M168,232 L318,214 L352,296 L262,338 L158,308 Z", stops: [12u32, 30u32, 55u32, 78u32, 93u32, 100u32, 100u32, 100u32, 100u32], px: 250u64, py: 336u64 },
+        loom.StormRoute { id: "l4", code: "L-4", name: "Lakeshore Drive", district: "Lakeshore", miles_tenths: 183u32, crew_id: "p5", unit: "P5", status: "Plowing", path: "M40,448 C170,428 300,462 440,442 C530,429 600,440 684,424", stops: [0u32, 0u32, 8u32, 25u32, 45u32, 63u32, 80u32, 91u32, 98u32], px: 205u64, py: 439u64 },
+        loom.StormRoute { id: "d7", code: "D-7", name: "Depot Spur", district: "Depot", miles_tenths: 68u32, crew_id: "p2", unit: "P2", status: "Blocked", path: "M474,168 L512,282 L484,404", stops: [8u32, 22u32, 30u32, 30u32, 35u32, 55u32, 75u32, 90u32, 100u32], px: 491u64, py: 203u64, blocked_from: 3, blocked_until: 6 },
     ].to_vec()
 }
 
-priv fn storm_crews_data() -> Vec<hudger.StormCrew> {
+priv fn storm_crews_data() -> Vec<loom.StormCrew> {
     [
-        hudger.StormCrew { id: "p1", name: "R. Calloway", initials: "RC", truck: "Plow 12", role: "Operator · Old Mill", status: "On route" },
-        hudger.StormCrew { id: "p2", name: "T. Marsh", initials: "TM", truck: "Plow 07", role: "Operator · Depot", status: "On route" },
-        hudger.StormCrew { id: "p3", name: "M. Okafor", initials: "MO", truck: "Plow 19", role: "Operator · Northgate", status: "On route" },
-        hudger.StormCrew { id: "p5", name: "J. Lindqvist", initials: "JL", truck: "Plow 23", role: "Operator · Lakeshore", status: "On route" },
-        hudger.StormCrew { id: "s1", name: "S. Delgado", initials: "SD", truck: "Unit 4", role: "Supervisor · Command", status: "Staged" },
+        loom.StormCrew { id: "p1", name: "R. Calloway", initials: "RC", truck: "Plow 12", role: "Operator · Old Mill", status: "On route" },
+        loom.StormCrew { id: "p2", name: "T. Marsh", initials: "TM", truck: "Plow 07", role: "Operator · Depot", status: "On route" },
+        loom.StormCrew { id: "p3", name: "M. Okafor", initials: "MO", truck: "Plow 19", role: "Operator · Northgate", status: "On route" },
+        loom.StormCrew { id: "p5", name: "J. Lindqvist", initials: "JL", truck: "Plow 23", role: "Operator · Lakeshore", status: "On route" },
+        loom.StormCrew { id: "s1", name: "S. Delgado", initials: "SD", truck: "Unit 4", role: "Supervisor · Command", status: "Staged" },
     ].to_vec()
 }
 
-priv fn storm_incidents_data() -> Vec<hudger.StormIncident> {
+priv fn storm_incidents_data() -> Vec<loom.StormIncident> {
     [
-        hudger.StormIncident { id: "i-drift", title: "Drift over Mill Rd underpass", location: "Mill Rd at 5th St", route_id: "m2", from_tick: 0u64, to_tick: 3u64, severity: "Minor", x: 285u64, y: 262u64 },
-        hudger.StormIncident { id: "i-sedan", title: "Abandoned sedan on Ridge climb", location: "Ridge Rd near mile 9", route_id: "n1", from_tick: 1u64, to_tick: 4u64, severity: "Minor", x: 560u64, y: 108u64 },
-        hudger.StormIncident { id: "i-bus", title: "Stalled bus at Foundry and 5th", location: "Foundry Ave at 5th St", route_id: "m2", from_tick: 2u64, to_tick: 5u64, severity: "Major", x: 330u64, y: 232u64 },
-        hudger.StormIncident { id: "i-signal", title: "Signal outage at Depot crossing", location: "Depot St at Beltline", route_id: "d7", from_tick: 3u64, to_tick: 6u64, severity: "Minor", x: 500u64, y: 330u64 },
-        hudger.StormIncident { id: "i-limb", title: "Downed limb on Lakeshore Dr", location: "Lakeshore Dr at mile 4", route_id: "l4", from_tick: 4u64, to_tick: 7u64, severity: "Major", x: 440u64, y: 442u64 },
+        loom.StormIncident { id: "i-drift", title: "Drift over Mill Rd underpass", location: "Mill Rd at 5th St", route_id: "m2", from_tick: 0u64, to_tick: 3u64, severity: "Minor", x: 285u64, y: 262u64 },
+        loom.StormIncident { id: "i-sedan", title: "Abandoned sedan on Ridge climb", location: "Ridge Rd near mile 9", route_id: "n1", from_tick: 1u64, to_tick: 4u64, severity: "Minor", x: 560u64, y: 108u64 },
+        loom.StormIncident { id: "i-bus", title: "Stalled bus at Foundry and 5th", location: "Foundry Ave at 5th St", route_id: "m2", from_tick: 2u64, to_tick: 5u64, severity: "Major", x: 330u64, y: 232u64 },
+        loom.StormIncident { id: "i-signal", title: "Signal outage at Depot crossing", location: "Depot St at Beltline", route_id: "d7", from_tick: 3u64, to_tick: 6u64, severity: "Minor", x: 500u64, y: 330u64 },
+        loom.StormIncident { id: "i-limb", title: "Downed limb on Lakeshore Dr", location: "Lakeshore Dr at mile 4", route_id: "l4", from_tick: 4u64, to_tick: 7u64, severity: "Major", x: 440u64, y: 442u64 },
     ].to_vec()
 }
 
-priv fn storm_sites_data() -> Vec<hudger.StormSite> {
+priv fn storm_sites_data() -> Vec<loom.StormSite> {
     [
-        hudger.StormSite { name: "Alder General Hospital", kind: "Emergency access", route_id: "n1", route_code: "N-1", status: "In progress" },
-        hudger.StormSite { name: "Northgate Elementary", kind: "School zone", route_id: "n1", route_code: "N-1", status: "Waiting" },
-        hudger.StormSite { name: "Depot Yard", kind: "Fuel and salt", route_id: "d7", route_code: "D-7", status: "Blocked" },
-        hudger.StormSite { name: "Lakeshore Senior Residence", kind: "Care facility", route_id: "l4", route_code: "L-4", status: "In progress" },
+        loom.StormSite { name: "Alder General Hospital", kind: "Emergency access", route_id: "n1", route_code: "N-1", status: "In progress" },
+        loom.StormSite { name: "Northgate Elementary", kind: "School zone", route_id: "n1", route_code: "N-1", status: "Waiting" },
+        loom.StormSite { name: "Depot Yard", kind: "Fuel and salt", route_id: "d7", route_code: "D-7", status: "Blocked" },
+        loom.StormSite { name: "Lakeshore Senior Residence", kind: "Care facility", route_id: "l4", route_code: "L-4", status: "In progress" },
     ].to_vec()
 }
 
@@ -50,9 +50,9 @@ priv fn frontline() -> str {
     let crews = storm_crews_data()
     let incidents = storm_incidents_data()
     let sites = storm_sites_data()
-    let total = hudger.total_tenths(routes)
-    let cleared = hudger.cleared_tenths(routes, tick)
-    let open = hudger.open_incidents(incidents, tick)
+    let total = loom.total_tenths(routes)
+    let cleared = loom.cleared_tenths(routes, tick)
+    let open = loom.open_incidents(incidents, tick)
     let majors: u64 = 0
     for i in 0..incidents.len() {
         if incidents[i].severity == "Major" && tick >= incidents[i].from_tick && tick < incidents[i].to_tick {
@@ -60,25 +60,25 @@ priv fn frontline() -> str {
         }
     }
     let minors = open - majors
-    let active = hudger.active_routes(routes, tick)
-    let moving = hudger.cutting_plows(routes, tick)
-    let status = hudger.storm_status(routes, incidents, tick)
+    let active = loom.active_routes(routes, tick)
+    let moving = loom.cutting_plows(routes, tick)
+    let status = loom.storm_status(routes, incidents, tick)
     """
     <main class="fl" data-fl data-ticks="9" data-tick="$tick">
         <a class="fl-skip" href="#fl-routes">Skip to route list</a>
         <header class="fl-top">
             <div class="fl-brand">
-                <span class="fl-mark" aria-hidden="true">${hudger.icon("snowflake", 22)}</span>
+                <span class="fl-mark" aria-hidden="true">${loom.icon("snowflake", 22)}</span>
                 <div><h1>Frontline</h1><small>Municipal snow ops · Alder Falls</small></div>
             </div>
-            <p class="fl-storm">${hudger.icon("storm", 17)}<span><strong>Storm Maren</strong> · Level 2 response</span>${hudger.badge("Level 2", .Amber, false)}</p>
-            <p class="fl-clock"><span class="fl-weather">${hudger.icon("thermometer-cold", 15)} −6°C · wind 22 km/h</span><time data-fl-clock>${hudger.text(hudger.storm_time(tick))}</time><small>Shift 4 AM – 12 PM</small></p>
+            <p class="fl-storm">${loom.icon("storm", 17)}<span><strong>Storm Maren</strong> · Level 2 response</span>${loom.badge("Level 2", .Amber, false)}</p>
+            <p class="fl-clock"><span class="fl-weather">${loom.icon("thermometer-cold", 15)} −6°C · wind 22 km/h</span><time data-fl-clock>${loom.text(loom.storm_time(tick))}</time><small>Shift 4 AM – 12 PM</small></p>
         </header>
         <section class="fl-kpis" aria-label="Storm totals">
-            ${hudger.storm_kpi("cleared", "Lane miles cleared", "${hudger.tenths_label(cleared)} of ${hudger.tenths_label(total)}", "as of ${hudger.storm_time(tick)}", "route")}
-            ${hudger.storm_kpi("routes", "In progress", "$active of ${routes.len()}", "${routes.len()} routes staffed", "map")}
-            ${hudger.storm_kpi("plows", "Plows active", "$moving", "$moving plows cutting", "truck")}
-            ${hudger.storm_kpi("incidents", "Open incidents", "$open", "$majors major · $minors minor", "siren")}
+            ${loom.storm_kpi("cleared", "Lane miles cleared", "${loom.tenths_label(cleared)} of ${loom.tenths_label(total)}", "as of ${loom.storm_time(tick)}", "route")}
+            ${loom.storm_kpi("routes", "In progress", "$active of ${routes.len()}", "${routes.len()} routes staffed", "map")}
+            ${loom.storm_kpi("plows", "Plows active", "$moving", "$moving plows cutting", "truck")}
+            ${loom.storm_kpi("incidents", "Open incidents", "$open", "$majors major · $minors minor", "siren")}
         </section>
         <div class="fl-grid">
             <section class="fl-mapcard" aria-labelledby="fl-map-h">
@@ -91,37 +91,37 @@ priv fn frontline() -> str {
                         <li><i class="fl-sw fl-sw-pin"></i>Incident</li>
                     </ul>
                 </div>
-                <div class="fl-mapwrap">${hudger.storm_map(routes, incidents, tick, selected)}</div>
-                ${hudger.storm_timeline(9u64, tick, status)}
+                <div class="fl-mapwrap">${loom.storm_map(routes, incidents, tick, selected)}</div>
+                ${loom.storm_timeline(9u64, tick, status)}
             </section>
             <div class="fl-side">
                 <section class="fl-block" id="fl-routes" tabindex="-1" aria-labelledby="fl-routes-h">
                     <div class="fl-blockhead"><h2 id="fl-routes-h">Routes</h2><span data-fl-active>$active in progress</span></div>
-                    ${hudger.storm_routes(routes, tick, selected)}
+                    ${loom.storm_routes(routes, tick, selected)}
                 </section>
                 <section class="fl-block" aria-labelledby="fl-sel-h">
                     <div class="fl-blockhead"><h2 id="fl-sel-h">Details</h2></div>
                     <p class="fl-note" data-fl-note role="status">Selected N-1 Northgate Ridge.</p>
-                    ${hudger.storm_route_panels(routes, crews, tick, selected)}
-                    ${hudger.storm_crew_panels(crews, routes, tick, selected)}
+                    ${loom.storm_route_panels(routes, crews, tick, selected)}
+                    ${loom.storm_crew_panels(crews, routes, tick, selected)}
                 </section>
                 <section class="fl-block" aria-labelledby="fl-crew-h">
                     <div class="fl-blockhead"><h2 id="fl-crew-h">Crews</h2><span>${crews.len()} on shift</span></div>
-                    ${hudger.storm_crews(crews, selected)}
+                    ${loom.storm_crews(crews, selected)}
                 </section>
             </div>
         </div>
         <div class="fl-lower">
             <section class="fl-block" aria-labelledby="fl-inc-h">
                 <div class="fl-blockhead"><h2 id="fl-inc-h">Incidents</h2><span data-fl-open>$open open</span></div>
-                ${hudger.storm_incidents(incidents, tick)}
+                ${loom.storm_incidents(incidents, tick)}
             </section>
             <section class="fl-block" aria-labelledby="fl-site-h">
                 <div class="fl-blockhead"><h2 id="fl-site-h">Priority sites</h2><span>${sites.len()} watched</span></div>
-                ${hudger.storm_sites(sites)}
+                ${loom.storm_sites(sites)}
             </section>
         </div>
-        <p class="fl-sample">${hudger.icon("flask", 14)}<span>Sample data only — fictional Alder Falls storm. Nothing is dispatched or sent anywhere.</span></p>
+        <p class="fl-sample">${loom.icon("flask", 14)}<span>Sample data only — fictional Alder Falls storm. Nothing is dispatched or sent anywhere.</span></p>
     </main>
     """
 }

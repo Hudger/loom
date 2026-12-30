@@ -1,6 +1,6 @@
 Workspace {
     members: [
-        "hudger", "hudger_web", "hudger_ui",
+        "loom", "loom_web", "loom_canvas",
         "apps", "showroom", "wasm/*",
         "canvas", "clay",
     ]

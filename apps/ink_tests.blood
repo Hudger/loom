@@ -5,7 +5,7 @@ test "chart studio outputs the selected ink, trace and values without raw input"
     let result = ink_result(s) ?? InkResult { figure: "", source: "", hint: "" }
     assert result.figure.contains("h-ink-hatch") && result.figure.contains("h-green")
     assert result.figure.contains("999h") && result.figure.contains("0h")
-    assert result.source.contains("hudger.area_chart") && result.source.contains("color: .Green }, .Step)")
+    assert result.source.contains("loom.area_chart") && result.source.contains("color: .Green }, .Step)")
     assert result.source.contains("label: \"Fri\", value: 999")
     for value in ["", "-1", "3.4", "1000", "2);", "<script>"] {
         s.hours[0] = value.clone()
@@ -23,7 +23,7 @@ test "all chart studio combinations use a patterned mark and a plain Blood call"
                 let name = ["Dither", "Stripe", "Hatch", "Gradient", "Dots", "Lines"][ink].clone()
                 assert result.figure.contains("h-ink-$mark")
                 assert result.source.contains("ink: .$name,")
-                assert result.source.starts_with("hudger.") && result.source.contains("hudger.ChartStyle")
+                assert result.source.starts_with("loom.") && result.source.contains("loom.ChartStyle")
             }
         }
     }

@@ -1,0 +1,46 @@
+namespace loom
+
+/// One four-week service cycle. One area unit represents 1,000 square feet.
+@derive(Copy, Eq)
+pub struct CarePlan {
+    pub area: u32 = 5
+    pub weekly: bool = true
+    pub edging: bool = true
+    pub beds: bool = false
+}
+
+@derive(Copy, Eq)
+pub struct CareTotal {
+    pub visits: u32
+    pub per_visit: u32
+    pub cycle: u32
+}
+
+pub const CARE_MIN: u32 = 1
+pub const CARE_MAX: u32 = 20
+pub const CARE_WEEKLY: u32 = 4
+pub const CARE_ALTERNATE: u32 = 2
+pub const CARE_EDGE: u32 = 800
+pub const CARE_BEDS: u32 = 1600
+
+pub fn bounded_area(area: u32) -> u32 { std.num.max(CARE_MIN, std.num.min(CARE_MAX, area)) }
+
+pub fn care_total(plan: CarePlan) -> CareTotal {
+    let area = bounded_area(plan.area)
+    let visits = if plan.weekly { CARE_WEEKLY } else { CARE_ALTERNATE }
+    let mow = 2800u32 + area * 400u32
+    let trim = if plan.edging { CARE_EDGE } else { 0u32 }
+    let weed = if plan.beds { CARE_BEDS } else { 0u32 }
+    let visit = mow + trim + weed
+    CareTotal { visits, per_visit: visit, cycle: visit * visits }
+}
+
+pub fn care_area(units: u32) -> str { "$units,000 sq ft" }
+
+pub fn care_price(cents: u32) -> str {
+    if cents % 100u32 == 0 { "$$${cents / 100u32}" } else { "$$${dollars(cents.to_i64())}" }
+}
+
+pub fn care_terms(total: CareTotal) -> str {
+    "${total.visits} visits at ${care_price(total.per_visit)} each"
+}

@@ -30,14 +30,14 @@ priv fn sales_restore_focus(s: PipelineState, id: u64, mut cmds: web.Cmds<Pipeli
 
 priv fn sales_mode(mut v: web.View<PipelineMsg>, s: PipelineState) {
     v.div(class: "sl-mode", role: "group", label: "Pipeline layout") { v =>
-        hudger_web.tool(mut v, hudger_web.Tool { key: "board", title: "Board", glyph: "kanban", toggle: true, active: !s.listing }) { => .List(false) }
-        hudger_web.tool(mut v, hudger_web.Tool { key: "list", title: "List", glyph: "list", toggle: true, active: s.listing }) { => .List(true) }
+        loom_web.tool(mut v, loom_web.Tool { key: "board", title: "Board", glyph: "kanban", toggle: true, active: !s.listing }) { => .List(false) }
+        loom_web.tool(mut v, loom_web.Tool { key: "list", title: "List", glyph: "list", toggle: true, active: s.listing }) { => .List(true) }
     }
 }
 
 priv fn sales_filter(mut v: web.View<PipelineMsg>, label: str, current: SalesFilter, target: SalesFilter) {
-    let item = hudger_web.Tool { key: label.clone(), title: label.clone(), toggle: true, active: current == target }
-    hudger_web.tool(mut v, item) { => .Filter(target) }
+    let item = loom_web.Tool { key: label.clone(), title: label.clone(), toggle: true, active: current == target }
+    loom_web.tool(mut v, item) { => .Filter(target) }
 }
 
 priv fn sales_tools(s: PipelineState, mut v: web.View<PipelineMsg>) {
@@ -49,19 +49,19 @@ priv fn sales_tools(s: PipelineState, mut v: web.View<PipelineMsg>) {
             sales_filter(mut v, "$$10k+", s.filter, .Large)
         }
         v.div(class: "sl-find") { v =>
-            hudger_web.icon(mut v, "search")
+            loom_web.icon(mut v, "search")
             v.field("search", "Find opportunities", s.query, kind: .Search, placeholder: "Search projects…") { move q => .Search(move q) }
         }
-        hudger_web.tool(mut v, hudger_web.Tool { key: "order", title: "Value ↓", toggle: true, active: s.by_price }) { => .ByPrice }
+        loom_web.tool(mut v, loom_web.Tool { key: "order", title: "Value ↓", toggle: true, active: s.by_price }) { => .ByPrice }
     }
 }
 
 /// Exact totals per stage for the money line, from whatever the filters leave.
-pub fn sales_money_stages(s: PipelineState, rows: Vec<u64>) -> Vec<hudger_web.MoneyStage> {
-    let stages: Vec<hudger_web.MoneyStage> = []
+pub fn sales_money_stages(s: PipelineState, rows: Vec<u64>) -> Vec<loom_web.MoneyStage> {
+    let stages: Vec<loom_web.MoneyStage> = []
     for col in 0..4 {
         let stage = col.to_u32()
-        stages.push(hudger_web.MoneyStage {
+        stages.push(loom_web.MoneyStage {
             label: sales_stage(stage),
             dollars: sales_amount(s, rows, stage),
             count: sales_count(s, rows, stage),
@@ -75,11 +75,11 @@ priv fn sales_money(s: PipelineState, rows: Vec<u64>, mut v: web.View<PipelineMs
     let won = sales_amount(s, rows, 3)
     let noun = if rows.len() == 1 { "project" } else { "projects" }
     let caption = match s.only {
-        .Some(stage) => "${sales_shown(s, rows).len()} of ${rows.len()} $noun in ${sales_stage(stage)} · ${hudger.whole_price(sales_amount(s, rows, stage))}",
-        .None => "${rows.len()} $noun · ${hudger.whole_price(open)} open · ${hudger.whole_price(won)} approved",
+        .Some(stage) => "${sales_shown(s, rows).len()} of ${rows.len()} $noun in ${sales_stage(stage)} · ${loom.whole_price(sales_amount(s, rows, stage))}",
+        .None => "${rows.len()} $noun · ${loom.whole_price(open)} open · ${loom.whole_price(won)} approved",
     }
-    let line = hudger_web.MoneyLine { caption, stages: sales_money_stages(s, rows), selected: s.only }
-    hudger_web.money_line(mut v, line) { stage => .Stage(stage) }
+    let line = loom_web.MoneyLine { caption, stages: sales_money_stages(s, rows), selected: s.only }
+    loom_web.money_line(mut v, line) { stage => .Stage(stage) }
 }
 
 priv fn sales_card(d: Opportunity, mut v: web.View<PipelineMsg>) {
@@ -89,15 +89,15 @@ priv fn sales_card(d: Opportunity, mut v: web.View<PipelineMsg>) {
     let to = d.stage + 1
     let title = d.title.clone()
     let person = sales_owner(d.owner)
-    let item = hudger_web.SalesItem {
+    let item = loom_web.SalesItem {
         id, title: d.title.clone(), client: d.customer.clone(), stage: sales_stage(d.stage),
-        amount: hudger.whole_price(d.value), next: sales_next(d), owner: sales_owner(d.owner),
+        amount: loom.whole_price(d.value), next: sales_next(d), owner: sales_owner(d.owner),
         activity: age, late,
     }
-    hudger_web.sales_item_with(mut v, item, { v =>
+    loom_web.sales_item_with(mut v, item, { v =>
         if to <= 3 {
-            let step = hudger_web.Handoff { key: "move", record: title.clone(), to: sales_stage(to), owner: person.clone() }
-            hudger_web.handoff(mut v, step) { => .Move(id, to) }
+            let step = loom_web.Handoff { key: "move", record: title.clone(), to: sales_stage(to), owner: person.clone() }
+            loom_web.handoff(mut v, step) { => .Move(id, to) }
         }
     }) { => .Pick(id) }
 }
@@ -107,7 +107,7 @@ priv fn sales_lane(s: PipelineState, indices: Vec<u64>, stage: u32, mut v: web.V
     let name = sales_stage(stage)
     let key = "lane-$stage"
     v.section(key: key, class: "sl-lane", label: name) { v =>
-        hudger_web.lane_head(mut v, hudger_web.LaneHead { label: name.clone(), count, stage }) { => .New(stage) }
+        loom_web.lane_head(mut v, loom_web.LaneHead { label: name.clone(), count, stage }) { => .New(stage) }
         v.div(class: "sl-pile") { v =>
             for i in indices {
                 if s.deals[i].stage == stage { sales_card(s.deals[i], mut v) }
@@ -150,9 +150,9 @@ priv fn sales_notice(s: PipelineState, mut v: web.View<PipelineMsg>) {
     v.div(key: "notice", class: "sl-alert", role: "status", hidden: s.notice.is_empty()) { v =>
         v.span(class: "sl-alert-text") { v => v.text(s.notice) }
         if s.before.id != 0 {
-            hudger_web.tool(mut v, hudger_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo }
+            loom_web.tool(mut v, loom_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Undo }
         }
-        hudger_web.tool(mut v, hudger_web.Tool { key: "dismiss", title: "Dismiss", glyph: "x", icon_only: true }) { => .Dismiss }
+        loom_web.tool(mut v, loom_web.Tool { key: "dismiss", title: "Dismiss", glyph: "x", icon_only: true }) { => .Dismiss }
     }
 }
 
@@ -162,15 +162,15 @@ priv fn sales_overview(s: PipelineState, mut v: web.View<PipelineMsg>) {
         v.header(class: "sl-head") { v =>
             v.h3(class: "sl-title") { v => v.text("Opportunities") }
             sales_mode(mut v, s)
-            hudger_web.tool(mut v, hudger_web.Tool { key: "add", title: "New opportunity", glyph: "plus", primary: true }) { => .New(0) }
+            loom_web.tool(mut v, loom_web.Tool { key: "add", title: "New opportunity", glyph: "plus", primary: true }) { => .New(0) }
         }
         sales_tools(s, mut v)
         if rows.is_empty() {
             v.div(key: "empty", class: "sl-empty") { v =>
-                hudger_web.icon(mut v, "search")
+                loom_web.icon(mut v, "search")
                 v.el("h4") { v => v.text("No matching projects") }
                 v.p { v => v.text("Try a different name or widen your filters.") }
-                hudger_web.button(mut v, hudger_web.Action { key: "clear", title: "Clear filters", kind: .Outline }, .Clear)
+                loom_web.button(mut v, loom_web.Action { key: "clear", title: "Clear filters", kind: .Outline }, .Clear)
             }
         } else {
             sales_money(s, rows, mut v)
@@ -187,7 +187,7 @@ priv fn sales_overview(s: PipelineState, mut v: web.View<PipelineMsg>) {
 }
 
 priv fn sales_back(mut v: web.View<PipelineMsg>) {
-    hudger_web.tool(mut v, hudger_web.Tool { key: "back", title: "All opportunities", glyph: "arrow-left" }) { => .Back }
+    loom_web.tool(mut v, loom_web.Tool { key: "back", title: "All opportunities", glyph: "arrow-left" }) { => .Back }
 }
 
 priv fn sales_error(s: PipelineState, mut v: web.View<PipelineMsg>) {
@@ -216,7 +216,7 @@ priv fn sales_add_form(s: PipelineState, mut v: web.View<PipelineMsg>) {
             sales_error(s, mut v)
             v.div(class: "sl-form-actions") { v =>
                 v.submit("Create opportunity", class: "h-btn h-primary")
-                hudger_web.button(mut v, hudger_web.Action { key: "cancel", title: "Cancel", kind: .Ghost }, .Back)
+                loom_web.button(mut v, loom_web.Action { key: "cancel", title: "Cancel", kind: .Ghost }, .Back)
             }
         }
     }
@@ -224,8 +224,8 @@ priv fn sales_add_form(s: PipelineState, mut v: web.View<PipelineMsg>) {
 
 priv fn sales_facts(item: Opportunity, mut v: web.View<PipelineMsg>) {
     v.div(class: "sl-facts") { v =>
-        hudger_web.stat(mut v, "Project value", hudger.whole_price(item.value))
-        hudger_web.stat(mut v, "Stage", sales_stage(item.stage))
+        loom_web.stat(mut v, "Project value", loom.whole_price(item.value))
+        loom_web.stat(mut v, "Stage", sales_stage(item.stage))
         v.div(class: "h-sstat") { v =>
             v.el("small") { v => v.text("Owner") }
             v.el("strong", class: "sl-person") { v =>
@@ -234,7 +234,7 @@ priv fn sales_facts(item: Opportunity, mut v: web.View<PipelineMsg>) {
                 v.text(sales_owner(item.owner))
             }
         }
-        hudger_web.stat(mut v, "Next action", sales_next(item))
+        loom_web.stat(mut v, "Next action", sales_next(item))
     }
 }
 
@@ -257,7 +257,7 @@ priv fn sales_record(s: PipelineState, item: Opportunity, mut v: web.View<Pipeli
                     for col in 0..4 {
                         let stage = col.to_u32()
                         let label = sales_stage(stage)
-                        hudger_web.tool(mut v, hudger_web.Tool { key: "stage-$stage", title: label, toggle: true, active: item.stage == stage }) { => .Advance(stage) }
+                        loom_web.tool(mut v, loom_web.Tool { key: "stage-$stage", title: label, toggle: true, active: item.stage == stage }) { => .Advance(stage) }
                     }
                 }
                 v.el("h4") { v => v.text("Assign owner") }
@@ -265,8 +265,8 @@ priv fn sales_record(s: PipelineState, item: Opportunity, mut v: web.View<Pipeli
                     for row in 0..3 {
                         let person = row.to_u32()
                         let label = sales_owner(person)
-                        let choice = hudger_web.Tool { key: "owner-$person", title: label, portrait: "p${person + 1}", toggle: true, active: item.owner == person }
-                        hudger_web.tool(mut v, choice) { => .Owner(person) }
+                        let choice = loom_web.Tool { key: "owner-$person", title: label, portrait: "p${person + 1}", toggle: true, active: item.owner == person }
+                        loom_web.tool(mut v, choice) { => .Owner(person) }
                     }
                 }
                 if !item.image.is_empty() {
@@ -288,7 +288,7 @@ priv fn sales_record(s: PipelineState, item: Opportunity, mut v: web.View<Pipeli
                         let idx = item.history.len() - ix - 1
                         let row_key = "event-$idx"
                         v.li(key: row_key) { v =>
-                            hudger_web.icon(mut v, "history")
+                            loom_web.icon(mut v, "history")
                             v.span { v => v.text(item.history[idx]) }
                         }
                     }

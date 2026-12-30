@@ -9,13 +9,13 @@ blood build canvas.main -o out/canvas
 blood build scenewasm.render_scene --target wasm32-unknown-unknown --emit cdylib --opt z --lto full -o dist/assets/canvas.wasm
 bun canvas/schema.mjs
 bun canvas/print.mjs
-cp hudger_ui/canvas.{css,js} hudger_ui/standalone.js dist/assets/
+cp loom_canvas/canvas.{css,js} loom_canvas/standalone.js dist/assets/
 mkdir -p dist/assets/scenes
 cp canvas/examples/*.json dist/assets/scenes/
 bun showroom/web-sources.mjs
-blood build bridge.total --target wasm32-unknown --emit cdylib -o dist/assets/hudger.wasm
+blood build bridge.total --target wasm32-unknown --emit cdylib -o dist/assets/loom.wasm
 blood build browser.bw_call --target wasm32-unknown-unknown --emit cdylib --opt z --lto full -o dist/assets/apps.wasm
-bun hudger/assets.mjs out/showroom.html dist out/sites.txt
+bun loom/assets.mjs out/showroom.html dist out/sites.txt
 cat showroom/*.css > dist/assets/site.css
 cp showroom/assets/*.webp showroom/*.js dist/assets/
 cp showroom/studio/*.{css,js} dist/assets/

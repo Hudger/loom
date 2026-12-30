@@ -64,7 +64,7 @@ const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'Hudger Canvas v1',
   description:
-    'UTF-8 JSON up to 24576 bytes. A single tree with root in elements, all elements used once, unique object keys and at most 12 levels. Use plain nonnegative integers. Table rows match header width. Select value must occur in options. Render with hudger_ui before sharing.',
+    'UTF-8 JSON up to 24576 bytes. A single tree with root in elements, all elements used once, unique object keys and at most 12 levels. Use plain nonnegative integers. Table rows match header width. Select value must occur in options. Render with loom_canvas before sharing.',
   ...object({
     version: { const: 1 },
     root: ref('id'),

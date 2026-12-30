@@ -39,16 +39,16 @@ priv fn ink_days() -> Vec<str> { ["Mon", "Tue", "Wed", "Thu", "Fri"] }
 priv fn ink_result(s: InkStudy) -> Option<InkResult> {
     let days = ink_days()
     if s.hours.len() != days.len() || s.color >= 4 || s.ink >= 6 || s.chart >= 3 { return .None }
-    let values: Vec<hudger.Bar> = []
+    let values: Vec<loom.Bar> = []
     let rows = ""
     for i in 0..days.len() {
         let n = std.num.parse_u64(s.hours[i]) ?? 1000u64
         if n > 999 { return .None }
         let name = days[i].clone()
-        values.push(hudger.Bar { label: name.clone(), value: n.to_u32() })
-        rows.push("    hudger.Bar { label: \"$name\", value: $n },\n")
+        values.push(loom.Bar { label: name.clone(), value: n.to_u32() })
+        rows.push("    loom.Bar { label: \"$name\", value: $n },\n")
     }
-    let style = hudger.ChartStyle {
+    let style = loom.ChartStyle {
         ink: match s.ink { 0 => .Dither, 1 => .Stripe, 2 => .Hatch, 3 => .Gradient, 4 => .Dots, _ => .Lines },
         color: match s.color { 0 => .Violet, 1 => .Green, 2 => .Blue, _ => .Amber },
     }
@@ -58,9 +58,9 @@ priv fn ink_result(s: InkStudy) -> Option<InkResult> {
     let chart = if s.chart == 0 { "bar_chart" } else { "area_chart" }
     let step = if s.chart == 2 { ", .Step" } else { "" }
     let figure = match s.chart {
-        0 => hudger.bar_chart(title, values, "h", style),
-        1 => hudger.area_chart(title, values, "h", style),
-        _ => hudger.area_chart(title, values, "h", style, .Step),
+        0 => loom.bar_chart(title, values, "h", style),
+        1 => loom.area_chart(title, values, "h", style),
+        _ => loom.area_chart(title, values, "h", style, .Step),
     }
     let hint = match s.chart {
         0 => "Compare individual days against a common zero.",
@@ -69,7 +69,7 @@ priv fn ink_result(s: InkStudy) -> Option<InkResult> {
     }
     .Some(InkResult {
         figure, hint,
-        source: "hudger.$chart(\"$title\", [\n$rows], \"h\", hudger.ChartStyle { ink: .$ink, color: .$color }$step)",
+        source: "loom.$chart(\"$title\", [\n$rows], \"h\", loom.ChartStyle { ink: .$ink, color: .$color }$step)",
     })
 }
 

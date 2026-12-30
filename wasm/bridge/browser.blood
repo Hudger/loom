@@ -3,17 +3,17 @@ namespace bridge
 /// Return f64 so that the full supported range is exact in browser Number.
 @export("total")
 pub fn total(cents: u32, discount: u32, tax: u32) -> f64 {
-    hudger.total(cents, discount, tax).to_f64()
+    loom.total(cents, discount, tax).to_f64()
 }
 
 @export("slot_mask")
-pub fn slot_mask(start: u32, length: u32) -> u32 { hudger.slot_mask(start, length) }
+pub fn slot_mask(start: u32, length: u32) -> u32 { loom.slot_mask(start, length) }
 
 @export("can_place")
-pub fn can_place(busy: u32, start: u32, length: u32) -> bool { hudger.can_place(busy, start, length) }
+pub fn can_place(busy: u32, start: u32, length: u32) -> bool { loom.can_place(busy, start, length) }
 
 @export("next_slot")
-pub fn next_slot(busy: u32, length: u32) -> u32 { hudger.next_slot(busy, length) }
+pub fn next_slot(busy: u32, length: u32) -> u32 { loom.next_slot(busy, length) }
 
 /// Opaque CSS sRGB colors, supplied as 0xRRGGBB.
 @export("contrast")

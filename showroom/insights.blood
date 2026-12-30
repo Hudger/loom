@@ -2,138 +2,138 @@ namespace showroom
 
 // Analytics presentation catalog: ten business and CRM data displays.
 // Each demo is the exact call shown in its snippet; the snippet is a
-// single hudger expression a consumer can paste into plain Blood.
+// single loom expression a consumer can paste into plain Blood.
 
 priv fn insight_examples() -> str {
-    let forecast_demo = hudger.forecast_lines("Revenue vs forecast", [
-        hudger.ForecastPoint { label: "Jun 27", actual_cents: 1240000, forecast_cents: 1180000 },
-        hudger.ForecastPoint { label: "Jul 4", actual_cents: 1310000, forecast_cents: 1250000 },
-        hudger.ForecastPoint { label: "Jul 11", actual_cents: 1180000, forecast_cents: 1290000 },
-        hudger.ForecastPoint { label: "Jul 18", actual_cents: 1460000, forecast_cents: 1360000 },
-        hudger.ForecastPoint { label: "Jul 25", actual_cents: 1395000, forecast_cents: 1410000 },
-        hudger.ForecastPoint { label: "Aug 1", actual_cents: 1520000, forecast_cents: 1440000 },
-        hudger.ForecastPoint { label: "Aug 8", actual_cents: -1, forecast_cents: 1470000 },
-        hudger.ForecastPoint { label: "Aug 14", actual_cents: -1, forecast_cents: 1500000 },
+    let forecast_demo = loom.forecast_lines("Revenue vs forecast", [
+        loom.ForecastPoint { label: "Jun 27", actual_cents: 1240000, forecast_cents: 1180000 },
+        loom.ForecastPoint { label: "Jul 4", actual_cents: 1310000, forecast_cents: 1250000 },
+        loom.ForecastPoint { label: "Jul 11", actual_cents: 1180000, forecast_cents: 1290000 },
+        loom.ForecastPoint { label: "Jul 18", actual_cents: 1460000, forecast_cents: 1360000 },
+        loom.ForecastPoint { label: "Jul 25", actual_cents: 1395000, forecast_cents: 1410000 },
+        loom.ForecastPoint { label: "Aug 1", actual_cents: 1520000, forecast_cents: 1440000 },
+        loom.ForecastPoint { label: "Aug 8", actual_cents: -1, forecast_cents: 1470000 },
+        loom.ForecastPoint { label: "Aug 14", actual_cents: -1, forecast_cents: 1500000 },
     ], "Eight weeks of booked revenue · actuals through Aug 1")
-    let output = spec("Revenue vs forecast", "Actual weeks in solid violet, the forecast dashed, on a zero baseline. Weeks without actuals yet pause the line; the table below carries every dollar in text.", forecast_demo, r#"hudger.forecast_lines("Revenue vs forecast", [
-    hudger.ForecastPoint { label: "Jun 27", actual_cents: 1240000, forecast_cents: 1180000 },
-    hudger.ForecastPoint { label: "Jul 4", actual_cents: 1310000, forecast_cents: 1250000 },
-    hudger.ForecastPoint { label: "Jul 11", actual_cents: 1180000, forecast_cents: 1290000 },
-    hudger.ForecastPoint { label: "Jul 18", actual_cents: 1460000, forecast_cents: 1360000 },
-    hudger.ForecastPoint { label: "Jul 25", actual_cents: 1395000, forecast_cents: 1410000 },
-    hudger.ForecastPoint { label: "Aug 1", actual_cents: 1520000, forecast_cents: 1440000 },
-    hudger.ForecastPoint { label: "Aug 8", actual_cents: -1, forecast_cents: 1470000 },
-    hudger.ForecastPoint { label: "Aug 14", actual_cents: -1, forecast_cents: 1500000 },
+    let output = spec("Revenue vs forecast", "Actual weeks in solid violet, the forecast dashed, on a zero baseline. Weeks without actuals yet pause the line; the table below carries every dollar in text.", forecast_demo, r#"loom.forecast_lines("Revenue vs forecast", [
+    loom.ForecastPoint { label: "Jun 27", actual_cents: 1240000, forecast_cents: 1180000 },
+    loom.ForecastPoint { label: "Jul 4", actual_cents: 1310000, forecast_cents: 1250000 },
+    loom.ForecastPoint { label: "Jul 11", actual_cents: 1180000, forecast_cents: 1290000 },
+    loom.ForecastPoint { label: "Jul 18", actual_cents: 1460000, forecast_cents: 1360000 },
+    loom.ForecastPoint { label: "Jul 25", actual_cents: 1395000, forecast_cents: 1410000 },
+    loom.ForecastPoint { label: "Aug 1", actual_cents: 1520000, forecast_cents: 1440000 },
+    loom.ForecastPoint { label: "Aug 8", actual_cents: -1, forecast_cents: 1470000 },
+    loom.ForecastPoint { label: "Aug 14", actual_cents: -1, forecast_cents: 1500000 },
 ], "Eight weeks of booked revenue")"#)
-    let funnel_demo = hudger.conversion_funnel("Estimate funnel", [
-        hudger.FunnelStage { label: "Leads", count: 248, note: "Website forms and referrals" },
-        hudger.FunnelStage { label: "Estimates sent", count: 104, note: "Average reply in 3 hours" },
-        hudger.FunnelStage { label: "Approved", count: 57 },
-        hudger.FunnelStage { label: "Booked", count: 41, note: "First visit scheduled" },
+    let funnel_demo = loom.conversion_funnel("Estimate funnel", [
+        loom.FunnelStage { label: "Leads", count: 248, note: "Website forms and referrals" },
+        loom.FunnelStage { label: "Estimates sent", count: 104, note: "Average reply in 3 hours" },
+        loom.FunnelStage { label: "Approved", count: 57 },
+        loom.FunnelStage { label: "Booked", count: 41, note: "First visit scheduled" },
     ], "leads", "Website and referral leads this quarter")
-    output.push(spec("Conversion funnel", "Bars taper against the first stage, never against the largest bar by accident. Each step prints its count, share of entry, and how many dropped along the way.", funnel_demo, r#"hudger.conversion_funnel("Estimate funnel", [
-    hudger.FunnelStage { label: "Leads", count: 248, note: "Website forms and referrals" },
-    hudger.FunnelStage { label: "Estimates sent", count: 104 },
-    hudger.FunnelStage { label: "Booked", count: 41 },
+    output.push(spec("Conversion funnel", "Bars taper against the first stage, never against the largest bar by accident. Each step prints its count, share of entry, and how many dropped along the way.", funnel_demo, r#"loom.conversion_funnel("Estimate funnel", [
+    loom.FunnelStage { label: "Leads", count: 248, note: "Website forms and referrals" },
+    loom.FunnelStage { label: "Estimates sent", count: 104 },
+    loom.FunnelStage { label: "Booked", count: 41 },
 ], "leads")"#))
-    let donut_demo = hudger.contribution_donut("Revenue by service", [
-        hudger.ContributionSlice { label: "Mowing routes", cents: 4860000, tone: .Violet },
-        hudger.ContributionSlice { label: "Cleanups and hauling", cents: 1920000, tone: .Green },
-        hudger.ContributionSlice { label: "Seasonal plantings", cents: 960000, tone: .Blue },
-        hudger.ContributionSlice { label: "Irrigation repairs", cents: 540000, tone: .Amber },
+    let donut_demo = loom.contribution_donut("Revenue by service", [
+        loom.ContributionSlice { label: "Mowing routes", cents: 4860000, tone: .Violet },
+        loom.ContributionSlice { label: "Cleanups and hauling", cents: 1920000, tone: .Green },
+        loom.ContributionSlice { label: "Seasonal plantings", cents: 960000, tone: .Blue },
+        loom.ContributionSlice { label: "Irrigation repairs", cents: 540000, tone: .Amber },
     ], "Trailing twelve months")
-    output.push(spec("Contribution donut", "The ring shows each service share of the whole, the center carries the total, and the legend repeats the dollars and percent for every slice.", donut_demo, r#"hudger.contribution_donut("Revenue by service", [
-    hudger.ContributionSlice { label: "Mowing routes", cents: 4860000, tone: .Violet },
-    hudger.ContributionSlice { label: "Cleanups and hauling", cents: 1920000, tone: .Green },
-    hudger.ContributionSlice { label: "Seasonal plantings", cents: 960000, tone: .Blue },
+    output.push(spec("Contribution donut", "The ring shows each service share of the whole, the center carries the total, and the legend repeats the dollars and percent for every slice.", donut_demo, r#"loom.contribution_donut("Revenue by service", [
+    loom.ContributionSlice { label: "Mowing routes", cents: 4860000, tone: .Violet },
+    loom.ContributionSlice { label: "Cleanups and hauling", cents: 1920000, tone: .Green },
+    loom.ContributionSlice { label: "Seasonal plantings", cents: 960000, tone: .Blue },
 ], "Trailing twelve months")"#))
-    let bullet_demo = hudger.bullet_meters("July targets", [
-        hudger.BulletTarget { label: "New jobs booked", actual: 112, target: 100, tone: .Green },
-        hudger.BulletTarget { label: "Renewals signed", actual: 42, target: 50 },
-        hudger.BulletTarget { label: "Estimates followed up", actual: 86, target: 90, tone: .Blue },
-        hudger.BulletTarget { label: "Reviews requested", actual: 31, target: 40, tone: .Amber },
+    let bullet_demo = loom.bullet_meters("July targets", [
+        loom.BulletTarget { label: "New jobs booked", actual: 112, target: 100, tone: .Green },
+        loom.BulletTarget { label: "Renewals signed", actual: 42, target: 50 },
+        loom.BulletTarget { label: "Estimates followed up", actual: 86, target: 90, tone: .Blue },
+        loom.BulletTarget { label: "Reviews requested", actual: 31, target: 40, tone: .Amber },
     ], "jobs", "Booked so far this month")
-    output.push(spec("Target bullet meters", "Bands mark 60 and 80 percent of target, a tick sits on the target line, and the fill can run past it when a goal is beaten early.", bullet_demo, r#"hudger.bullet_meters("July targets", [
-    hudger.BulletTarget { label: "New jobs booked", actual: 112, target: 100, tone: .Green },
-    hudger.BulletTarget { label: "Renewals signed", actual: 42, target: 50 },
+    output.push(spec("Target bullet meters", "Bands mark 60 and 80 percent of target, a tick sits on the target line, and the fill can run past it when a goal is beaten early.", bullet_demo, r#"loom.bullet_meters("July targets", [
+    loom.BulletTarget { label: "New jobs booked", actual: 112, target: 100, tone: .Green },
+    loom.BulletTarget { label: "Renewals signed", actual: 42, target: 50 },
 ], "jobs")"#))
-    let heat_demo = hudger.workload_heatmap("Booked jobs by week", [
-        hudger.HeatRow { label: "Jun 29", values: [6, 8, 7, 9, 5, 3, 1] },
-        hudger.HeatRow { label: "Jul 6", values: [7, 9, 8, 10, 6, 3, 1] },
-        hudger.HeatRow { label: "Jul 13", values: [6, 8, 9, 11, 7, 4, 2] },
-        hudger.HeatRow { label: "Jul 20", values: [8, 10, 9, 12, 8, 5, 2] },
-        hudger.HeatRow { label: "Jul 27", values: [7, 9, 10, 11, 6, 4, 1] },
+    let heat_demo = loom.workload_heatmap("Booked jobs by week", [
+        loom.HeatRow { label: "Jun 29", values: [6, 8, 7, 9, 5, 3, 1] },
+        loom.HeatRow { label: "Jul 6", values: [7, 9, 8, 10, 6, 3, 1] },
+        loom.HeatRow { label: "Jul 13", values: [6, 8, 9, 11, 7, 4, 2] },
+        loom.HeatRow { label: "Jul 20", values: [8, 10, 9, 12, 8, 5, 2] },
+        loom.HeatRow { label: "Jul 27", values: [7, 9, 10, 11, 6, 4, 1] },
     ], "jobs", "Five summer weeks · four crews")
-    output.push(spec("Workload heatmap", "A calendar grid built as a table, so every count stays readable text. Shading is relative to the busiest day, and the legend names that maximum.", heat_demo, r#"hudger.workload_heatmap("Booked jobs by week", [
-    hudger.HeatRow { label: "Jul 20", values: [8, 10, 9, 12, 8, 5, 2] },
+    output.push(spec("Workload heatmap", "A calendar grid built as a table, so every count stays readable text. Shading is relative to the busiest day, and the legend names that maximum.", heat_demo, r#"loom.workload_heatmap("Booked jobs by week", [
+    loom.HeatRow { label: "Jul 20", values: [8, 10, 9, 12, 8, 5, 2] },
 ], "jobs")"#))
-    let stack_demo = hudger.stacked_capacity("Crew capacity this week", [
-        hudger.StackRow { label: "Crew A", capacity: 40, segments: [
-            hudger.StackSeg { label: "Mowing", value: 20, tone: .Violet },
-            hudger.StackSeg { label: "Cleanup", value: 12, tone: .Green },
-            hudger.StackSeg { label: "Travel", value: 6, tone: .Blue },
+    let stack_demo = loom.stacked_capacity("Crew capacity this week", [
+        loom.StackRow { label: "Crew A", capacity: 40, segments: [
+            loom.StackSeg { label: "Mowing", value: 20, tone: .Violet },
+            loom.StackSeg { label: "Cleanup", value: 12, tone: .Green },
+            loom.StackSeg { label: "Travel", value: 6, tone: .Blue },
         ] },
-        hudger.StackRow { label: "Crew B", capacity: 32, segments: [
-            hudger.StackSeg { label: "Mowing", value: 30, tone: .Violet },
-            hudger.StackSeg { label: "Cleanup", value: 8, tone: .Green },
+        loom.StackRow { label: "Crew B", capacity: 32, segments: [
+            loom.StackSeg { label: "Mowing", value: 30, tone: .Violet },
+            loom.StackSeg { label: "Cleanup", value: 8, tone: .Green },
         ] },
-        hudger.StackRow { label: "Crew C", capacity: 24, segments: [
-            hudger.StackSeg { label: "Mowing", value: 14, tone: .Violet },
-            hudger.StackSeg { label: "Irrigation", value: 6, tone: .Rose },
-            hudger.StackSeg { label: "Travel", value: 4, tone: .Blue },
+        loom.StackRow { label: "Crew C", capacity: 24, segments: [
+            loom.StackSeg { label: "Mowing", value: 14, tone: .Violet },
+            loom.StackSeg { label: "Irrigation", value: 6, tone: .Rose },
+            loom.StackSeg { label: "Travel", value: 4, tone: .Blue },
         ] },
     ], "hrs", "Booked against available crew hours")
-    output.push(spec("Stacked crew capacity", "Each crew fills toward its capacity segment by segment. Crew B runs six hours over, past the capacity tick, and the legend totals every kind of work.", stack_demo, r#"hudger.stacked_capacity("Crew capacity this week", [
-    hudger.StackRow { label: "Crew A", capacity: 40, segments: [
-        hudger.StackSeg { label: "Mowing", value: 20, tone: .Violet },
-        hudger.StackSeg { label: "Cleanup", value: 12, tone: .Green },
+    output.push(spec("Stacked crew capacity", "Each crew fills toward its capacity segment by segment. Crew B runs six hours over, past the capacity tick, and the legend totals every kind of work.", stack_demo, r#"loom.stacked_capacity("Crew capacity this week", [
+    loom.StackRow { label: "Crew A", capacity: 40, segments: [
+        loom.StackSeg { label: "Mowing", value: 20, tone: .Violet },
+        loom.StackSeg { label: "Cleanup", value: 12, tone: .Green },
     ] },
 ], "hrs")"#))
-    let ranked_demo = hudger.ranked_bars("Hours by service", [
-        hudger.RankItem { label: "Mulch beds", value: 18, note: "2 crews" },
-        hudger.RankItem { label: "Mowing", value: 44, note: "Weekly routes" },
-        hudger.RankItem { label: "Aeration", value: 31 },
-        hudger.RankItem { label: "Cleanup", value: 25 },
-        hudger.RankItem { label: "Irrigation", value: 12, note: "Repair calls" },
+    let ranked_demo = loom.ranked_bars("Hours by service", [
+        loom.RankItem { label: "Mulch beds", value: 18, note: "2 crews" },
+        loom.RankItem { label: "Mowing", value: 44, note: "Weekly routes" },
+        loom.RankItem { label: "Aeration", value: 31 },
+        loom.RankItem { label: "Cleanup", value: 25 },
+        loom.RankItem { label: "Irrigation", value: 12, note: "Repair calls" },
     ], "hrs", "Last four weeks · all crews")
-    output.push(spec("Ranked bars", "The component sorts largest first, so ranks can never disagree with values. Input order only breaks ties, and every row prints its share of the total.", ranked_demo, r#"hudger.ranked_bars("Hours by service", [
-    hudger.RankItem { label: "Mowing", value: 44, note: "Weekly routes" },
-    hudger.RankItem { label: "Aeration", value: 31 },
+    output.push(spec("Ranked bars", "The component sorts largest first, so ranks can never disagree with values. Input order only breaks ties, and every row prints its share of the total.", ranked_demo, r#"loom.ranked_bars("Hours by service", [
+    loom.RankItem { label: "Mowing", value: 44, note: "Weekly routes" },
+    loom.RankItem { label: "Aeration", value: 31 },
 ], "hrs")"#))
-    let cohort_demo = hudger.cohort_matrix("Subscriber retention", [
-        hudger.CohortRow { label: "March", values: [128, 104, 86, 71] },
-        hudger.CohortRow { label: "April", values: [96, 78, 63] },
-        hudger.CohortRow { label: "May", values: [110, 91] },
-        hudger.CohortRow { label: "June", values: [84] },
+    let cohort_demo = loom.cohort_matrix("Subscriber retention", [
+        loom.CohortRow { label: "March", values: [128, 104, 86, 71] },
+        loom.CohortRow { label: "April", values: [96, 78, 63] },
+        loom.CohortRow { label: "May", values: [110, 91] },
+        loom.CohortRow { label: "June", values: [84] },
     ], "subscribers", "Monthly care plans by signup month")
-    output.push(spec("Cohort retention matrix", "Each signup month is measured against its own starting size. Dots mark months that have not happened yet, and shading follows the percent still active.", cohort_demo, r#"hudger.cohort_matrix("Subscriber retention", [
-    hudger.CohortRow { label: "March", values: [128, 104, 86, 71] },
-    hudger.CohortRow { label: "April", values: [96, 78, 63] },
+    output.push(spec("Cohort retention matrix", "Each signup month is measured against its own starting size. Dots mark months that have not happened yet, and shading follows the percent still active.", cohort_demo, r#"loom.cohort_matrix("Subscriber retention", [
+    loom.CohortRow { label: "March", values: [128, 104, 86, 71] },
+    loom.CohortRow { label: "April", values: [96, 78, 63] },
 ], "subscribers")"#))
-    let waterfall_demo = hudger.margin_waterfall("June margin bridge", [
-        hudger.WaterStep { label: "Revenue", cents: 5000000 },
-        hudger.WaterStep { label: "Labor", cents: -1800000 },
-        hudger.WaterStep { label: "Materials", cents: -1200000 },
-        hudger.WaterStep { label: "Fuel", cents: -300000 },
-        hudger.WaterStep { label: "Refunds", cents: -200000 },
-        hudger.WaterStep { label: "Closing", total: true },
+    let waterfall_demo = loom.margin_waterfall("June margin bridge", [
+        loom.WaterStep { label: "Revenue", cents: 5000000 },
+        loom.WaterStep { label: "Labor", cents: -1800000 },
+        loom.WaterStep { label: "Materials", cents: -1200000 },
+        loom.WaterStep { label: "Fuel", cents: -300000 },
+        loom.WaterStep { label: "Refunds", cents: -200000 },
+        loom.WaterStep { label: "Closing", total: true },
     ], "Gross margin by job cost")
-    output.push(spec("Margin waterfall", "Signed costs float from the running level and connectors carry it across. The closing bar starts at zero, and the table prints every change and running total.", waterfall_demo, r#"hudger.margin_waterfall("June margin bridge", [
-    hudger.WaterStep { label: "Revenue", cents: 5000000 },
-    hudger.WaterStep { label: "Labor", cents: -1800000 },
-    hudger.WaterStep { label: "Materials", cents: -1200000 },
-    hudger.WaterStep { label: "Closing", total: true },
+    output.push(spec("Margin waterfall", "Signed costs float from the running level and connectors carry it across. The closing bar starts at zero, and the table prints every change and running total.", waterfall_demo, r#"loom.margin_waterfall("June margin bridge", [
+    loom.WaterStep { label: "Revenue", cents: 5000000 },
+    loom.WaterStep { label: "Labor", cents: -1800000 },
+    loom.WaterStep { label: "Materials", cents: -1200000 },
+    loom.WaterStep { label: "Closing", total: true },
 ], "Gross margin by job cost")"#))
-    let aging_demo = hudger.receivables_aging("Receivables aging", [
-        hudger.AgingBucket { label: "Current", note: "Not due", cents: 1840000, count: 21, tone: .Green },
-        hudger.AgingBucket { label: "1-30 days", cents: 640000, count: 9 },
-        hudger.AgingBucket { label: "31-60 days", cents: 320000, count: 4 },
-        hudger.AgingBucket { label: "61+ days", note: "Call first", cents: 120000, count: 2, tone: .Red },
+    let aging_demo = loom.receivables_aging("Receivables aging", [
+        loom.AgingBucket { label: "Current", note: "Not due", cents: 1840000, count: 21, tone: .Green },
+        loom.AgingBucket { label: "1-30 days", cents: 640000, count: 9 },
+        loom.AgingBucket { label: "31-60 days", cents: 320000, count: 4 },
+        loom.AgingBucket { label: "61+ days", note: "Call first", cents: 120000, count: 2, tone: .Red },
     ], "Open invoices as of Friday")
-    output.push(spec("Receivables aging", "The strip splits the whole balance by bucket; the rows beneath it scale to the largest bucket and print dollars, invoice count, and share.", aging_demo, r#"hudger.receivables_aging("Receivables aging", [
-    hudger.AgingBucket { label: "Current", note: "Not due", cents: 1840000, count: 21, tone: .Green },
-    hudger.AgingBucket { label: "1-30 days", cents: 640000, count: 9 },
-    hudger.AgingBucket { label: "61+ days", note: "Call first", cents: 120000, count: 2, tone: .Red },
+    output.push(spec("Receivables aging", "The strip splits the whole balance by bucket; the rows beneath it scale to the largest bucket and print dollars, invoice count, and share.", aging_demo, r#"loom.receivables_aging("Receivables aging", [
+    loom.AgingBucket { label: "Current", note: "Not due", cents: 1840000, count: 21, tone: .Green },
+    loom.AgingBucket { label: "1-30 days", cents: 640000, count: 9 },
+    loom.AgingBucket { label: "61+ days", note: "Call first", cents: 120000, count: 2, tone: .Red },
 ], "Open invoices as of Friday")"#))
     output
 }

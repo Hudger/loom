@@ -1,0 +1,83 @@
+namespace loom
+
+/// Original, local Hudger artwork. Use a line icon for small control affordances.
+@derive(Copy, Eq)
+pub enum Clay { Plant, Calendar, Truck, Coins, Map, Mail, Weather, Tools, Garden, WateringCan }
+
+pub fn clay_name(art: Clay) -> str {
+    match art {
+        .Plant => "plant",
+        .Calendar => "calendar",
+        .Truck => "truck",
+        .Coins => "coins",
+        .Map => "map",
+        .Mail => "mail",
+        .Weather => "weather",
+        .Tools => "tools",
+        .Garden => "garden",
+        .WateringCan => "watering-can",
+    }
+}
+
+pub struct ClayOptions {
+    pub size: u32 = 96
+    pub animated: bool = false
+}
+
+/// Keep the PNG as the default. Choose animation only on explicit user intent.
+/// Pass an empty description for decorative art next to equivalent copy.
+pub fn clay(art: Clay, description: str = "", options: ClayOptions = ClayOptions {}) -> str {
+    let name = clay_name(art)
+    let edge = std.num.max(24u32, std.num.min(1024u32, options.size))
+    let motion = if options.animated {
+        "<source media='(prefers-reduced-motion: no-preference)' srcset='assets/clay/$name.gif'>"
+    } else { "" }
+    """
+    <picture class="h-clay">$motion<img src="assets/clay/$name.png" width="$edge" height="$edge" alt="${attr(description)}" loading="lazy" decoding="async"></picture>
+    """
+}
+
+pub struct ClayCopy {
+    pub art: Clay
+    pub title: str
+    pub message: str
+    pub eyebrow: str = ""
+}
+
+/// A native toggle with a still fallback, no controller or unique IDs required.
+pub fn clay_player(art: Clay, description: str, size: u32 = 144) -> str {
+    """
+    <div class="h-clay-player">
+        ${clay(art, description, size: size)}
+        <details>
+            <summary class="h-btn h-outline h-sm"><span>Play animation</span><span>Stop animation</span></summary>
+            ${clay(art, description, size: size, animated: true)}
+        </details>
+    </div>
+    """
+}
+
+priv fn clay_words(c: ClayCopy) -> str {
+    let top = if c.eyebrow.is_empty() { "" } else { "<small>${text(c.eyebrow)}</small>" }
+    "<div>$top<strong>${text(c.title)}</strong><p>${text(c.message)}</p></div>"
+}
+
+/// A centered zero state. Only pass trusted component markup in actions.
+pub fn clay_empty(c: ClayCopy, actions: str = "") -> str {
+    "<div class='h-clay-copy h-clay-empty'>${clay(c.art, "", size: 144)}${clay_words(c)}$actions</div>"
+}
+
+/// A compact, illustrated update with text that stands on its own.
+pub fn clay_update(c: ClayCopy) -> str {
+    "<div class='h-clay-copy h-clay-update'>${clay(c.art, "", size: 72)}${clay_words(c)}</div>"
+}
+
+/// A campaign or onboarding section. Only pass trusted component markup in actions.
+pub fn clay_banner(c: ClayCopy, actions: str = "") -> str {
+    "<section class='h-clay-copy h-clay-banner'><div>${clay_words(c)}$actions</div>${clay(c.art, "", size: 324)}</section>"
+}
+
+/// A quiet benefit or service tile. The enclosing layout controls the width.
+pub fn clay_feature(c: ClayCopy) -> str {
+    "<div class='h-clay-copy h-clay-feature'>${clay(c.art, "", size: 96)}${clay_words(c)}</div>"
+}

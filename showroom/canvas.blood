@@ -18,8 +18,8 @@ priv fn canvas_examples() -> str {
         <div class="cv-head spread">
           <h2>Preview</h2>
           <div class="h-row">
-            <button type="button" class="h-btn h-outline h-sm" data-cv-narrow aria-pressed="false">${hudger.icon("smartphone", 15)}Phone</button>
-            <button type="button" class="h-btn h-outline h-sm" data-cv-html disabled>${hudger.icon("download", 15)}HTML</button>
+            <button type="button" class="h-btn h-outline h-sm" data-cv-narrow aria-pressed="false">${loom.icon("smartphone", 15)}Phone</button>
+            <button type="button" class="h-btn h-outline h-sm" data-cv-html disabled>${loom.icon("download", 15)}HTML</button>
           </div>
         </div>
         <div class="cv-sheet"><div data-cv-root></div></div>
@@ -30,10 +30,10 @@ priv fn canvas_examples() -> str {
       </div>
       <div class="cv-editor h-panel">
         <div class="cv-head spread">
-          <label for="canvas-input">${hudger.icon("braces", 17)}Scene JSON</label>
+          <label for="canvas-input">${loom.icon("braces", 17)}Scene JSON</label>
           <div class="h-row">
-            <button type="button" class="h-btn h-sm h-ghost" data-cv-reset disabled>${hudger.icon("refresh-cw", 15)}Reset</button>
-            <button type="button" class="h-btn h-sm h-outline" data-cv-copy disabled>${hudger.icon("copy", 15)}Copy JSON</button>
+            <button type="button" class="h-btn h-sm h-ghost" data-cv-reset disabled>${loom.icon("refresh-cw", 15)}Reset</button>
+            <button type="button" class="h-btn h-sm h-outline" data-cv-copy disabled>${loom.icon("copy", 15)}Copy JSON</button>
           </div>
         </div>
         <textarea id="canvas-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" wrap="soft" aria-describedby="cv-state" disabled></textarea>
@@ -48,14 +48,14 @@ priv fn canvas_examples() -> str {
         <div class="spread">
             <h2>Build for an agent</h2>
             <div class="h-row wrap">
-                <a class="h-btn h-outline h-sm" href="assets/canvas.schema.json" download>${hudger.icon("download", 15)}JSON Schema</a>
+                <a class="h-btn h-outline h-sm" href="assets/canvas.schema.json" download>${loom.icon("download", 15)}JSON Schema</a>
                 <a class="h-btn h-outline h-sm" href="assets/canvas-catalog.json" download>Component catalog</a>
             </div>
         </div>
         <p>Start with a scene above and edit its JSON. The same Blood code runs here and in the native renderer. Invalid edits pause the preview until you correct or restore them.</p>
         <p>Buttons report an intent to your host application. They cannot navigate, call an API or change a record on their own. Use sample values only.</p>
         <details><summary>Available components</summary><dl data-cv-catalog></dl></details>
-        <p><a href="https://github.com/Hudger/hudger-ui-kit/blob/main/canvas/README.md">Read the integration guide</a></p>
+        <p><a href="https://github.com/Hudger/loom/blob/main/canvas/README.md">Read the integration guide</a></p>
     </div>
     """
 }
