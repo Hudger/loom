@@ -1,0 +1,335 @@
+.study-afterlight {
+  --font: 'Schibsted Grotesk', system-ui, sans-serif;
+  --display: var(--font);
+  --accent: #ffcf85;
+  --focus: #ffe4b4;
+  --ink: #f8f5f0;
+  --surface: #171512;
+  --bg: #0f0e0d;
+  --muted: #beb8b1;
+  --al-gutter: clamp(24px, 5vw, 116px);
+  font: 450 16px/1.5 var(--font);
+  color: var(--ink);
+  background: var(--bg);
+}
+.al-hero {
+  position: relative;
+  min-height: clamp(660px, 92svh, 1040px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  isolation: isolate;
+  padding: 0 var(--al-gutter) clamp(34px, 4vw, 72px);
+  gap: 78px;
+  background: #191811;
+}
+.al-scene,
+.al-scene img,
+.al-scene::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.al-scene {
+  z-index: -1;
+}
+.al-scene img {
+  object-fit: cover;
+  object-position: 61% center;
+}
+.al-scene::after {
+  content: '';
+  background:
+    linear-gradient(180deg, #06070a88 0%, transparent 34%, transparent 66%, #070604ba),
+    linear-gradient(90deg, #050507aa, transparent 76%);
+}
+.al-hero header,
+.al-controls,
+.al-line,
+.al-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+.al-hero header {
+  min-height: 92px;
+  border-bottom: 1px solid #ffffff33;
+}
+.al-hero header a {
+  color: inherit;
+  text-decoration: none;
+}
+.al-hero nav {
+  display: flex;
+  gap: 36px;
+  font-size: 15px;
+}
+.al-hero nav a:hover {
+  color: var(--accent);
+}
+.al-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 27px;
+  letter-spacing: -0.065em;
+  font-weight: 650;
+}
+.al-logo svg,
+.al-hero em,
+.al-plan span,
+.al-design span {
+  color: var(--accent);
+}
+.al-hero header .al-cta,
+.al-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 23px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  gap: 14px;
+  color: #201812;
+  background: #ffcf85;
+  border-radius: 80px;
+  transition: background 0.2s;
+}
+.al-hero header .al-cta:hover,
+.al-cta:hover {
+  background: #ffe1b5;
+}
+.al-hero h1 {
+  font: 500 clamp(64px, 7.15vw, 136px)/0.99 var(--font);
+  letter-spacing: -0.067em;
+  margin-bottom: 5vw;
+}
+.al-hero em {
+  font-style: normal;
+}
+.al-controls {
+  align-items: end;
+}
+.al-controls h2 {
+  font-size: clamp(24px, 2.5vw, 40px);
+  margin-top: 9px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+.al-controls span,
+.al-controls p,
+.al-plan span,
+.al-design span {
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.al-controls > div + div {
+  width: min(100%, 335px);
+}
+.al-controls p {
+  margin: 0 0 10px 15px;
+}
+.al-controls .h-dimmer {
+  border-radius: 50px;
+  border-color: #ffffff55;
+  backdrop-filter: blur(16px);
+  background: #12110eb5;
+  padding: 6px 11px;
+  gap: 8px;
+  color: #ffda9f;
+}
+.al-controls button {
+  border-radius: 50%;
+}
+.al-plan {
+  display: grid;
+  grid-template-columns: 4fr 5fr;
+  gap: 10vw;
+  padding: clamp(68px, 8vw, 138px) var(--al-gutter);
+  max-width: 1680px;
+  margin: auto;
+}
+.al-plan h2 {
+  font: 500 clamp(54px, 6.6vw, 108px)/0.98 var(--font);
+  letter-spacing: -0.07em;
+  margin: 36px 0;
+}
+.al-plan p,
+.al-design p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.al-plan > div p {
+  max-width: 37ch;
+  font-size: 18px;
+}
+.al-plan form p {
+  font-size: 14px;
+  margin-top: 4px;
+}
+.al-plan fieldset {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 28px;
+}
+.al-plan legend {
+  margin-bottom: 14px;
+  font-size: 18px;
+}
+.al-plan label {
+  padding: 10px 19px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid #716b63;
+  border-radius: 40px;
+  position: relative;
+}
+.al-plan label:has(:checked) {
+  background: #fae9d1;
+  color: #1b1914;
+}
+.al-plan label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.al-plan label input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  margin: 0;
+}
+.al-line,
+.al-total {
+  padding: 22px 0;
+  border-top: 1px solid #ffffff30;
+}
+.al-line strong {
+  font-weight: 550;
+  font-size: 20px;
+}
+.al-total output {
+  font-size: clamp(32px, 4vw, 56px);
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+.al-design {
+  padding: clamp(48px, 7vw, 110px) var(--al-gutter);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 42px;
+  background: #1d1a17;
+}
+.al-design span {
+  grid-column: 1/-1;
+}
+.al-design h2 {
+  font-weight: 500;
+  font-size: clamp(24px, 2.3vw, 42px);
+  letter-spacing: -0.04em;
+  margin-bottom: 18px;
+}
+@media (max-width: 850px) {
+  .al-hero nav {
+    display: none;
+  }
+  .al-plan,
+  .al-design {
+    grid-template-columns: 1fr;
+  }
+  .al-plan h2 br {
+    display: none;
+  }
+  .al-plan > div p {
+    max-width: 56ch;
+  }
+  .al-plan h2 {
+    margin: 18px 0;
+  }
+}
+@media (max-width: 660px) {
+  .al-hero {
+    min-height: min(94svh, 840px);
+    gap: 55px;
+  }
+  .al-hero header {
+    min-height: 74px;
+    gap: 10px;
+  }
+  .al-logo {
+    font-size: 21px;
+    gap: 6px;
+  }
+  .al-logo svg {
+    width: 24px;
+  }
+  .al-hero header .al-cta {
+    padding: 9px 13px;
+    font-size: 12px;
+    min-height: 40px;
+    gap: 6px;
+  }
+  .al-hero h1 {
+    font-size: 10.9vw;
+    margin: 0 0 20vh;
+  }
+  .al-controls {
+    flex-direction: column;
+    align-items: start;
+    gap: 24px;
+  }
+  .al-controls p {
+    margin-left: 0;
+  }
+  .al-scene img {
+    object-position: 77% center;
+  }
+  .al-scene::after {
+    background: linear-gradient(#0009, #0004 40%, transparent 55%, #000b);
+  }
+  .al-plan,
+  .al-design {
+    font-size: 15px;
+  }
+  .al-plan label {
+    padding: 10px 14px;
+  }
+  .al-plan .h-stepper {
+    gap: 0;
+  }
+  .al-plan form p {
+    font-size: 12px;
+  }
+  .al-line,
+  .al-total {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .al-line strong {
+    font-size: 17px;
+  }
+  .al-cta {
+    padding: 12px 16px;
+  }
+}
+@media (max-width: 365px) {
+  .al-hero header .al-cta svg {
+    display: none;
+  }
+  .al-hero header .al-cta {
+    padding-inline: 10px;
+  }
+  .study-afterlight {
+    --al-gutter: 15px;
+  }
+}

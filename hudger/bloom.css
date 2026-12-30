@@ -1,0 +1,390 @@
+/* Bloom: heirloom nursery primitives (calendar, plates, planting list).
+   Namespaced bl-*. Layout and structure only; color comes from page
+   tokens (--line, --ink, --muted) with kit fallbacks. */
+[hidden] {
+  display: none !important;
+}
+.bl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* Bloom calendar */
+.bl-cal {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 8px;
+}
+.bl-month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 68px;
+  padding: 10px 4px;
+  border: 1px solid var(--line, #22392b2e);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+.bl-month:hover {
+  border-color: currentColor;
+}
+.bl-month.is-on {
+  background: var(--bl-active, var(--tint, #2e4a3514));
+  border-color: currentColor;
+  border-width: 2px;
+  padding: 9px 3px;
+}
+.bl-m-name {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.bl-m-count {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--muted, inherit);
+  opacity: 0.9;
+}
+/* Month dots */
+.bl-dots {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bl-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, inherit);
+  opacity: 0.75;
+}
+.bl-dot::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line, #22392b30);
+}
+.bl-dot.is-on {
+  opacity: 1;
+  font-weight: 800;
+  color: inherit;
+}
+.bl-dot.is-on::before {
+  background: var(--bl-accent, var(--accent, #c23a14));
+}
+/* Specimen cards */
+.bl-card {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 18px;
+  align-items: start;
+  padding: 18px;
+  border: 1px solid var(--line, #22392b2e);
+  border-radius: 16px;
+}
+.bl-card-art,
+.bl-feature-art,
+.bl-thumb img {
+  background: var(--bl-paper, #fbf6ea);
+}
+.bl-card-art img,
+.bl-feature-art img,
+.bl-thumb img {
+  mix-blend-mode: multiply;
+}
+.bl-card-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.bl-card-body {
+  min-width: 0;
+  container-type: inline-size;
+}
+@container (max-width: 280px) {
+  .bl-card .bl-dot > span:first-child {
+    display: none;
+  }
+  .bl-card .bl-dots {
+    gap: 1px;
+  }
+}
+.bl-card-body h3 {
+  margin: 2px 0 6px;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+.bl-latin {
+  margin: 0;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--muted, inherit);
+}
+.bl-facts {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}
+.bl-card .bl-dots {
+  max-width: 340px;
+  margin-bottom: 12px;
+}
+.bl-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Featured plates */
+.bl-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: start;
+  padding: clamp(18px, 3vw, 36px);
+  border: 1px solid var(--line, #22392b2e);
+  border-radius: 20px;
+  scroll-margin-top: 18px;
+}
+.bl-feature-art {
+  margin: 0;
+}
+.bl-feature-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.bl-feature-art figcaption {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--muted, inherit);
+}
+.bl-feature-body h3 {
+  margin: 4px 0 10px;
+  font-size: clamp(28px, 3.4vw, 44px);
+  letter-spacing: -0.02em;
+}
+.bl-feature-body h3:focus {
+  outline: none;
+}
+.bl-note {
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 46ch;
+}
+.bl-factlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px 18px;
+  margin: 0 0 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line, #22392b2e);
+  border-bottom: 1px solid var(--line, #22392b2e);
+}
+.bl-factlist div {
+  margin: 0;
+}
+.bl-factlist dt {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted, inherit);
+}
+.bl-factlist dd {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+}
+.bl-feature .bl-dots {
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+/* Viewer chrome */
+.bl-thumbs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.bl-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 10px;
+  border: 1px solid var(--line, #22392b2e);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bl-thumb img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.bl-thumb.is-on {
+  border-color: currentColor;
+  border-width: 2px;
+  padding: 7px 3px 9px;
+}
+.bl-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  padding: 10px 6px;
+  min-height: 44px;
+}
+.bl-step:hover {
+  text-decoration: underline;
+}
+/* Planting list */
+.bl-list {
+  border: 1px solid var(--line, #22392b2e);
+  border-radius: 16px;
+  padding: clamp(16px, 2.5vw, 28px);
+}
+.bl-empty {
+  margin: 0;
+  color: var(--muted, inherit);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.bl-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bl-items li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line, #22392b2e);
+}
+.bl-items li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.bl-item-main {
+  margin-right: auto;
+  min-width: 0;
+}
+.bl-item-main strong {
+  display: block;
+  font-size: 15.5px;
+}
+.bl-item-main small {
+  font-style: italic;
+  color: var(--muted, inherit);
+  font-size: 13px;
+}
+.bl-item-price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bl-summary {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 2px solid currentColor;
+}
+.bl-summary p {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.bl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bl-status {
+  margin: 12px 0 0;
+  min-height: 1.5em;
+  font-size: 14px;
+  color: var(--muted, inherit);
+}
+.bl-empty-panel {
+  border: 1px dashed currentColor;
+  border-radius: 16px;
+  padding: clamp(20px, 3vw, 36px);
+  text-align: center;
+}
+.bl-empty-panel h3 {
+  margin: 4px 0 8px;
+  font-size: clamp(22px, 2.6vw, 32px);
+}
+.bl-empty-panel p {
+  margin: 0 auto 16px;
+  max-width: 52ch;
+  color: var(--muted, inherit);
+}
+@media (max-width: 900px) {
+  .bl-cal {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .bl-feature {
+    grid-template-columns: 1fr;
+  }
+  .bl-feature-art img {
+    max-height: 420px;
+    object-position: top;
+  }
+  .bl-thumbs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .bl-cal {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bl-card {
+    grid-template-columns: 96px 1fr;
+    gap: 12px;
+    padding: 12px;
+  }
+  .bl-card-body h3 {
+    font-size: 18px;
+  }
+  .bl-thumbs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bl-thumb span {
+    font-size: 11px;
+  }
+}

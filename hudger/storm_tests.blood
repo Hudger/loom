@@ -1,0 +1,68 @@
+namespace hudger
+
+test "ticks map to shift hours from 4 AM to noon" {
+    assert storm_time(0u64) == "4:00 AM"
+    assert storm_time(3u64) == "7:00 AM"
+    assert storm_time(7u64) == "11:00 AM"
+    assert storm_time(8u64) == "12:00 PM"
+}
+
+test "route progress reads the tick and clamps" {
+    let stops = [5u32, 18u32, 34u32].to_vec()
+    assert route_pct(stops, 0u64) == 5u64
+    assert route_pct(stops, 2u64) == 34u64
+    assert route_pct(stops, 9u64) == 34u64
+    assert route_pct([120u32].to_vec(), 0u64) == 100u64
+    assert route_pct(Vec.new<u32>(), 0u64) == 0u64
+}
+
+test "tenths label keeps one decimal" {
+    assert tenths_label(489u64) == "48.9 mi"
+    assert tenths_label(40u64) == "4.0 mi"
+}
+
+test "cleared miles add up across routes at a tick" {
+    let routes = [
+        StormRoute { id: "n1", code: "N-1", name: "Ridge", district: "Northgate", miles_tenths: 142u32, crew_id: "p3", unit: "P3", status: "Plowing", path: "M0,0 L1,1", stops: [50u32], px: 0u64, py: 0u64 },
+        StormRoute { id: "m2", code: "M-2", name: "Mill", district: "Old Mill", miles_tenths: 96u32, crew_id: "p1", unit: "P1", status: "Plowing", path: "M0,0 L1,1", stops: [25u32], px: 0u64, py: 0u64 },
+    ].to_vec()
+    assert total_tenths(routes) == 238u64
+    assert cleared_tenths(routes, 0u64) == 95u64
+    assert tenths_label(cleared_tenths(routes, 0u64)) == "9.5 mi"
+}
+
+test "active routes are started but unfinished" {
+    let routes = [
+        StormRoute { id: "a", code: "A", name: "A", district: "D", miles_tenths: 10u32, crew_id: "p1", unit: "P1", status: "Plowing", path: "M0,0 L1,1", stops: [0u32, 50u32], px: 0u64, py: 0u64 },
+        StormRoute { id: "b", code: "B", name: "B", district: "D", miles_tenths: 10u32, crew_id: "p1", unit: "P1", status: "Plowing", path: "M0,0 L1,1", stops: [100u32, 100u32], px: 0u64, py: 0u64 },
+    ].to_vec()
+    assert active_routes(routes, 0u64) == 0u64
+    assert active_routes(routes, 1u64) == 1u64
+}
+
+test "incident windows contain their ticks" {
+    let items = [
+        StormIncident { id: "i1", title: "Bus", location: "5th", route_id: "m2", from_tick: 2u64, to_tick: 5u64, severity: "Major", x: 0u64, y: 0u64 },
+    ].to_vec()
+    assert open_incidents(items, 1u64) == 0u64
+    assert open_incidents(items, 2u64) == 1u64
+    assert open_incidents(items, 4u64) == 1u64
+    assert open_incidents(items, 5u64) == 0u64
+}
+
+test "status tones stay semantic" {
+    assert route_tone("Blocked") == .Red
+    assert route_tone("Plowing") == .Blue
+    assert route_tone("Nope") == .Neutral
+    assert incident_tone("Major") == .Red
+    assert site_tone("Waiting") == .Amber
+    assert crew_tone("On route") == .Blue
+}
+
+test "route markup escapes caller data" {
+    let r = StormRoute { id: "x' onclick='alert(1)", code: "N-9", name: "<b>Hill</b>", district: "D", miles_tenths: 10u32, crew_id: "p1", unit: "P1", status: "Plowing", path: "M0,0 L1,1", stops: [10u32], px: 0u64, py: 0u64 }
+    let out = storm_routes([r], 0u64, "none")
+    assert out.contains("&lt;b&gt;Hill&lt;/b&gt;")
+    assert !out.contains("<b>Hill</b>")
+    assert !out.contains("' onclick='")
+}

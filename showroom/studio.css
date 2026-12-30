@@ -1,0 +1,98 @@
+.study-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(390px, 100%), 1fr));
+  gap: 36px 26px;
+  margin-top: 32px;
+}
+.study-link {
+  display: block;
+  text-decoration: none;
+  color: var(--ink);
+}
+.study-link > div {
+  border-radius: var(--lg);
+  aspect-ratio: 16/10;
+  overflow: hidden;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.study-link img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 420ms var(--ease);
+}
+.study-link:hover img,
+.study-link:focus-visible img {
+  transform: scale(1.025);
+}
+.study-link > span {
+  color: var(--muted);
+  margin: 18px 0 5px;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 650;
+}
+.study-link h2 {
+  font-size: 30px;
+}
+.study-tile p {
+  font-size: 15px;
+  color: var(--muted);
+  margin: 6px 0 14px;
+}
+.study-tile > a.h-row {
+  width: fit-content;
+  text-decoration: none;
+  font-weight: 700;
+  gap: 6px;
+}
+.study-tile > a.h-row:hover {
+  text-decoration: underline;
+}
+.garden-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(410px, 100%), 1fr));
+  gap: 18px;
+}
+.garden-count {
+  margin-top: 18px;
+  font-weight: 700;
+  font-size: 14px;
+}
+[data-page='garden'] .bl-thumbs {
+  margin-bottom: 24px;
+}
+[data-page='garden'] :is(.bl-feature, #specimens) {
+  scroll-margin-top: 100px;
+}
+.stone-dimensions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 24px;
+}
+.stone-dimensions .h-m-field {
+  margin-block: 0;
+}
+[data-page='masonry'] :is(.h-m-build, .h-m-cards) {
+  grid-template-columns: repeat(auto-fit, minmax(min(234px, 100%), 1fr));
+}
+[data-page='masonry'] .h-m-elev-svg {
+  max-height: 320px;
+}
+[data-page='snow'] [data-fl] {
+  --fl-surface: var(--surface);
+  --fl-ink: var(--ink);
+  --fl-muted: var(--muted);
+  --fl-line: var(--line);
+  --fl-track: var(--soft);
+  --fl-edge: var(--edge);
+}
+[data-page='snow'] .fl-map {
+  max-height: 490px;
+}
+.ops-note {
+  margin: 18px 0;
+  font: 600 14px var(--font);
+}

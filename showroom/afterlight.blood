@@ -1,0 +1,74 @@
+namespace showroom
+
+priv fn light_line(product: hudger.Quantity, price: u64, note: str) -> str {
+    """
+    <div class="al-line" data-rate="$price">
+        <div><strong>${hudger.text(product.label)}</strong><p>${hudger.text(note)} · &#36;$price each</p></div>
+        ${hudger.stepper(product)}
+    </div>
+    """
+}
+
+priv fn afterlight() -> str {
+    """
+    <main>
+        <section class="al-hero" id="work">
+            <div class="al-scene">
+                <img src="assets/afterlight-off.webp" alt="">
+                <img src="assets/afterlight-dusk.webp" alt="Low path lights and an uplighted maple in a cedar courtyard at dusk" fetchpriority="high">
+            </div>
+            <header>
+                <a class="al-logo" href="#work">${hudger.icon("aperture", 32)}Afterlight</a>
+                <nav aria-label="Studio"><a href="#work">The work</a><a href="#design">Our process</a></nav>
+                <a class="al-cta" href="#plan">Plan your lighting ${hudger.icon("arrow-down-right", 17)}</a>
+            </header>
+            <h1>See your garden<br><em>after hours.</em></h1>
+            <div class="al-controls">
+                <div><span>01 &nbsp;/&nbsp; Lake Oswego, OR</span><h2>Cedar Courtyard</h2></div>
+                <div>
+                    <p>Try the lights</p>
+                    ${hudger.light_dimmer("Garden brightness")}
+                </div>
+            </div>
+        </section>
+        <section id="plan" class="al-plan">
+            <div>
+                <span>02 &nbsp;/&nbsp; Installation planner</span>
+                <h2>Start with <br>the path.</h2>
+                <p>Choose a starting point, then adjust the fixture count. Each plan includes a transformer, concealed wiring and an evening visit to aim the lights.</p>
+            </div>
+            <form>
+                <fieldset>
+                    <legend>Lighting plan</legend>
+                    <label><input type="radio" name="layout" value="path" checked>Path</label>
+                    <label><input type="radio" name="layout" value="garden">Garden</label>
+                    <label><input type="radio" name="layout" value="entire">Whole yard</label>
+                </fieldset>
+                ${light_line(hudger.Quantity { label: "Path lights", name: "path", min: 2, max: 24, initial: 6 }, 145, "Walks and steps")}
+                ${light_line(hudger.Quantity { label: "Uplights", name: "up", max: 24, initial: 2 }, 220, "Trees and walls")}
+                ${light_line(hudger.Quantity { label: "Wash lights", name: "wash", max: 24, initial: 0 }, 185, "Beds and borders")}
+                <div class="al-total">
+                    <div><p>Installed estimate</p><output aria-live="polite"></output></div>
+                    <button type="submit" class="al-cta">Save plan ${hudger.icon("download", 17)}</button>
+                </div>
+                <p>Includes $$480 setup. Sample pricing before tax. Saves a text file.</p>
+            </form>
+        </section>
+        <section id="design" class="al-design">
+            <span>03 &nbsp;/&nbsp; Our process</span>
+            <div>
+                <h2>Walk the site.</h2>
+                <p>At dusk, we follow the route from curb to door. We mark uncertain steps, changing grades and the trees you see from inside.</p>
+            </div>
+            <div>
+                <h2>Test the placement.</h2>
+                <p>We set temporary fixtures before breaking ground. Step onto the path and look out from the kitchen. We adjust to both views.</p>
+            </div>
+            <div>
+                <h2>Return after dark.</h2>
+                <p>Once the wiring is tucked away, we aim every beam, shield glare and set the timer to follow the seasons.</p>
+            </div>
+        </section>
+    </main>
+    """
+}

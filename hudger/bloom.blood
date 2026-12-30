@@ -1,0 +1,204 @@
+namespace hudger
+
+// Heirloom nursery primitives: bloom calendar, specimen plates and a saved
+// planting list. Pure markup builders; pair with hudger/bloom.css and
+// hudger/bloom.js. Specimen data lives in the showroom package. All grower
+// copy escapes through hudger.text / hudger.attr.
+
+/// One nursery specimen. months lists bloom months as "6,7,8" for the
+/// calendar filter; span is the human label like "June – August".
+pub struct Specimen {
+    pub id: str = ""
+    pub name: str = ""
+    pub latin: str = ""
+    pub asset: str = ""
+    pub months: str = ""
+    pub span: str = ""
+    pub height: str = ""
+    pub sun: str = ""
+    pub soil: str = ""
+    pub note: str = ""
+    pub price_cents: i64 = 0
+}
+
+priv fn month_name(m: u64) -> str {
+    match m {
+        1 => "January"
+        2 => "February"
+        3 => "March"
+        4 => "April"
+        5 => "May"
+        6 => "June"
+        7 => "July"
+        8 => "August"
+        9 => "September"
+        10 => "October"
+        11 => "November"
+        12 => "December"
+        _ => "Month"
+    }
+}
+
+priv fn month_short(m: u64) -> str {
+    match m {
+        1 => "Jan"
+        2 => "Feb"
+        3 => "Mar"
+        4 => "Apr"
+        5 => "May"
+        6 => "Jun"
+        7 => "Jul"
+        8 => "Aug"
+        9 => "Sep"
+        10 => "Oct"
+        11 => "Nov"
+        12 => "Dec"
+        _ => "?"
+    }
+}
+
+/// True when month m (1-12) appears in a comma list like "6,7,8".
+pub fn matches(months: str, m: u64) -> bool {
+    months.split(",").contains("$m")
+}
+
+/// Twelve month buttons with per-month bloom counts. selected holds the
+/// pressed month (1-12); 0 means no filter. bloom.js filters the index grid
+/// and announces the result through data-bl-status.
+pub fn bloom_calendar(counts: Vec<u64>, selected: u64) -> str {
+    let out: str = "<div class='bl-cal' role='group' aria-label='Bloom months' data-bl-cal>"
+    for m in 1..=12 {
+        let n: u64 = counts.get_cloned(m - 1) ?? 0u64
+        let press = if m == selected { "true" } else { "false" }
+        let cls = if m == selected { "bl-month is-on" } else { "bl-month" }
+        let hint = if n == 0u64 { "Resting" } else if n == 1u64 { "1 in bloom" } else { "$n in bloom" }
+        out.push("<button type='button' class='$cls' aria-pressed='$press' data-bl-month='$m' data-count='$n'><span class='bl-m-name'>${text(month_short(m))}</span><span class='bl-m-count'>$hint</span></button>")
+    }
+    out.push("</div>")
+    out
+}
+
+/// Twelve month dots with the bloom months filled. Purely presentational;
+/// the ol carries the human span as its label.
+pub fn bloom_dots(months: str, span: str) -> str {
+    let marks = months.split(",")
+    let out: str = "<ol class='bl-dots' aria-label='In bloom ${attr(span)}'>"
+    for m in 1..=12 {
+        let hit = marks.contains("$m")
+        let cls = if hit { "bl-dot is-on" } else { "bl-dot" }
+        let full = month_name(m)
+        let brief = month_short(m)
+        out.push("<li class='$cls' title='$full'><span aria-hidden='true'>$brief</span><span class='bl-sr'>$full</span></li>")
+    }
+    out.push("</ol>")
+    out
+}
+
+/// One specimen in the filterable index grid. Carries its bloom months and
+/// price as data attributes for the calendar filter and the planting list.
+pub fn specimen_card(s: Specimen) -> str {
+    """
+    <article class='bl-card' data-bl-card data-id='${attr(s.id)}' data-months='${attr(s.months)}' data-name='${attr(s.name)}' data-latin='${attr(s.latin)}' data-price='${s.price_cents}'>
+      <div class='bl-card-art'><img loading='lazy' src='assets/${attr(s.asset)}' alt='${attr(s.name)} botanical illustration'></div>
+      <div class='bl-card-body'>
+        <p class='bl-latin'>${text(s.latin)}</p>
+        <h3>${text(s.name)}</h3>
+        <p class='bl-facts'>${text(s.span)} · ${text(s.height)} · ${money(s.price_cents)}</p>
+        ${bloom_dots(s.months, s.span)}
+        <div class='bl-card-actions'>
+          ${button("Inspect", "bl-inspect", Button { glyph: "arrow-right", kind: .Outline, small: true })}
+          ${button("Save to list", "bl-save", Button { glyph: "plus", small: true })}
+        </div>
+      </div>
+    </article>
+    """
+}
+
+/// One large plate for the featured-specimen viewer. Every plate renders on
+/// the page so the viewer works as plain anchors; bloom.js steps a single
+/// visible plate and keeps the step links pointed at its neighbors.
+pub fn specimen_feature(s: Specimen, pos: u64, total: u64) -> str {
+    """
+    <article class='bl-feature' id='bl-feat-${attr(s.id)}' data-bl-feature data-id='${attr(s.id)}' data-months='${attr(s.months)}' data-name='${attr(s.name)}' data-latin='${attr(s.latin)}' data-price='${s.price_cents}'>
+      <figure class='bl-feature-art'>
+        <img src='assets/${attr(s.asset)}' alt='${attr(s.name)} botanical illustration' loading='lazy'>
+        <figcaption>Plate $pos of $total — ${text(s.latin)}</figcaption>
+      </figure>
+      <div class='bl-feature-body'>
+        <p class='bl-latin'>${text(s.latin)}</p>
+        <h3 tabindex='-1' data-bl-feature-name>${text(s.name)}</h3>
+        <p class='bl-note'>${text(s.note)}</p>
+        <dl class='bl-factlist'>
+          <div><dt>Bloom</dt><dd>${text(s.span)}</dd></div>
+          <div><dt>Height</dt><dd>${text(s.height)}</dd></div>
+          <div><dt>Light</dt><dd>${text(s.sun)}</dd></div>
+          <div><dt>Soil</dt><dd>${text(s.soil)}</dd></div>
+          <div><dt>Pot</dt><dd>${money(s.price_cents)}</dd></div>
+        </dl>
+        ${bloom_dots(s.months, s.span)}
+        <div class='bl-card-actions'>
+          ${button("Save to list", "bl-save", Button { glyph: "plus", small: true })}
+        </div>
+      </div>
+    </article>
+    """
+}
+
+/// Thumb buttons that load each specimen into the featured viewer.
+pub fn specimen_thumbs(items: Vec<Specimen>, active: str) -> str {
+    let out: str = "<div class='bl-thumbs' role='group' aria-label='Choose a specimen' data-bl-thumbs>"
+    for s in items {
+        let press = if s.id == active { "true" } else { "false" }
+        let cls = if s.id == active { "bl-thumb is-on" } else { "bl-thumb" }
+        out.push("<button type='button' class='$cls' aria-pressed='$press' data-action='bl-view' data-id='${attr(s.id)}'><img loading='lazy' src='assets/${attr(s.asset)}' alt=''><span>${text(s.name)}</span></button>")
+    }
+    out.push("</div>")
+    out
+}
+
+/// Prev/next step through the viewer.
+pub struct StepLink {
+    pub label: str = ""
+    pub glyph: str = ""
+    pub target: str = ""
+    pub dir: str = ""
+}
+
+/// Step anchor for the viewer. Works as a plain jump link; bloom.js
+/// intercepts it to step the single visible plate instead.
+pub fn step_link(link: StepLink) -> str {
+    "<a class='bl-step' href='#bl-feat-${attr(link.target)}' data-action='bl-step' data-dir='${attr(link.dir)}'>${icon(link.glyph, 16)}<span>${text(link.label)}</span></a>"
+}
+
+/// Helpful panel for resting months. bloom.js fills the month name and
+/// unhides it when a filter matches nothing.
+pub fn empty_month() -> str {
+    """
+    <div class='bl-empty-panel' data-bl-empty hidden>
+      <p class='bl-latin'>The field is resting</p>
+      <h3 data-bl-empty-title>Nothing peaks this month</h3>
+      <p data-bl-empty-text>Order roots now and they will wake up on time.</p>
+      ${button("Show all specimens", "bl-show-all", Button { glyph: "sprout", kind: .Outline, small: true })}
+    </div>
+    """
+}
+
+/// The saved planting list. Items render client-side from the specimen data
+/// attributes; the summary, copy, download and clear actions live here.
+pub fn planting_list() -> str {
+    """
+    <div class='bl-list' data-bl-list>
+      <p class='bl-empty' data-bl-list-empty>Your list is empty. Save a specimen and it will wait here, with its price, until market day.</p>
+      <ol class='bl-items' data-bl-items></ol>
+      <div class='bl-summary' data-bl-summary hidden>
+        <p><strong data-bl-count></strong><span aria-hidden='true'> · </span><span data-bl-total></span></p>
+        <div class='bl-actions'>
+          ${button("Copy list", "bl-copy", Button { glyph: "copy", kind: .Outline, small: true })}
+          ${button("Download", "bl-download", Button { glyph: "download", kind: .Outline, small: true })}
+          ${button("Clear", "bl-clear", Button { glyph: "trash-2", kind: .Danger, small: true })}
+        </div>
+      </div>
+      <p class='bl-status' role='status' data-bl-status></p>
+    </div>
+    """
+}

@@ -5,19 +5,28 @@
     "": {
       "name": "hudger-showroom",
       "devDependencies": {
+        "@fontsource-variable/archivo": "6.0.1",
         "@fontsource-variable/gabarito": "6.0.0",
         "@fontsource-variable/jetbrains-mono": "6.0.1",
+        "@fontsource-variable/literata": "6.0.2",
         "@fontsource-variable/manrope": "6.0.0",
+        "@fontsource-variable/schibsted-grotesk": "6.0.1",
         "@kineticons/core": "0.4.1",
       },
     },
   },
   "packages": {
+    "@fontsource-variable/archivo": ["@fontsource-variable/archivo@6.0.1", "", {}, "sha512-e28Wt+ngitAEXLJ71rhouPdTuZx9NPD7rN8jOwEk4Y5ptb7dkXnnK6jsU3tGoN8HcGiFSBiSwPtW4UL7CQHyXw=="],
+
     "@fontsource-variable/gabarito": ["@fontsource-variable/gabarito@6.0.0", "", {}, "sha512-IN/BAAkPkBMyVUvlE+abc/rVHFctQQgOViJtjvDubX369nPmrybDFkXvW9r64W+aVgm+E8Xwr6l3HLo9U6+auA=="],
 
     "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.1", "", {}, "sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg=="],
 
+    "@fontsource-variable/literata": ["@fontsource-variable/literata@6.0.2", "", {}, "sha512-rKauGgAFYiDh+6QVd1tsgCCiWJJWBtUpB60Etuh+CkHChJeHwmCxSjZV+pfXD8OjS6qz7B1nI+EvyNYc5OeOOQ=="],
+
     "@fontsource-variable/manrope": ["@fontsource-variable/manrope@6.0.0", "", {}, "sha512-O4giCPekPifcPoOHtKctNVySRelMBhV90JWQr5hWvU/nwRndJ2vl18owMAxeGh4mn2FY2L4+nEyBKLt2wxm9nQ=="],
+
+    "@fontsource-variable/schibsted-grotesk": ["@fontsource-variable/schibsted-grotesk@6.0.1", "", {}, "sha512-zFRV+tYg8CNX9I22UvAG/RGOj+oeobfH2DeyVcyoDWvsiXXjpPx/hs0glx5LDWc3kAB99RvncrB5gG2yJfv+pw=="],
 
     "@kineticons/core": ["@kineticons/core@0.4.1", "", {}, "sha512-N3rd+A9b145tm51AeON1B1XpWOmmwmsfr6ysgT3zR0ZgmAYSeiYKmmLzmkw4g1szw0UeU9K1JSK/dQ9SHczkhQ=="],
   }

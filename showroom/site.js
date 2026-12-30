@@ -5,6 +5,11 @@ import { initLanding } from './landing.js'
 import { initMotion } from './motion.js'
 import { initRecords } from './records.js'
 import { initContrast } from './contrast.js'
+import { initMedia } from './media.js'
+import { initPhotos } from './photos.js'
+import { initBloom } from './bloom.js'
+import { initStorm } from './storm.js'
+import { initMasonry } from './masonry.js'
 
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
@@ -17,6 +22,7 @@ const menu = matchMedia('(max-width:980px)')
 let current = 'dispatch'
 let picker
 let sourceRequest
+let storm
 
 function themeState() {
   const dark = document.documentElement.dataset.theme === 'dark'
@@ -47,11 +53,13 @@ menu.onchange = () => toggleRail(false)
 function route() {
   const link = nav.find((a) => a.hash === location.hash) || nav[0]
   const slug = link.hash.slice(1)
+  if (slug !== 'snow') storm?.pause()
   const full = templates.some((t) => t.dataset.template === slug)
   for (const a of nav) {
     if (link === a) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   }
+  if (!menu.matches) link.scrollIntoView({ block: 'nearest' })
   for (const dialog of all('dialog[open]')) dialog.close()
   if (document.body.classList.contains('open')) toggleRail(false)
   $('.crumb strong').textContent = link.textContent
@@ -79,11 +87,21 @@ function results() {
   const query = search.value.toLowerCase().trim()
   const matches = $('.results')
   matches.replaceChildren()
+  if (query)
+    for (const site of all('.study-link')) {
+      const heading = site.querySelector('h2')
+      if (!site.closest('section').textContent.toLowerCase().includes(query)) continue
+      const link = document.createElement('a')
+      link.href = site.href
+      link.textContent = heading.textContent
+      link.appendChild(document.createElement('small')).textContent = 'Site studio ↗'
+      matches.append(link)
+    }
   for (const a of nav) {
     const page = document.querySelector(`[data-page="${a.hash.slice(1)}"]`)
     const headings = page ? [...page.querySelectorAll('h2')].map((e) => e.textContent) : []
     const label = a.textContent
-    const sub = headings.find((h) => h.toLowerCase().includes(query))
+    const sub = a.hash !== '#studio' && headings.find((h) => h.toLowerCase().includes(query))
     if (!label.toLowerCase().includes(query) && !sub) continue
     const result = a.cloneNode(true)
     result.removeAttribute('aria-current')
@@ -231,10 +249,15 @@ window.addEventListener('hashchange', () => {
 route()
 initMotion()
 initGallery({ demo: true })
+initMedia(document)
+all('.h-photos').forEach(initPhotos)
+initBloom($('[data-page=garden]'))
+storm = initStorm($('[data-page=snow]'))
 try {
   const { instance } = await WebAssembly.instantiateStreaming(fetch('assets/hudger.wasm'), {})
   instance.exports.__wasm_call_ctors?.()
   initContrast($('.h-contrast'), instance.exports)
+  initMasonry($('[data-page=masonry]'), instance.exports)
   const book = initDispatch(instance.exports)
   initLanding(book)
   initRecords(instance.exports)

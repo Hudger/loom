@@ -1,0 +1,49 @@
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url(schibsted-grotesk.woff2);
+}
+@font-face {
+  font-family: Literata;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url(literata.woff2);
+}
+@font-face {
+  font-family: Archivo;
+  font-weight: 100 900;
+  font-stretch: 62.5% 125%;
+  font-display: swap;
+  src: url(archivo.woff2);
+}
+.studio-colophon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 4%;
+  gap: 18px;
+  flex-wrap: wrap;
+  border-top: 1px solid #7775;
+  color: var(--muted);
+  background: var(--bg);
+  font:
+    600 13px/1.4 Manrope,
+    sans-serif;
+}
+.studio-colophon a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.studio-colophon a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 620px) {
+  .studio-colophon span {
+    order: 3;
+    width: 100%;
+  }
+}

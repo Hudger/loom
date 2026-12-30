@@ -1,0 +1,105 @@
+namespace showroom
+
+priv fn ds_chip(length: u64, height: u64, faces: u64, label: str) -> str {
+    "<button type='button' class='ds-chip' data-length='$length' data-height='$height' data-faces='$faces'>${hudger.text(label)}</button>"
+}
+
+priv fn drystack() -> str {
+    let spec = hudger.WallInput {}
+    let stone = hudger.stone_for("fieldstone")
+    let take = hudger.takeoff(spec, stone)
+    """
+    <a class="ds-skip" href="#ds-form">Skip to the calculator</a>
+    <main class="ds-sheet">
+        <header class="ds-ticket">
+            <p class="ds-firm">${hudger.icon("mountain", 22)}Hudger Stone Office <span>Est. 1987 · Portland OR</span></p>
+            <p class="ds-job">Job DS-2481 · Sample takeoff · Not for permit</p>
+            <nav class="ds-nav" aria-label="On this sheet">
+                <a href="#ds-form">Calculator</a>
+                <a href="#ds-ref">Stone</a>
+                <a href="#ds-limits">Field notes</a>
+            </nav>
+        </header>
+        <section class="ds-dek" aria-labelledby="ds-title">
+            <p class="ds-eyebrow"><span>Sheet 01 · Garden wall estimator</span><span class="ds-pill">Sample figures</span></p>
+            <h1 id="ds-title">Dry<br>stack.</h1>
+            <p class="ds-lede">Measure the wall. We course the stone, count the pallets and price the job before lunch.</p>
+            <ul class="ds-meta">
+                <li>${hudger.icon("ruler", 16)}Feet, tons and dollars</li>
+                <li>${hudger.icon("weight", 16)}Three sample stones</li>
+                <li>${hudger.icon("receipt-text", 16)}No mortar, no guesswork</li>
+            </ul>
+        </section>
+        <div class="ds-bench">
+            <form id="ds-form" class="ds-spec" aria-label="Wall specification">
+                <h2>${hudger.icon("drafting-compass", 18)}01 · Spec</h2>
+                <div class="ds-presets">
+                    <span id="ds-preset-label">Start from</span>
+                    <div role="group" aria-labelledby="ds-preset-label">
+                        ${ds_chip(12u64, 2u64, 1u64, "Garden edge · 12 x 2")}
+                        ${ds_chip(24u64, 3u64, 2u64, "Terrace · 24 x 3")}
+                        ${ds_chip(40u64, 4u64, 2u64, "Boundary · 40 x 4")}
+                    </div>
+                </div>
+                ${hudger.dimension_field(hudger.Quantity { name: "ds-length", label: "Length", initial: 24, min: 4, max: 120 }, "ft", "Measure the full run along the wall.")}
+                ${hudger.dimension_field(hudger.Quantity { name: "ds-height", label: "Height", initial: 3, min: 1, max: 6 }, "ft", "Measure the face without the cap.")}
+                ${hudger.face_toggle(2u64)}
+                ${hudger.stone_cards("fieldstone")}
+                ${hudger.cap_row(true)}
+                ${hudger.waste_field(10u64)}
+            </form>
+            <section class="ds-elevblk" aria-label="Live wall elevation">
+                <h2>${hudger.icon("ruler", 18)}02 · Elevation</h2>
+                <p class="ds-scale">True scale · one face shown · lifts near 7 in</p>
+                ${hudger.elevation_shell(spec)}
+            </section>
+            <aside class="ds-takeoff" aria-label="Priced takeoff">
+                <h2>${hudger.icon("receipt-text", 18)}03 · Takeoff</h2>
+                ${hudger.takeoff_panel(take, "Fieldstone")}
+                <p class="ds-status" id="ds-status" role="status"></p>
+                <div class="ds-actions">
+                    <button type="button" class="ds-btn ds-go" id="ds-download" data-requires-wall>${hudger.icon("download", 17)}Download cut sheet</button>
+                    <button type="button" class="ds-btn" id="ds-copy" data-requires-wall>${hudger.icon("copy", 17)}Copy spec</button>
+                    <button type="button" class="ds-btn ds-quiet" id="ds-reset">${hudger.icon("rotate-ccw", 17)}Start over</button>
+                </div>
+                <p class="ds-fine">Installed price includes setting labor at $$58 per square foot. For materials only, use Stone + caps.</p>
+            </aside>
+        </div>
+        <section class="ds-ref" id="ds-ref" aria-labelledby="ds-ref-title">
+            <h2 id="ds-ref-title">Reference stone</h2>
+            <div class="ds-ref-grid">
+                <figure class="ds-photo">
+                    <img src="assets/stone-wall.webp" alt="Close-laid glacial fieldstone in a dry-stack garden wall with upright capstones" loading="lazy">
+                    <figcaption>Fieldstone, close-laid — the default stone in the calculator. No mortar; every face stone touches two below.</figcaption>
+                </figure>
+                <div class="ds-lay">
+                    <h3>How the estimate works</h3>
+                    <ol>
+                        <li><strong>Face area.</strong> One side of the wall, measured in square feet.</li>
+                        <li><strong>Courses.</strong> Each row in the drawing represents roughly seven inches.</li>
+                        <li><strong>Material.</strong> A freestanding wall needs stone for both faces.</li>
+                        <li><strong>Waste.</strong> The allowance covers pieces that split or do not fit.</li>
+                        <li><strong>Caps.</strong> The top stones are priced separately by the foot.</li>
+                    </ol>
+                    <h3>Sample sheet · 24 by 3, freestanding</h3>
+                    <dl class="ds-sample">
+                        <div><dt>Face</dt><dd>72 sq ft</dd></div>
+                        <div><dt>Courses</dt><dd>5 lifts</dd></div>
+                        <div><dt>Stone</dt><dd>4.6 t · 4 pallets</dd></div>
+                        <div><dt>Stone + caps</dt><dd>$$2,268</dd></div>
+                        <div><dt>Installed estimate</dt><dd>$$6,444</dd></div>
+                    </dl>
+                </div>
+            </div>
+        </section>
+        <section class="ds-limits" id="ds-limits" aria-labelledby="ds-limits-title">
+            <h2 id="ds-limits-title">Read before you dig</h2>
+            <div class="ds-limits-grid">
+                ${hudger.assumption_list()}
+                <p class="ds-warn">${hudger.icon("circle-alert", 18)}<span><strong>Retaining soil or taller than 4 ft?</strong> This sheet stops here. Bring the sketch to a structural engineer.</span></p>
+                <p class="ds-warn ds-calm">${hudger.icon("info", 18)}<span><strong>Water decides.</strong> Daylight the drain behind every freestanding run and keep splash off the footing.</span></p>
+            </div>
+        </section>
+    </main>
+    """
+}

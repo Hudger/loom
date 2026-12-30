@@ -2,7 +2,7 @@
 
 A web component library for landscape and field service software. **Blood 0.0.26** renders semantic HTML. A separate Blood target compiles crew availability and estimate math to WebAssembly. Native browser controls, small ES modules and CSS handle interaction. No React or application server.
 
-The showroom pairs 31 interactive examples with Blood snippets. The **Code** button above a template opens its actual `.blood` source. Press `⌘ K` / `Ctrl K` to search. See [DESIGN.md](DESIGN.md) for the visual language.
+The showroom pairs 53 interactive examples with Blood snippets. The **Code** button above a template opens its actual `.blood` source. Press `⌘ K` / `Ctrl K` to find a component, CRM template or full-page [Studio site](http://localhost:4418/#studio). See [DESIGN.md](DESIGN.md) for the visual language.
 
 Follow the device theme on first visit, then keep your explicit choice. Use
 `?theme=dark` or `?theme=light` to share a specific look without overwriting the
@@ -15,8 +15,7 @@ Use [Blood v0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Cl
 ```sh
 bun install --frozen-lockfile
 blood pkg fetch
-bun run check
-bun run build
+bun run verify
 bun run preview
 ```
 
@@ -30,7 +29,18 @@ Open [localhost:4418](http://localhost:4418/). The preview binds to `0.0.0.0:441
 - [Estimates](http://localhost:4418/#estimates): edit lines, discount and tax. Discount rounds first to the nearest cent (half up), then tax on the net amount rounds the same way. Save a local draft, copy a summary or print.
 - [Icons](http://localhost:4418/#icons): 45 picks for landscaping and the full searchable Kineticons library. Try `mower`, `irrigation` or `mulch`. Select an icon to copy a Blood call. [Motion](http://localhost:4418/#motion) has replayable CSS examples.
 
-**These are templates, not a CRM backend.** Use fictional data. The sample schedule and directory reset on refresh. Theme and an explicitly saved estimate live in this browser only. No booking, review, message, payment, price or tax rate is real. A production integration must supply its own persistence, authorization, validation and customer communications.
+### Studio sites
+
+| Site | What to try | Reusable parts |
+| --- | --- | --- |
+| [Afterlight](http://localhost:4418/afterlight.html) | Dim a courtyard at dusk, choose a lighting layout, change quantities and download the plan. | [Photo comparison, dimmer, stepper, searchable photo library](http://localhost:4418/#media) |
+| [Understory](http://localhost:4418/understory.html) | Pick a bloom month, inspect a plate and save a plant to the priced market list. | [Bloom calendar, plant cards, profile viewer, planting list](http://localhost:4418/#garden) |
+| [Drystack](http://localhost:4418/drystack.html) | Change a wall preset or switch material to update the elevation and cut sheet. | [Dimensions, material selector, takeoff](http://localhost:4418/#masonry). Blood computes prices both natively and in Wasm. |
+| [Frontline](http://localhost:4418/frontline.html) | Play a morning snow shift, select a plow and acknowledge a disruption. | [Route map, playback, crew roster, incidents, priority sites](http://localhost:4418/#snow) |
+
+The Studio footer links to each page's Blood composition. Its stylesheet and browser controller are in `showroom/studio/` under the same name. All four are also served as their own documents, not screenshots or framed demos.
+
+**These are templates, not a CRM backend.** Use fictional data. The sample schedule and directory reset on refresh. Theme, planting list and an explicitly saved estimate live in this browser only. No booking, review, message, payment, price or tax rate is real. The wall estimate is not an engineering specification. A production integration must supply its own persistence, authorization, validation and customer communications.
 
 ## Reuse the library
 
@@ -60,6 +70,7 @@ Register `initGallery()` from `assets/gallery.js` after the DOM is ready for seg
 ## Assets and checks
 
 - [Kineticons](https://github.com/fabwaseem/kineticons) `@kineticons/core` 0.4.1: 2,850 drawings including 767 brand marks. The full browser loads only on the Icons page. Three rendering styles where supported, hover/focus motion and reduced-motion CSS. MIT and upstream notices are copied to `dist/assets/`. Brand marks remain their owners' trademarks.
-- Fontsource Latin variable fonts: Gabarito, Manrope and JetBrains Mono. The build copies their licenses next to the WOFF2 files.
+- Fontsource Latin variable fonts: Gabarito, Manrope and JetBrains Mono. Studio also uses Literata, Archivo and Schibsted Grotesk. The build copies their licenses next to the WOFF2 files.
 - The Hudger Loop SVGs, custom foothills illustration and sample imagery are project assets.
 - `bun run check` runs Blood check, lint, tests and the Bun asset tests. Blood lint reports advisory `swappable_str_params` notes on positional text arguments. `bun run build` compiles both targets and fails for unknown icon names or variants.
+- `bun run verify` includes both steps, checks the compiled pages' assets, ID references and Studio source downloads, exercises the wall pricing Wasm exports and compiles the visible component snippets in a fresh workspace.

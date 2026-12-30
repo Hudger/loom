@@ -1,0 +1,121 @@
+.h-reveal {
+  display: grid;
+  position: relative;
+  border-radius: var(--md);
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  background: #111;
+}
+.h-reveal > :is(img, input, div, span) {
+  grid-area: 1 / 1;
+}
+.h-reveal img {
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+}
+.h-reveal img + img {
+  clip-path: inset(0 0 0 var(--split));
+}
+.h-reveal span {
+  z-index: 1;
+  place-self: start;
+  margin: 12px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 650;
+  background: #080808ca;
+  border-radius: var(--sm);
+}
+.h-reveal span + span {
+  justify-self: end;
+}
+.h-reveal div {
+  position: relative;
+  left: var(--split);
+  width: 2px;
+  background: white;
+  display: grid;
+  place-items: center;
+  justify-content: center;
+  box-shadow: 0 0 3px #0006;
+}
+.h-reveal div svg {
+  box-sizing: content-box;
+  color: black;
+  background: white;
+  padding: 9px;
+  border-radius: 50%;
+}
+.h-reveal input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 2;
+  touch-action: pan-y;
+}
+.h-reveal:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.h-reveal figcaption {
+  font-size: 13px;
+  padding: 10px 14px;
+}
+.h-stepper,
+.h-dimmer {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--field-edge);
+  border-radius: var(--md);
+  padding: 2px;
+  gap: 4px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.h-dimmer {
+  width: min(100%, 340px);
+}
+.h-stepper button,
+.h-dimmer button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: calc(var(--md) - 2px);
+  flex: none;
+}
+.h-stepper button:enabled:hover,
+.h-dimmer button:hover {
+  background: var(--hover);
+}
+.h-dimmer input {
+  cursor: pointer;
+  flex: 1;
+  min-width: 32px;
+  height: 32px;
+  accent-color: var(--accent);
+}
+.h-dimmer output {
+  font: 600 13px/1 var(--mono);
+  text-align: right;
+  min-width: 5ch;
+  padding-right: 8px;
+}
+.h-stepper input {
+  background: transparent;
+  border: none;
+  width: 5ch;
+  height: 36px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.h-stepper input::-webkit-inner-spin-button,
+.h-stepper input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
