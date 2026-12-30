@@ -1,0 +1,27 @@
+namespace apps
+
+test "chart studio outputs the selected ink, trace and values without raw input" {
+    let s = InkStudy { chart: 2, ink: 2, color: 1, hours: ["9", "0", "28", "3", "999"] }
+    let result = ink_result(s) ?? InkResult { figure: "", source: "", hint: "" }
+    assert result.figure.contains("h-ink-hatch") && result.figure.contains("h-green")
+    assert result.figure.contains("999h") && result.figure.contains("0h")
+    assert result.source.contains("hudger.area_chart") && result.source.contains("color: .Green }, .Step)")
+    assert result.source.contains("label: \"Fri\", value: 999")
+    for value in ["", "-1", "3.4", "1000", "2);", "<script>"] {
+        s.hours[0] = value.clone()
+        assert ink_result(s) is .None
+    }
+}
+
+test "all chart studio combinations use a patterned mark and a plain Blood call" {
+    for shape in 0..3 {
+        for ink in 0..4 {
+            for tone in 0..4 {
+                let s = InkStudy { chart: shape.to_u32(), ink: ink.to_u32(), color: tone.to_u32() }
+                let result = ink_result(s) ?? InkResult { figure: "", source: "", hint: "" }
+                assert result.figure.contains("h-ink-") && !result.figure.contains("h-ink-solid")
+                assert result.source.starts_with("hudger.") && result.source.contains("hudger.ChartStyle")
+            }
+        }
+    }
+}

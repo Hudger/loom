@@ -6,6 +6,7 @@ priv fn islands(mut bundle: web.Bundle) {
     bundle.add(apps.report_part())
     bundle.add(apps.planner_part())
     bundle.add(apps.billing_part())
+    bundle.add(apps.ink_part())
     bundle.add(apps.pipeline_part())
     bundle.add(apps.daysheet_part())
     bundle.add(apps.punchlist_part())
