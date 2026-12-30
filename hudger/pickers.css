@@ -1,0 +1,251 @@
+/* Native fields stay in the form; the calendar and slot list edit those fields. */
+.h-pick {
+  container: picker / inline-size;
+  width: 100%;
+  max-width: 360px;
+  min-width: 0;
+  color: var(--ink);
+  font: var(--type-body);
+  font-variant-numeric: tabular-nums;
+}
+.h-pick[data-pick=appointment] { max-width: 736px; }
+.h-pick[data-pick=range] { max-width: 400px; }
+.h-pick :is(button, input) { font-variant-numeric: inherit; }
+.h-pick-fields,
+.h-pick-pair > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr));
+}
+.h-pick-pair { grid-column: 1/-1; }
+.h-pick-pair legend { margin-bottom: 6px; }
+.h-pick-pair label { color: var(--muted); font: var(--type-caption); }
+.h-pick-control { position: relative; display: flex; min-width: 0; }
+.h-pick-control input {
+  min-height: 42px;
+  color: var(--ink);
+  background: var(--surface);
+  font-weight: 560;
+  padding-inline: 12px 9px;
+}
+.h-pick-control:has(.h-pick-open:not([hidden])) input { padding-right: 45px; }
+.h-pick-control:has(.h-pick-open:not([hidden])) input::-webkit-calendar-picker-indicator { display: none; }
+.h-pick-control input::-webkit-datetime-edit { padding: 0; }
+.h-pick-control input::-webkit-date-and-time-value { text-align: left; }
+.h-pick-open {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  height: calc(100% - 6px);
+  width: 37px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--sm);
+  color: var(--muted);
+}
+.h-pick-open:is(:hover, [aria-expanded=true]) { background: var(--soft); color: var(--accent-text); }
+.h-pick-status { margin-top: 7px; color: var(--muted); font: var(--type-caption); }
+.h-pick-status:empty { margin: 0; }
+.h-pick-status.is-error { color: var(--red); }
+.h-pick[data-pick=range] .h-pick-status { min-height: 18px; }
+.h-pick-panel {
+  --pick-pad: clamp(10px, 5cqi, 20px);
+  --pick-tint: color-mix(in srgb, var(--accent-text) 11%, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--lg);
+  color: var(--ink);
+  background: var(--surface);
+  font: var(--type-body);
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+.h-pick-panel:not([popover]) { margin-top: 14px; }
+.h-pick-panel[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(352px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--float-shadow);
+}
+.h-pick-panel:popover-open { animation: h-pick-enter var(--fast) var(--ease); }
+@keyframes h-pick-enter {
+  from { opacity: 0; transform: translateY(3px); }
+}
+.h-pick-month, .h-pick-clock {
+  min-width: 0;
+  padding: 14px var(--pick-pad);
+}
+.h-pick-head, .h-pick-tools, .h-pick-format, .h-pick-presets {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.h-pick-head { min-height: 36px; justify-content: space-between; margin-bottom: 12px; }
+.h-pick-head :is(strong, [data-period-title]) {
+  font: 400 23px/1.2 var(--display);
+  letter-spacing: -.022em;
+}
+.h-pick-head > button, .h-pick-tools button, .h-pick-presets button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--md);
+  font: var(--type-label);
+  min-height: 34px;
+  min-width: 34px;
+  transition: background var(--fast), color var(--fast);
+}
+.h-pick-head [data-period-title] { margin-right: auto; }
+.h-pick-head [data-period-title] svg { color: var(--muted); transition: transform var(--move) var(--ease); }
+.h-pick-head [aria-expanded=true] svg { transform: rotate(180deg); }
+.h-pick-head button:disabled, .h-pick-tools button:disabled, .h-pick-presets button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+.h-pick-week, .h-pick-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.h-pick-week {
+  font: var(--type-caption);
+  color: var(--muted);
+  margin-bottom: 6px;
+  padding-block: 4px;
+}
+.h-pick-grid { row-gap: 3px; }
+.h-pick-grid button {
+  position: relative;
+  isolation: isolate;
+  height: clamp(36px, 11.5cqi, 42px);
+  border-radius: var(--md);
+  font-size: 14px;
+  font-weight: 550;
+  transition: color var(--snap);
+}
+.h-pick-grid button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: min(100%, 42px);
+  margin: auto;
+  border-radius: inherit;
+  transition: background var(--fast), box-shadow var(--fast);
+}
+.h-pick-grid button.outside { color: var(--muted); font-weight: 450; }
+.h-pick-grid button[aria-current=date]::before { box-shadow: inset 0 0 0 1px var(--accent-text); }
+.h-pick-grid button[aria-current=date] { font-weight: 750; color: var(--accent-text); }
+.h-pick-grid button.between { background: var(--pick-tint); border-radius: 0; }
+.h-pick-grid button:is(.range-start, .range-end)::before { border-radius: var(--md); }
+.h-pick-grid button.range-start { background: linear-gradient(to left, var(--pick-tint) 50%, transparent 50%); }
+.h-pick-grid button.range-end { background: linear-gradient(to right, var(--pick-tint) 50%, transparent 50%); }
+.h-pick-grid button[aria-pressed=true] { color: var(--on-accent); font-weight: 700; }
+.h-pick-grid button[aria-pressed=true]::before { background: var(--accent); box-shadow: none; }
+.h-pick-panel button[aria-disabled=true] {
+  color: color-mix(in srgb, var(--muted) 64%, var(--surface));
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.h-pick-grid button:focus-visible { outline-offset: -2px; z-index: 1; }
+.h-pick-grid button[aria-pressed=true]:focus-visible { outline-color: var(--on-accent); outline-offset: -4px; }
+.h-pick-grid.is-months { grid-template-columns: repeat(3, 1fr); gap: 6px; min-height: 276px; align-items: center; }
+.h-pick-grid.is-months button::before { width: 100%; }
+.h-pick-grid .marked::after, .h-pick-key::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+.h-pick-grid .marked::after { position: absolute; bottom: 4px; left: calc(50% - 2.5px); }
+.h-pick-grid .marked[aria-pressed=true]::after { background: currentColor; }
+.h-pick-tools {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 10px;
+  justify-content: space-between;
+}
+.h-pick-tools button { padding-inline: 6px; color: var(--muted); }
+.h-pick-tools [data-today] { color: var(--accent-text); }
+.h-pick-key { display: inline-flex; align-items: center; gap: 6px; font: var(--type-caption); color: var(--muted); }
+.h-pick-presets { padding: 10px var(--pick-pad); border-top: 1px solid var(--line); flex-wrap: wrap; }
+.h-pick-presets button { font-size: 12px; flex: 1; padding-inline: 4px; white-space: nowrap; }
+.h-pick-presets [aria-pressed=true] { background: var(--pick-tint); color: var(--accent-text); }
+.h-pick-format {
+  gap: 0;
+  background: var(--soft);
+  border-radius: var(--md);
+  padding: 3px;
+}
+.h-pick-format button {
+  font: var(--type-caption);
+  padding: 5px 9px;
+  border-radius: var(--sm);
+  color: var(--muted);
+}
+.h-pick-format [aria-pressed=true] {
+  box-shadow: 0 0 0 1px var(--line), 0 1px 2px #0001;
+  color: var(--ink);
+  background: var(--raised);
+}
+.h-pick-clock { display: flex; flex-direction: column; }
+.h-pick-clock .h-pick-tools { margin-top: auto; }
+.h-pick-clock [data-openings] { color: var(--muted); font: var(--type-caption); }
+.h-pick-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 7px;
+  padding: 4px;
+  margin: -4px -4px 12px;
+  max-height: 360px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.h-pick-slots :is(span, p) { grid-column: 1/-1; color: var(--muted); font: var(--type-caption); padding-block: 4px; }
+.h-pick-slots span:not(:first-child) { padding-top: 10px; }
+.h-pick-slots button {
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--md);
+  min-height: 40px;
+  transition: background var(--fast), border-color var(--fast);
+}
+.h-pick-slots button[aria-pressed=true] {
+  background: var(--pick-tint);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+.h-pick-slots button[aria-disabled=true] { background: var(--soft); border-color: transparent; }
+.h-pick-panel[popover] .h-pick-clock { max-height: inherit; }
+.h-pick-panel[popover] .h-pick-slots { min-height: 126px; }
+.h-pick[data-pick=appointment] .h-pick-clock { border-top: 1px solid var(--line); }
+@container picker (min-width: 615px) {
+  .h-pick-panel:has(.h-pick-month + .h-pick-clock) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .h-pick[data-pick=appointment] .h-pick-clock { border-top: 0; border-left: 1px solid var(--line); }
+}
+@container picker (max-width: 307px) {
+  .h-pick-head :is(strong, [data-period-title]) { font-size: 20px; }
+  .h-pick-slots { gap: 4px; }
+  .h-pick-slots button { font-size: 12px; }
+}
+@media (pointer: coarse) {
+  .h-pick-control input { font-size: 16px; min-height: 44px; }
+  .h-pick-slots button { min-height: 44px; }
+}
+@media (hover: hover) {
+  .h-pick-grid button:not([aria-disabled], [aria-pressed=true]):hover::before,
+  .h-pick-tools button:enabled:hover, .h-pick-presets button:enabled:hover,
+  .h-pick-head > button:enabled:hover { background: var(--hover); }
+  .h-pick-slots button:not([aria-disabled], [aria-pressed=true]):hover {
+    background: var(--soft);
+    border-color: var(--edge);
+  }
+}

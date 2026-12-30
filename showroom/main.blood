@@ -35,6 +35,7 @@ priv fn rail() -> str {
         hudger.SidebarGroup { title: "Controls", glyph: "settings-2", open: true, links: """
             ${hudger.sidebar_link("#buttons", "Buttons", "mouse-pointer")}
             ${hudger.sidebar_link("#forms", "Form controls", "toggle-on")}
+            ${hudger.sidebar_link("#pickers", "Date & time", "calendar")}
             ${hudger.sidebar_link("#fields", "Job fields", "list")}
             ${hudger.sidebar_link("#navigation", "Navigation", "sidebar")}
             ${hudger.sidebar_link("#feedback", "Feedback", "bell")}
@@ -178,6 +179,7 @@ priv fn catalog() -> str {
     ${page("ink", "Chart studio", "Try six print patterns with your own numbers, then copy the Blood code.", apps.ink_studio())}
     ${page("buttons", "Buttons", "Actions for forms, toolbars, and busy days in the field.", buttons())}
     ${page("forms", "Form controls", "Inputs and selections for collecting job details.", forms())}
+    ${page("pickers", "Date & time", "Calendars, ranges and appointment times. Type directly into a field or choose from the available dates and times.", picker_examples())}
     ${page("fields", "Job fields", "Collect prices, dimensions, addresses and service windows with native inputs.", field_examples())}
     ${page("navigation", "Navigation", "Help people switch views and find their way back.", navigation())}
     ${page("data", "Data display", "Turn records into readable customer histories.", data_page())}

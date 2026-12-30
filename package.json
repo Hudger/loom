@@ -7,7 +7,7 @@
     "canvas": "blood run canvas.main",
     "test:clay": "bun run build:clay && blood test clay clay_recipe clay_wire clay_raster && bun test ./clay/recipe.test.mjs ./clay_server/workshop.test.mjs",
     "build": "bash build.sh",
-    "check": "blood check && blood lint && blood test && bun test ./hudger/assets.test.mjs",
+    "check": "blood check && blood lint && blood test && bun test ./hudger/assets.test.mjs ./hudger/pickers.test.mjs",
     "verify": "bun run check && bun run build && bun test ./clay/recipe.test.mjs ./clay_server/workshop.test.mjs && bun showroom/verify.mjs && bun canvas/verify.mjs",
     "preview": "bash clay_server/preview.sh",
     "preview:static": "caddy file-server --listen 0.0.0.0:4418 --root dist"
