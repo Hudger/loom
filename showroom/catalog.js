@@ -112,9 +112,10 @@ async function loadPreviews() {
     const sheet = new CSSStyleSheet()
     sheet.replaceSync(sources.join('\n') + `
       *, *::before, *::after { animation: none!important; transition: none!important }
-      .frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(var(--scale));
+      .frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(var(--scale, .65));
         transform-origin: center; width: var(--width); container-type: inline-size; }
       .sample { padding: 0; pointer-events: none }
+      .frame .h-bars, .frame .h-area, .frame .h-comparison-canvas { --hudger-dither: var(--hudger-coarse) }
       .sample > .h-panel, .sample > .h-clay-update, .metrics > .h-panel { background: var(--surface); }
       .sample > .ctl-row { justify-content: center; }
       .sample > :last-child { margin-bottom: 0 }

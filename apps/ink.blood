@@ -21,7 +21,7 @@ pub enum InkMsg {
 priv fn ink_event(mut s: InkStudy, move msg: InkMsg, mut _cmds: web.Cmds<InkMsg>) {
     match msg {
         .Chart(i) => if i < 3 { s.chart = i },
-        .Ink(i) => if i < 4 { s.ink = i },
+        .Ink(i) => if i < 6 { s.ink = i },
         .Color(i) => if i < 4 { s.color = i },
         .Hours(i, value) => if i < s.hours.len() { s.hours[i] = move value },
         .Reset => s = InkStudy {},
@@ -38,7 +38,7 @@ priv fn ink_days() -> Vec<str> { ["Mon", "Tue", "Wed", "Thu", "Fri"] }
 
 priv fn ink_result(s: InkStudy) -> Option<InkResult> {
     let days = ink_days()
-    if s.hours.len() != days.len() || s.color >= 4 || s.ink >= 4 || s.chart >= 3 { return .None }
+    if s.hours.len() != days.len() || s.color >= 4 || s.ink >= 6 || s.chart >= 3 { return .None }
     let values: Vec<hudger.Bar> = []
     let rows = ""
     for i in 0..days.len() {
@@ -49,10 +49,10 @@ priv fn ink_result(s: InkStudy) -> Option<InkResult> {
         rows.push("    hudger.Bar { label: \"$name\", value: $n },\n")
     }
     let style = hudger.ChartStyle {
-        ink: match s.ink { 0 => .Dither, 1 => .Stripe, 2 => .Hatch, _ => .Gradient },
+        ink: match s.ink { 0 => .Dither, 1 => .Stripe, 2 => .Hatch, 3 => .Gradient, 4 => .Dots, _ => .Lines },
         color: match s.color { 0 => .Violet, 1 => .Green, 2 => .Blue, _ => .Amber },
     }
-    let ink = ["Dither", "Stripe", "Hatch", "Gradient"][s.ink.to_u64()].clone()
+    let ink = ["Dither", "Stripe", "Hatch", "Gradient", "Dots", "Lines"][s.ink.to_u64()].clone()
     let color = ["Violet", "Green", "Blue", "Amber"][s.color.to_u64()].clone()
     let title = "Crew hours"
     let chart = if s.chart == 0 { "bar_chart" } else { "area_chart" }
@@ -93,7 +93,7 @@ priv fn ink_draw(s: InkStudy, mut v: web.View<InkMsg>) {
     v.div(class: "ink-study") { v =>
         v.div(class: "ink-options") { v =>
             ink_choices(mut v, "Chart", ["Columns", "Area", "Steps"], s.chart, { i => .Chart(i) })
-            ink_choices(mut v, "Ink", ["Dither", "Stripe", "Hatch", "Fade"], s.ink, { i => .Ink(i) })
+            ink_choices(mut v, "Ink", ["Dither", "Stripe", "Hatch", "Fade", "Dots", "Lines"], s.ink, { i => .Ink(i) })
             ink_choices(mut v, "Color", ["Violet", "Green", "Blue", "Amber"], s.color, { i => .Color(i) })
             v.div(class: "ink-hours") { v =>
                 let days = ink_days()

@@ -332,6 +332,11 @@ pub struct ContributionSlice {
     pub tone: Tone = .Neutral
 }
 
+// Use the legend index, not the drawn order: zero values have no mark.
+priv fn ins_screen(index: u64) -> str {
+    match index % 3u64 { 0 => "h-ink-dense", 1 => "h-ink-stripe", _ => "h-ink-check" }
+}
+
 /// Donut of money by source with a legend that carries the text values:
 /// cents, whole-dollar total in the middle, and percent per slice.
 pub fn contribution_donut(title: str, slices: Vec<ContributionSlice>, note: str = "") -> str {
@@ -355,7 +360,7 @@ pub fn contribution_donut(title: str, slices: Vec<ContributionSlice>, note: str 
             if len_u > 0u64 {
                 let vis = if len_u > 1u64 && active > 1u64 { len_u - 1u64 } else { len_u }
                 let off = if start_u >= 276u64 { 0 } else { 276u64 - start_u }
-                segs.push("<circle class='h-ins-dseg h-${tone(s.tone)}' data-slice='$i' cx='60' cy='60' r='44' pathLength='276' stroke-dasharray='$vis ${276u64 - vis}' stroke-dashoffset='$off'/>")
+                segs.push("<circle class='h-ins-dseg h-${tone(s.tone)} ${ins_screen(i)}' data-slice='$i' cx='60' cy='60' r='44' pathLength='276' stroke-dasharray='$vis ${276u64 - vis}' stroke-dashoffset='$off'/>")
             }
         }
     }
@@ -363,7 +368,7 @@ pub fn contribution_donut(title: str, slices: Vec<ContributionSlice>, note: str 
     for i in 0..slices.len() {
         let s = slices.get_cloned(i) ?? ContributionSlice {}
         let share = ins_pct(s.cents, total)
-        legend_rows.push("<li data-slice='$i'><span class='h-ins-swatch h-${tone(s.tone)}' aria-hidden='true'></span><span class='h-ins-dlabel'>${text(s.label)}</span><span class='h-ins-dval'>${ins_money_plain(s.cents)}</span><span class='h-ins-share'>${share}%</span></li>")
+        legend_rows.push("<li data-slice='$i'><span class='h-ins-swatch h-${tone(s.tone)} ${ins_screen(i)}' aria-hidden='true'></span><span class='h-ins-dlabel'>${text(s.label)}</span><span class='h-ins-dval'>${ins_money_plain(s.cents)}</span><span class='h-ins-share'>${share}%</span></li>")
     }
     """
     <section class='h-ins h-panel' aria-label='${attr(title)}'>
@@ -540,20 +545,6 @@ pub fn stacked_capacity(title: str, rows: Vec<StackRow>, unit: str = "", note: s
     if rows.len() == 0u64 { return ins_empty(title, "Add crews with booked hours to show capacity.") }
     let leg_labels: Vec<str> = []
     let leg_tones: Vec<Tone> = []
-    for i in 0..rows.len() {
-        let r = rows.get_cloned(i) ?? StackRow {}
-        for j in 0..r.segments.len() {
-            let s = r.segments.get_cloned(j) ?? StackSeg {}
-            let found: bool = false
-            for k in 0..leg_labels.len() {
-                if (leg_labels.get_cloned(k) ?? "") == s.label && (leg_tones.get_cloned(k) ?? .Neutral) == s.tone { found = true }
-            }
-            if !found {
-                leg_labels.push(s.label.clone())
-                leg_tones.push(s.tone)
-            }
-        }
-    }
     let body_rows: str = ""
     for i in 0..rows.len() {
         let r = rows.get_cloned(i) ?? StackRow {}
@@ -568,10 +559,18 @@ pub fn stacked_capacity(title: str, rows: Vec<StackRow>, unit: str = "", note: s
         let seg_first: bool = true
         for j in 0..r.segments.len() {
             let s = r.segments.get_cloned(j) ?? StackSeg {}
+            let key = leg_labels.len()
+            for k in 0..leg_labels.len() {
+                if leg_labels[k] == s.label && leg_tones[k] == s.tone { key = k }
+            }
+            if key == leg_labels.len() {
+                leg_labels.push(s.label.clone())
+                leg_tones.push(s.tone)
+            }
             if s.value > 0u64 {
                 let w_raw = ins_scaled(s.value, eff, 100)
                 let w = if w_raw == 0u64 { 1 } else { w_raw }
-                spans.push("<span class='h-ins-seg h-${tone(s.tone)}' style='width:$w%' title='${attr(s.label)}: ${ins_fmt(s.value, unit)}'></span>")
+                spans.push("<span class='h-ins-seg h-${tone(s.tone)} ${ins_screen(key)}' style='width:$w%' title='${attr(s.label)}: ${ins_fmt(s.value, unit)}'></span>")
                 if seg_first {
                     segline.push("${text(s.label)} ${ins_fmt(s.value, unit)}")
                     seg_first = false
@@ -617,7 +616,7 @@ pub fn stacked_capacity(title: str, rows: Vec<StackRow>, unit: str = "", note: s
                 if s.label == lab && s.tone == ton { agg = ins_sat_add(agg, s.value) }
             }
         }
-        legend_items.push("<span class='h-ins-legitem'><span class='h-ins-swatch h-${tone(ton)}' aria-hidden='true'></span>${text(lab)} <strong>${ins_fmt(agg, unit)}</strong></span>")
+        legend_items.push("<span class='h-ins-legitem'><span class='h-ins-swatch h-${tone(ton)} ${ins_screen(k)}' aria-hidden='true'></span>${text(lab)} <strong>${ins_fmt(agg, unit)}</strong></span>")
     }
     """
     <section class='h-ins h-panel' aria-label='${attr(title)}'>
@@ -880,7 +879,7 @@ pub fn receivables_aging(title: str, buckets: Vec<AgingBucket>, note: str = "") 
         if b.cents > 0u64 {
             let w_raw = ins_scaled(b.cents, total_cents, 100)
             let w = if w_raw == 0u64 { 1 } else { w_raw }
-            strip.push("<span class='h-ins-seg h-${tone(b.tone)}' style='width:$w%'></span>")
+            strip.push("<span class='h-ins-seg h-${tone(b.tone)} ${ins_screen(i)}' style='width:$w%'></span>")
         }
     }
     let body_rows: str = ""

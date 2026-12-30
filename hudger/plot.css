@@ -1,37 +1,52 @@
-/* DitherUI-inspired ink. Only mask data marks, never their labels, target
-   markers or hit areas. SVG tile sizes use the chart's own viewBox units. */
+/* Print only the data. Labels, contour lines and hit targets stay off the plate. */
 :root {
-  --chart-ticks: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px);
-  --chart-fine-ticks: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
-  --chart-slash: repeating-linear-gradient(-45deg, #000 0 2px, #0003 2px 5px);
-  --chart-check: repeating-conic-gradient(#000 0 25%, #0005 0 50%);
-  --chart-dense: radial-gradient(#0004 0 1px, #000 1.2px);
+  --chart-ticks: repeating-linear-gradient(90deg, #000 0 4px, #0002 4px 6px);
+  --chart-fine-ticks: repeating-linear-gradient(90deg, #000 0 3px, #0002 3px 4px);
+  --chart-slash: repeating-linear-gradient(-45deg, #000 0 2px, #0002 2px 5px);
+  --chart-hatch: repeating-linear-gradient(45deg, #000 0 1.5px, transparent 1.5px 7px),
+    repeating-linear-gradient(-45deg, #000 0 1.5px, #0001 1.5px 7px);
+  --chart-lines: repeating-linear-gradient(#000 0 2px, transparent 2px 4px);
+  --chart-check: repeating-conic-gradient(#000 0 25%, #0002 0 50%);
+  --chart-dense: conic-gradient(#000 75%, #0002 0);
+  --chart-fade: linear-gradient(#0002, #000), radial-gradient(#000 1.6px, transparent 1.8px);
+  --chart-rule: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 6px);
 }
 .h-ink-dither {
   mask-image: var(--hudger-dither);
-  mask-size: var(--dither-pitch, 16px) 100%;
-  mask-repeat: repeat-x;
+}
+.h-ink-dots {
+  mask-image: var(--hudger-cluster);
+}
+.h-ink-dither,
+.h-ink-dots {
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+polygon.h-ink-dither {
   mask-origin: fill-box;
   mask-clip: fill-box;
 }
-.h-spark { --dither-pitch: 11px; }
-.h-trace { --dither-pitch: 30px; }
-.h-ins-svg { --dither-pitch: 10px; }
-.h-comparison-ink { --dither-pitch: 260px; }
 .h-ink-stripe {
   mask-image: var(--chart-slash);
 }
+.h-ink-dense {
+  mask-image: var(--chart-dense);
+  mask-size: 4px 4px;
+}
+.h-ink-check {
+  mask-image: var(--chart-check);
+  mask-size: 4px 4px;
+}
 .h-ink-hatch {
-  mask-image:
-    repeating-linear-gradient(-45deg, #000 0 1.25px, #0002 1.25px 6px),
-    repeating-linear-gradient(45deg, #000 0 1.25px, transparent 1.25px 6px);
+  mask-image: var(--chart-hatch);
+}
+.h-ink-lines {
+  mask-image: var(--chart-lines);
 }
 .h-ink-fade {
-  mask-image: linear-gradient(#000, #0002), var(--chart-dense);
+  mask-image: var(--chart-fade);
   mask-composite: intersect;
-  mask-size: auto, 6px 6px;
-  mask-origin: fill-box;
-  mask-clip: fill-box;
+  mask-size: auto, 4px 4px;
 }
 .h-change {
   display: inline-flex;
@@ -67,9 +82,8 @@
 .h-plot {
   container-type: inline-size;
   min-width: 0;
-  --gridline: color-mix(in srgb, var(--edge) 65%, transparent);
   --plot-height: clamp(146px, 33cqi, 238px);
-  --plot-grid: repeating-linear-gradient(90deg, var(--gridline) 0 3px, transparent 3px 6px);
+  --plot-grid: var(--chart-rule);
 }
 .h-plot-scroll,
 .h-pulse-scroll,
@@ -113,16 +127,28 @@
   min-width: 0;
   max-width: 116px;
   gap: 4px;
-  transition: opacity var(--move);
 }
 .h-bar > div {
   flex: 1;
   height: var(--height);
   position: relative;
   max-width: 88px;
-  border-radius: 6px 6px 0 0;
-  background: color-mix(in srgb, var(--tone) 7%, transparent);
-  animation: h-column var(--reveal) min(var(--snap), calc(var(--i) * 18ms)) var(--ease) backwards;
+  background: color-mix(in srgb, var(--tone) 5%, transparent);
+}
+/* The cap marks the exact reading even when the fill begins between pixels. */
+.h-bar > div::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(2px, 100%);
+  background: var(--tone);
+}
+.h-bar i {
+  animation: h-column var(--reveal) var(--ease);
+  transition: opacity var(--fast);
+}
+.h-bar i:is(.h-ink-dither, .h-ink-dots, .h-ink-lines) {
+  background: linear-gradient(color-mix(in srgb, var(--tone) 42%, transparent), var(--tone) 88%);
 }
 .h-bar i,
 .h-pair-key i {
@@ -140,9 +166,9 @@
   gap: 7px;
 }
 .h-pair-key i {
-  width: 13px;
-  height: 13px;
-  border-radius: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
 }
 .h-bar b {
   position: absolute;
@@ -172,6 +198,8 @@
   margin-inline: 5px;
 }
 .h-trace {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   color: var(--tone);
@@ -188,8 +216,14 @@
 }
 .h-trace polygon {
   fill: currentColor;
-  opacity: 0.48;
-  animation: h-fill var(--move) var(--snap) backwards;
+  opacity: 0.58;
+  animation: h-fill var(--move) var(--ease);
+}
+.h-trace:is(.h-ink-dither, .h-ink-dots) polygon {
+  opacity: 0.72;
+}
+.h-trace.h-ink-solid polygon {
+  opacity: 0.22;
 }
 .h-reading {
   position: absolute;
@@ -307,14 +341,13 @@
   margin-top: 15px;
   background: var(--edge);
   border-radius: 3px;
-  mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 6px);
+  mask-image: var(--chart-ticks);
 }
 .h-ticks i {
   display: block;
   height: 100%;
   background: var(--tone);
-  transform-origin: left;
-  animation: h-ins-grow var(--reveal) var(--ease);
+  animation: h-ink-in var(--reveal) var(--ease);
 }
 .h-pulse ol {
   display: flex;
@@ -337,8 +370,7 @@
   background: var(--tone);
   mask-image: var(--chart-dense);
   mask-size: 4px 4px;
-  transform-origin: bottom;
-  animation: h-pulse-rise var(--reveal) var(--ease) min(var(--snap), calc(var(--i) * 12ms)) backwards;
+  animation: h-column var(--reveal) var(--ease);
   transition: opacity var(--fast);
 }
 .h-pulse li span {
@@ -370,54 +402,39 @@
 }
 .h-plot-wait i {
   flex: 1;
-  border-radius: 3px;
   background: var(--tone);
-  transform-origin: bottom;
-  transform: scaleY(0.6);
-  mask-image: var(--chart-slash);
+  clip-path: inset(40% 0 0);
   animation: h-wave 1.8s calc(-1.8s + var(--i) * 100ms) ease-in-out infinite;
 }
 .h-plot-wait i:nth-child(3n) {
-  transform: scaleY(0.88);
+  clip-path: inset(12% 0 0);
 }
 .h-plot-wait i:nth-child(4n) {
-  transform: scaleY(0.38);
+  clip-path: inset(62% 0 0);
 }
 @media (hover: hover) {
-  .h-bars:has(.h-bar:hover) .h-bar:not(:hover),
+  .h-bars:has(.h-bar:hover) .h-bar:not(:hover) i,
   .h-pulse ol:has(li:hover) li:not(:hover)::before {
-    opacity: 0.45;
+    opacity: 0.55;
   }
 }
 @keyframes h-wave {
   0%,
   100% {
-    transform: scaleY(0.28);
+    clip-path: inset(72% 0 0);
   }
   50% {
-    transform: scaleY(1);
-  }
-}
-@keyframes h-pulse-rise {
-  from {
-    transform: scaleY(0);
+    clip-path: inset(0);
   }
 }
 @keyframes h-column {
-  from {
-    height: 0;
-  }
+  from { clip-path: inset(100% 0 0); }
+  to { clip-path: inset(0); }
 }
 @keyframes h-change {
   from {
     transform: translateY(3px) scale(0.94);
     opacity: 0;
-  }
-}
-@keyframes h-dial {
-  from {
-    transform: rotate(-30deg);
-    opacity: 0.1;
   }
 }
 

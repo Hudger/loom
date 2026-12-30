@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { ditherTile, inlineIcons, islandIcons } from './assets.mjs'
+import { chartMasks, inlineIcons, islandIcons } from './assets.mjs'
 
 test('islands get a single local mask per registered icon, including icons used after hydration', () => {
   const css = islandIcons(['leaf', 'leaf', 'plus'])
@@ -10,17 +10,30 @@ test('islands get a single local mask per registered icon, including icons used 
   expect(() => islandIcons(['unknown-glyph'])).toThrow('unknown-glyph')
 })
 
-test('the dither mask fades from solid to sparse without clipping the shortest columns', () => {
-  const dots = [...ditherTile().matchAll(/M(\d+),(\d+)h1v1h-1z/g)]
-  const bands = Array(8).fill(0)
-  for (const [, x, y] of dots) {
-    expect(+x).toBeLessThan(8)
-    expect(+y).toBeLessThan(64)
-    bands[Math.floor(+y / 8)]++
+test('print screens keep square cells, grow denser toward zero and never stretch with the bar', () => {
+  const masks = new Map([...chartMasks().matchAll(/--hudger-(\w+):url\("data:image\/svg\+xml,([^"]+)"\)/g)]
+    .map(([, name, data]) => [name, decodeURIComponent(data)]))
+  for (const [name, size] of [['dither', 2], ['coarse', 3], ['cluster', 2]]) {
+    const svg = masks.get(name)
+    expect(svg).not.toContain('viewBox')
+    const cells = new Set()
+    const depths = []
+    for (const [, id, pitch, x, y, w, h, depth, fill] of svg.matchAll(
+      /<pattern id="(\w+)" patternUnits="userSpaceOnUse" width="(\d+)" height="\2"><rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"\/><\/pattern><rect y="(\d+)%" width="100%" height="100%" fill="url\(#(\w+)\)"/g,
+    )) {
+      expect(fill).toBe(id)
+      expect([+pitch, +w, +h]).toEqual([4 * size, size, size])
+      for (const coord of [+x, +y]) {
+        expect(coord % size).toBe(0)
+        expect(coord).toBeLessThan(+pitch)
+      }
+      cells.add(`${x},${y}`)
+      depths.push(+depth)
+    }
+    expect(cells.size).toBe(16)
+    expect(depths.sort((a, b) => a - b)).toEqual(Array.from({length: 16}, (_, i) => i * 6))
   }
-  expect(bands[0]).toBeGreaterThan(55)
-  expect(bands.at(-1)).toBeLessThan(9)
-  for (let i = 1; i < bands.length; i++) expect(bands[i]).toBeLessThan(bands[i - 1])
+  expect(masks.get('dither')).not.toBe(masks.get('cluster'))
 })
 
 test("Blood's icon markers resolve to real inline drawings with motion, not a runtime sprite", () => {

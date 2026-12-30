@@ -1,7 +1,7 @@
 namespace hudger
 
 @derive(Copy, Eq)
-pub enum ChartInk { Dither, Stripe, Hatch, Gradient, Solid }
+pub enum ChartInk { Dither, Stripe, Hatch, Gradient, Solid, Dots, Lines }
 
 pub struct ChartStyle {
     pub ink: ChartInk = .Dither
@@ -17,6 +17,8 @@ priv fn chart_ink(ink: ChartInk) -> str {
         .Hatch => "h-ink-hatch",
         .Gradient => "h-ink-fade",
         .Solid => "h-ink-solid",
+        .Dots => "h-ink-dots",
+        .Lines => "h-ink-lines",
     }
 }
 
@@ -67,8 +69,10 @@ pub fn area_chart(title: str, values: Vec<Bar>, unit: str, style: ChartStyle = C
         ${chart_caption(title, style)}
         <div class="h-plot-scroll" tabindex="0" role="region" aria-label="${attr(title)}">
             <div class="h-area" style="--n:$n">
+                <svg class="h-trace ${chart_ink(style.ink)}" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+                    <polygon points="0,240 $points 1000,240"/>
+                </svg>
                 <svg class="h-trace" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
-                    <polygon points="0,240 $points 1000,240" class="${chart_ink(style.ink)}"/>
                     <polyline points="$points" pathLength="1" vector-effect="non-scaling-stroke"/>
                 </svg>
                 $labels
@@ -92,20 +96,18 @@ pub fn paired_bars(title: str, first: str, second: str, values: Vec<BarPair>, st
     for v in values { high = std.num.max(high, std.num.max(v.first, v.second).to_u64()) }
     let bars = ""
     let rows = ""
-    let order: u64 = 0
-    let second_ink = if style.ink == .Solid { "h-ink-stripe" } else { "h-ink-solid" }
+    let second_ink = if style.ink == .Stripe { "h-ink-dither" } else { "h-ink-stripe" }
     for v in values {
         let a = v.first.to_u64() * 100u64 / high
         let b = v.second.to_u64() * 100u64 / high
         bars.push("""
-        <div class="h-bar h-bar-pair" style="--i:$order">
+        <div class="h-bar h-bar-pair">
           <div style="--height:$a%"><i class="${chart_ink(style.ink)}"></i><b>${v.first}</b></div>
           <div style="--height:$b%"><i class="$second_ink"></i><b>${v.second}</b></div>
           <span>${text(v.label)}</span>
         </div>
         """)
         rows.push("<tr><th scope='row'>${text(v.label)}</th><td>${v.first}</td><td>${v.second}</td></tr>")
-        order = std.num.min(order + 1u64, 12u64)
     }
     """
     <figure class="h-plot h-${tone(style.color)}">
@@ -158,7 +160,7 @@ pub fn pulse_strip(title: str, entries: Vec<PulseDay>, note: str = "") -> str {
         let d = entries.get_cloned(i) ?? PulseDay { date: "", status: "" }
         let side = if i * 3u64 < entries.len() { " first" } else if (i + 1u64) * 3u64 > entries.len() * 2u64 { " last" } else { "" }
         ticks.push("""
-        <li class="h-${tone(d.color)}$side" style="--i:${std.num.min(i, 32u64)}" tabindex="0">
+        <li class="h-${tone(d.color)}$side" tabindex="0">
             <span>${text(d.date)} · ${text(d.status)}</span>
         </li>
         """)

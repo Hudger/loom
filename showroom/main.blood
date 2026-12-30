@@ -175,7 +175,7 @@ priv fn catalog() -> str {
     ${page("typography", "Typography", "Select a type, spacing or corner token to copy its CSS variable.", typography())}
     ${page("icons", "Icons", "2,850 animated Kineticons. Hover or focus to preview their motion.", icons())}
     ${page("motion", "Motion", "Select a scene to replay it and see the CSS for your own components.", motion())}
-    ${page("ink", "Chart studio", "Change the hours, choose a DitherUI pattern and copy the plain Blood call.", apps.ink_studio())}
+    ${page("ink", "Chart studio", "Try six print patterns with your own numbers, then copy the Blood code.", apps.ink_studio())}
     ${page("buttons", "Buttons", "Actions for forms, toolbars, and busy days in the field.", buttons())}
     ${page("forms", "Form controls", "Inputs and selections for collecting job details.", forms())}
     ${page("fields", "Job fields", "Collect prices, dimensions, addresses and service windows with native inputs.", field_examples())}

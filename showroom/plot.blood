@@ -25,7 +25,7 @@ priv fn plot_examples() -> str {
     hudger.Bar { label: "10AM", value: 64 },
     hudger.Bar { label: "Noon", value: 44 },
 ], " t", hudger.ChartStyle { color: .Blue, ink: .Stripe }, .Step)"#))
-    out.push(spec("Paired columns", "Compare two series on one baseline. Stripes separate a forecast from a solid result without relying on color.", hudger.paired_bars("Irrigation starts", "Planned", "Completed", [
+    out.push(spec("Paired columns", "Stripes show planned starts and ordered pixels show completed work. Both share a zero baseline.", hudger.paired_bars("Irrigation starts", "Planned", "Completed", [
         hudger.BarPair { label: "Week 1", first: 32, second: 24 },
         hudger.BarPair { label: "Week 2", first: 49, second: 56 },
         hudger.BarPair { label: "Week 3", first: 44, second: 48 },

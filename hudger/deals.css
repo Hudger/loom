@@ -83,7 +83,7 @@
   color: var(--on-accent);
 }
 
-/* Stage textures: the ink settles from a sparse screen to solid as work firms up. */
+/* Four progressively denser screens, shared by the pipeline, keys and lanes. */
 .h-money-seg,
 .h-money-swatch,
 .h-lane-head h4::before {
@@ -102,12 +102,12 @@
 .h-money-seg[data-stage='2'],
 .h-money-swatch[data-stage='2'],
 .h-lane-head[data-stage='2'] h4::before {
-  background: repeating-linear-gradient(135deg, currentColor 0 2.5px, #0000 2.5px 4px);
+  background: conic-gradient(currentColor 75%, #0000 0) 0 0 / 4px 4px;
 }
 .h-money-seg[data-stage='3'],
 .h-money-swatch[data-stage='3'],
 .h-lane-head[data-stage='3'] h4::before {
-  background: currentColor;
+  background: conic-gradient(currentColor 75%, color-mix(in srgb, currentColor 45%, transparent) 0) 0 0 / 2px 2px;
 }
 
 .h-stage-money {
@@ -150,7 +150,7 @@
 .h-money-seg {
   flex: var(--share) 1 0%;
   min-width: 6px;
-  border-top: 4px solid;
+  border-top: 2px solid;
   cursor: pointer;
   transition: opacity var(--fast);
 }

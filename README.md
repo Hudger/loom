@@ -57,9 +57,9 @@ For interactive Blood Web examples, browse [16 controls](http://localhost:4418/#
 
 ### Data and input components
 
-[Chart studio](http://localhost:4418/#ink) is a Blood Web editor for plain Blood charts. Edit five daily readings, compare columns, area and steps, and choose a DitherUI pattern and color. **Copy Blood** exports the same values as a standalone `hudger.bar_chart` or `hudger.area_chart` call. Invalid or missing readings disable the export rather than substituting zeros.
+[Chart studio](http://localhost:4418/#ink) is a Blood Web editor for plain Blood charts. Edit five daily readings, compare columns, area and steps, and try six print patterns in four colors. **Copy Blood** exports the same values as a standalone `hudger.bar_chart` or `hudger.area_chart` call. Invalid or missing readings disable the export rather than substituting zeros.
 
-- [Charts](http://localhost:4418/#charts): use `ChartStyle` to select `.Dither`, `.Stripe`, `.Hatch`, `.Gradient` or `.Solid`, a series `color`, a signed `delta` and a `note`. `area_chart` takes `.Linear` or `.Step`. `chart_periods` accepts trusted panels, and shows all periods when JavaScript is unavailable.
+- [Charts](http://localhost:4418/#charts): use `ChartStyle` to select `.Dither`, `.Stripe`, `.Hatch`, `.Gradient`, `.Dots` or `.Lines`, a series `color`, a signed `delta` and a `note`. `.Solid` remains available for an untextured series. `area_chart` takes `.Linear` or `.Step`. `chart_periods` accepts trusted panels, and shows all periods when JavaScript is unavailable.
 - [Business charts](http://localhost:4418/#insights): revenue vs. forecast, conversion funnel, contribution, targets, capacity, ranked bars, retention, margin, workload and receivables. Money inputs are cents; a negative actual in `ForecastPoint` denotes missing data, not zero.
 - [Job fields](http://localhost:4418/#fields): prices, units, phone extensions, dates, addresses, budget cards, weekdays, service chips and photo capture. `FieldHelp` carries validation messages. The browser submits native input values; always validate on the server too.
 - [Clay workshop](http://localhost:4418/#clay): ten transparent PNG/GIF pairs, downloadable recipes, and [illustrated components](http://localhost:4418/#illustrations). [Generate more](clay/README.md) with the Blood worker and the host's ChatGPT sign-in through OpenAI's Codex client. No OpenCode or image plugin needed. Use clay sparingly for art or an expressive icon, and Kineticons for tiny controls.
@@ -99,7 +99,7 @@ Use the [command menu](http://localhost:4418/#overlays/command-menu) for grouped
 </script>
 ```
 
-The chart direction draws on [DitherUI charts](https://ditherui.dev/docs/components/chart) and [analytics blocks](https://ditherui.dev/docs/blocks/analytics-blocks). These are original Blood, CSS and SVG implementations. The asset pass creates the shared ordered-dither mask locally. No React, Recharts, remote assets or chart service.
+The chart direction draws on [Dither UI’s print screens](https://dither-ui.com/docs/print-screens/) and [dashboard](https://dither-ui.com/docs/dashboard/). Hudger uses original Blood, CSS and SVG implementations. The asset build generates the same square-cell screens for the kit and offline Canvas exports. Charts need no client-side drawing library or remote service.
 
 Follow the device theme on first visit, then keep your explicit choice. Use
 `?theme=dark` or `?theme=light` to share a specific look without overwriting the

@@ -48,12 +48,10 @@ pub fn bar_chart(title: str, values: Vec<Bar>, unit: str, style: ChartStyle = Ch
     let high: u32 = 1
     for v in values { high = std.num.max(high, v.value) }
     let bars = ""
-    for i in 0..values.len() {
-        let v = values.get_cloned(i) ?? Bar { label: "", value: 0 }
+    for v in values {
         let percent = v.value.to_u64() * 100 / high.to_u64()
-        let order = std.num.min(i, 12u64)
         bars.push("""
-        <div class="h-bar" style="--i:$order"><div style="--height:$percent%"><i class="${chart_ink(style.ink)}"></i><b>${v.value}${text(unit)}</b></div><span>${text(v.label)}</span></div>
+        <div class="h-bar"><div style="--height:$percent%"><i class="${chart_ink(style.ink)}"></i><b>${v.value}${text(unit)}</b></div><span>${text(v.label)}</span></div>
         """)
     }
     """

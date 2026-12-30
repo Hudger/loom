@@ -34,10 +34,14 @@
   background: var(--tone, var(--ink));
 }
 .ink-choice:not(:first-child) button { padding-bottom: 7px; font-size: 12px; }
-.ink-choice[aria-label=Ink] button:nth-of-type(1)::before { mask: var(--hudger-dither) 0 0 / 16px 100%; }
+.ink-choice[aria-label=Ink] button::before { width: min(36px, 80%); height: 28px; border-radius: 0; }
+.ink-choice[aria-label=Ink] button:nth-of-type(1)::before { mask-image: var(--hudger-dither); }
 .ink-choice[aria-label=Ink] button:nth-of-type(2)::before { mask-image: var(--chart-slash); }
-.ink-choice[aria-label=Ink] button:nth-of-type(3)::before { mask-image: repeating-linear-gradient(45deg,#000 0 1px,transparent 1px 5px),var(--chart-slash); }
-.ink-choice[aria-label=Ink] button:nth-of-type(4)::before { mask-image: linear-gradient(#000,#0001),var(--chart-dense); mask-size: auto,5px 5px; mask-composite: intersect; }
+.ink-choice[aria-label=Ink] button:nth-of-type(3)::before { mask-image: var(--chart-hatch); }
+.ink-choice[aria-label=Ink] button:nth-of-type(4)::before { mask-image: var(--chart-fade); mask-size: auto,4px 4px; mask-composite: intersect; }
+.ink-choice[aria-label=Ink] button:nth-of-type(5)::before { mask-image: var(--hudger-cluster); }
+.ink-choice[aria-label=Ink] button:nth-of-type(6)::before { mask-image: var(--chart-lines); }
+.ink-choice[aria-label=Ink] button { min-width: 42px; }
 .ink-choice[aria-label=Color] button:nth-of-type(1) { --tone: var(--accent-text); }
 .ink-choice[aria-label=Color] button:nth-of-type(2) { --tone: var(--green); }
 .ink-choice[aria-label=Color] button:nth-of-type(3) { --tone: var(--blue); }

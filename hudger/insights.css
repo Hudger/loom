@@ -146,8 +146,8 @@
 }
 .h-ins-dots {
   fill: var(--accent-text);
-  opacity: 0.36;
-  animation: h-fill var(--move) var(--snap) backwards;
+  opacity: 0.58;
+  animation: h-fill var(--move) var(--ease);
 }
 .h-ins-axis {
   stroke: var(--edge);
@@ -184,24 +184,16 @@
   stroke: none;
   mask-origin: fill-box;
   mask-clip: fill-box;
-  animation: h-ins-wf-pop var(--reveal) var(--ease);
-  transform-box: fill-box;
-  transform-origin: bottom;
+  animation: h-fill var(--move) var(--ease);
 }
 .h-ins-wfpos {
   fill: var(--accent-text);
-  mask-image: var(--hudger-dither);
-  mask-size: 12px 100%;
+  mask-image: var(--chart-check);
+  mask-size: 4px 4px;
 }
 .h-ins-wfneg {
   fill: var(--red);
-  mask-image: repeating-linear-gradient(-45deg, #000 0 2px, #0002 2px 4px);
-  transform-origin: top;
-}
-@keyframes h-ins-wf-pop {
-  from {
-    transform: scaleY(0.05);
-  }
+  mask-image: var(--chart-slash);
 }
 .h-ins-wftotal {
   fill: var(--ink);
@@ -287,11 +279,8 @@
 .h-ins-hcell.lvl1,
 .h-ins-hsw.lvl1 {
   background: var(--tint);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--accent-text) 19%, transparent) 0.7px,
-    transparent 1px
-  );
-  background-size: 5px 5px;
+  background-image: conic-gradient(color-mix(in srgb, var(--accent-text) 15%, transparent) 25%, transparent 0);
+  background-size: 4px 4px;
   color: var(--accent-text);
   border-color: transparent;
 }
@@ -313,8 +302,12 @@
   color: var(--surface);
   border-color: transparent;
 }
-:is(.h-ins-hcell, .h-ins-hsw):is(.lvl2, .lvl3, .lvl4) {
-  background-image: radial-gradient(color-mix(in srgb, currentColor 10%, transparent) 0.75px, transparent 1px);
+:is(.h-ins-hcell, .h-ins-hsw).lvl2 {
+  background-image: repeating-conic-gradient(color-mix(in srgb, currentColor 9%, transparent) 0 25%, transparent 0 50%);
+  background-size: 4px 4px;
+}
+:is(.h-ins-hcell, .h-ins-hsw).lvl3 {
+  background-image: conic-gradient(color-mix(in srgb, currentColor 12%, transparent) 25%, transparent 0);
   background-size: 4px 4px;
 }
 .h-ins-hcell.is-empty {
@@ -397,14 +390,17 @@
   display: block;
   height: 100%;
   border-radius: 5px;
-  mask-image: repeating-linear-gradient(-45deg, #000 0 3px, #0005 3px 5px);
+  mask-image: var(--hudger-dither);
   animation: h-ins-fbar var(--move) var(--ease);
   transform-origin: center;
 }
 @keyframes h-ins-fbar {
   from {
     opacity: 0.35;
-    transform: scaleX(0.4);
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 .h-ins-conv {
@@ -431,18 +427,22 @@
   display: block;
   width: 100%;
   height: 100%;
-  mask-image: var(--chart-dense);
-  mask-size: 4px 4px;
 }
 .h-ins-dseg {
   fill: none;
+  mask-origin: view-box;
+  mask-clip: view-box;
   stroke: var(--tone, var(--muted));
   stroke-width: 20;
   transition:
     stroke-width 0.22s var(--ease),
     opacity 0.2s;
-  animation: h-dial var(--reveal) var(--ease);
-  transform-origin: center;
+  animation: h-fill var(--reveal) var(--ease);
+}
+/* The arc group rotates a quarter turn to start at noon. Match the key. */
+.h-ins-dseg.h-ink-stripe {
+  mask-image: repeating-linear-gradient(45deg, #000 0 2px, #0002 2px 5px);
+  mask-repeat: no-repeat;
 }
 .h-ins-donutwrap.is-inspecting .h-ins-dseg:not(.is-current) {
   opacity: 0.28;
@@ -578,8 +578,7 @@
   mask-image: var(--chart-ticks);
   border-radius: 2px;
   background: var(--tone, var(--accent));
-  animation: h-ins-grow var(--reveal) var(--ease);
-  transform-origin: left;
+  animation: h-ink-in var(--reveal) var(--ease);
 }
 .h-ins-tick {
   position: absolute;
@@ -589,11 +588,6 @@
   margin-left: -1px;
   border-radius: 2px;
   background: var(--ink);
-}
-@keyframes h-ins-grow {
-  from {
-    transform: scaleX(0);
-  }
 }
 /* Stacked capacity */
 .h-ins-stackbar {
@@ -619,19 +613,7 @@
   min-width: 0;
   background: var(--tone, var(--muted));
   border-right: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
-  animation: h-ins-grow var(--reveal) var(--ease);
-  transform-origin: left;
-}
-.h-ins-seg:nth-child(3n + 1) {
-  mask-image: var(--chart-dense);
-  mask-size: 4px 4px;
-}
-.h-ins-seg:nth-child(3n + 2) {
-  mask-image: repeating-linear-gradient(-45deg, #000 0 3px, #0003 3px 6px);
-}
-.h-ins-seg:nth-child(3n) {
-  mask-image: radial-gradient(#000 1.5px, #0004 1.6px);
-  mask-size: 4px 4px;
+  animation: h-ink-in var(--reveal) var(--ease);
 }
 .h-ins-captick {
   position: absolute;
@@ -702,8 +684,7 @@
   border-radius: inherit;
   background: var(--accent-text);
   mask-image: var(--chart-slash);
-  animation: h-ins-grow var(--reveal) var(--ease);
-  transform-origin: left;
+  animation: h-ink-in var(--reveal) var(--ease);
 }
 .h-ins-rank.is-top .h-ins-ranktrack > span {
   mask-image: var(--chart-check);
@@ -732,8 +713,7 @@
   border-radius: inherit;
   background: var(--tone, var(--amber));
   mask-image: var(--chart-fine-ticks);
-  animation: h-ins-grow var(--reveal) var(--ease);
-  transform-origin: left;
+  animation: h-ink-in var(--reveal) var(--ease);
 }
 /* Narrow cards: keep numbers readable at 310px wide. */
 @media (max-width: 480px) {
