@@ -3,21 +3,24 @@ namespace showroom
 priv fn component_index() -> str {
     """
     <article data-page="components" id="catalog" hidden>
-        <div class="hero catalog-hero">
-            <img class="day-brand" src="assets/foothills.webp" alt="" width="2172" height="724">
-            <img class="night-brand" src="assets/foothills-night.webp" alt="" width="2172" height="724">
+        <header class="catalog-title">
             <div>
-                <h1>Component library</h1>
+                <h1>Components</h1>
                 <p id="catalog-lead">Live previews and copyable Blood code.</p>
-                <label class="h-row catalog-query">${hudger.icon("search", 18)}
-                    <input type="search" id="catalog-query" aria-label="Filter components" placeholder="Find a component or function…">
-                </label>
             </div>
-        </div>
+            <label class="h-row catalog-query">${hudger.icon("search", 17)}
+                <input type="search" id="catalog-query" aria-label="Filter components" placeholder="Filter by name or function…" aria-keyshortcuts="/">
+                <kbd>/</kbd>
+            </label>
+        </header>
         <div class="catalog-bar">
             <div class="h-row" role="group" aria-label="Filter by category" id="catalog-filters"></div>
             <select class="h-input" id="catalog-select" aria-label="Filter by category"></select>
             <button id="catalog-saved" class="h-btn h-outline h-sm" type="button" aria-pressed="false">${hudger.icon("bookmark", 16)}Saved <span>0</span></button>
+            <div class="h-row catalog-layout" role="group" aria-label="Catalog layout">
+              <button type="button" data-layout="grid" title="Grid view" aria-label="Grid view" aria-pressed="true">${hudger.icon("layout-grid", 17)}</button>
+              <button type="button" data-layout="list" title="List view" aria-label="List view" aria-pressed="false">${hudger.icon("list", 18)}</button>
+            </div>
         </div>
         <div id="catalog-assembly" hidden>
             <div class="spread">
@@ -27,7 +30,7 @@ priv fn component_index() -> str {
             <p class="h-muted">Copy in saved order. Calls starting with <code>apps.</code> need the Blood Web modules from this kit.</p>
         </div>
         <p role="status" class="catalog-result"></p>
-        <div class="catalog-gallery"></div>
+        <div class="catalog-gallery" data-layout="grid"></div>
         <div class="catalog-empty" hidden>
             <h2></h2><p></p>
             ${hudger.button("Show all components", "clear-filter", hudger.Button { kind: .Outline })}
@@ -36,7 +39,8 @@ priv fn component_index() -> str {
             <div class="catalog-card">
                 <div class="catalog-art" inert aria-hidden="true"></div>
                 <div class="catalog-foot h-row">
-                    <a><small></small><strong></strong></a>
+                    <a><strong></strong><small></small></a>
+                    <code></code>
                     ${hudger.icon_button("Save component", "bookmark", "save-spec")}
                     ${hudger.icon_button("Copy Blood", "copy", "copy-spec")}
                 </div>

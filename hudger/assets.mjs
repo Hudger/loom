@@ -73,8 +73,17 @@ if (import.meta.main) {
   if (!input || !out) throw new Error('Usage: bun hudger/assets.mjs INPUT.html OUTPUT_DIR')
   const used = new Set()
   const write = (path, data) => Bun.write(`${out}/assets/${path}`, data)
-  const fonts = ['manrope', 'jetbrains-mono', 'gabarito']
+  const fonts = ['manrope', 'jetbrains-mono']
+  const display = []
   if (manifest) {
+    // Only the showroom opts in. Never bundle private webfonts in consumer builds.
+    for (const [cut, weight] of [['Regular', 400], ['Medium', 500]]) {
+      const face = Bun.file(`out/brand/Recoleta-${cut}.woff2`)
+      if (!(await face.exists())) continue
+      const path = `recoleta-${cut.toLowerCase()}.woff2`
+      await write(path, face)
+      display.push(`@font-face{font-family:Recoleta;font-weight:${weight};font-display:swap;src:url(${path}) format("woff2")}`)
+    }
     const pages = (await Bun.file(manifest).text()).trim().split('\n')
     for (const name of pages) {
       if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`Invalid page name: ${name}`)
@@ -92,7 +101,7 @@ if (import.meta.main) {
   const files = Array.from(new Bun.Glob('*.css').scanSync(import.meta.dir)).sort()
   const kit = await Promise.all(files.map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
   const masks = `:root{--hudger-dither:url("data:image/svg+xml,${encodeURIComponent(ditherTile())}")}`
-  await write('kit.css', [css, masks, ...kit].join('\n'))
+  await write('kit.css', [...display, css, masks, ...kit].join('\n'))
   for (const file of new Bun.Glob('assets/**/*.{svg,png,gif}').scanSync(import.meta.dir)) {
     await Bun.write(`${out}/${file}`, Bun.file(`${import.meta.dir}/${file}`))
   }

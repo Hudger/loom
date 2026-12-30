@@ -71,3 +71,104 @@ test "creation rejects invalid values and duplicate events, then records notes" 
     assert s.deals[12].owner == 0
     assert s.deals[12].history.len() == 2
 }
+
+test "stage facet narrows the records but not the money line totals" {
+    let s = sample_pipeline()
+    pipeline_reduce(mut s, .Stage(1))
+    let rows = sales_rows(s)
+    assert rows.len() == 12
+    assert sales_shown(s, rows).len() == 3
+    assert sales_count(s, rows, 3) == 3
+    assert sales_amount(s, rows, 3) == 34750
+    pipeline_reduce(mut s, .Filter(.Large))
+    assert sales_shown(s, sales_rows(s)).len() == 1
+    assert sales_amount(s, sales_rows(s), 1) == 16400
+    pipeline_reduce(mut s, .Stage(2))
+    assert sales_shown(s, sales_rows(s)).len() == 1
+    pipeline_reduce(mut s, .Stage(2))
+    assert s.only == .None
+    assert s.filter == .Large
+    pipeline_reduce(mut s, .Stage(3))
+    pipeline_reduce(mut s, .Clear)
+    assert s.only == .None
+    pipeline_reduce(mut s, .Stage(4))
+    assert s.only == .None
+}
+
+test "board handoff moves one stage, ignores a late duplicate and undoes exactly" {
+    let s = sample_pipeline()
+    let original = s.deals[3].clone()
+    pipeline_reduce(mut s, .Move(112, 2))
+    assert s.deals[3].stage == 2
+    assert sales_next(s.deals[3]) == "Follow up on the estimate"
+    assert s.notice.contains("Noah Dixon")
+    pipeline_reduce(mut s, .Move(112, 2))
+    assert s.deals[3].stage == 2
+    assert s.deals[3].history.len() == 3
+    pipeline_reduce(mut s, .Undo)
+    assert s.deals[3] == original
+    assert sales_next(s.deals[3]) == "Check truck access for stone"
+}
+
+test "board handoff cannot skip stages or act from a record page" {
+    let s = sample_pipeline()
+    pipeline_reduce(mut s, .Move(109, 3))
+    assert s.deals[0].stage == 0
+    assert s.before.id == 0
+    pipeline_reduce(mut s, .Pick(109))
+    pipeline_reduce(mut s, .Move(109, 1))
+    assert s.deals[0].stage == 0
+}
+
+test "a new opportunity clears the stage facet and takes the stage's next step" {
+    let s = sample_pipeline()
+    pipeline_reduce(mut s, .Stage(3))
+    pipeline_reduce(mut s, .New(1))
+    pipeline_reduce(mut s, .Job("Rain garden"))
+    pipeline_reduce(mut s, .Customer("Pine Court"))
+    pipeline_reduce(mut s, .Price("4200"))
+    pipeline_reduce(mut s, .Create)
+    assert s.only == .None
+    assert sales_next(s.deals[12]) == "Send the estimate"
+}
+
+// A focus request for an id that no element carries silently does nothing,
+// so render the real view and check the target is there.
+priv fn sales_focus_lands(s: PipelineState, cmds: web.Cmds<PipelineMsg>) -> bool {
+    if cmds.host.len() != 1 { return false }
+    let v: web.View<PipelineMsg> = web.View.from_core(web.ViewCore.new_render(web.Store.new(), false))
+    sales_draw(s, mut v)
+    for node in v.core.tree.nodes {
+        if node.key_id == cmds.host[0].id { return true }
+    }
+    false
+}
+
+priv fn sales_step(mut s: PipelineState, move msg: PipelineMsg) -> bool {
+    let cmds: web.Cmds<PipelineMsg> = web.Cmds.new()
+    sales_event(mut s, move msg, mut cmds)
+    sales_focus_lands(s, cmds)
+}
+
+test "move, undo and stage pick each keep focus on a rendered control" {
+    let s = sample_pipeline()
+    assert sales_step(mut s, .Move(112, 2))
+    assert sales_step(mut s, .Undo)
+    pipeline_reduce(mut s, .List(true))
+    assert sales_step(mut s, .Move(112, 2))
+    assert sales_step(mut s, .Undo)
+    assert sales_step(mut s, .Stage(1))
+    assert sales_step(mut s, .Stage(1))
+    pipeline_reduce(mut s, .Pick(112))
+    pipeline_reduce(mut s, .Advance(3))
+    assert sales_step(mut s, .Undo)
+}
+
+test "dismissing the bar keeps the change and gives up its undo" {
+    let s = sample_pipeline()
+    assert sales_step(mut s, .Move(112, 2))
+    assert sales_step(mut s, .Dismiss)
+    assert s.notice.is_empty()
+    pipeline_reduce(mut s, .Undo)
+    assert s.deals[3].stage == 2
+}

@@ -23,7 +23,7 @@
   container-type: inline-size;
 }
 .h-proof strong {
-  font: 680 clamp(26px, 6cqi, 52px)/1 var(--display);
+  font: 400 clamp(26px, 6cqi, 52px)/1 var(--display);
   letter-spacing: -0.035em;
 }
 .h-contrast output {
@@ -31,7 +31,7 @@
   font-weight: 650;
 }
 .h-contrast output strong {
-  font: 700 21px/1 var(--display);
+  font: 500 21px/1 var(--display);
   margin-right: auto;
 }
 .h-contrast output span {

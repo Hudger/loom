@@ -60,6 +60,8 @@ function route() {
   const section = location.hash.split('/')[0]
   const link = nav.find((a) => a.hash === section) || nav[0]
   const slug = link.hash.slice(1)
+  const group = link.closest('details')
+  if (group) group.open = true
   if ($(`[data-page="${slug}"] [data-bw-island]`)) {
     import('./blood-boot.min.js').catch(() => {
       toast('Could not load Blood Web. Reload to try again.')

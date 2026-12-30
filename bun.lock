@@ -6,7 +6,6 @@
       "name": "hudger-showroom",
       "devDependencies": {
         "@fontsource-variable/archivo": "6.0.1",
-        "@fontsource-variable/gabarito": "6.0.0",
         "@fontsource-variable/jetbrains-mono": "6.0.1",
         "@fontsource-variable/literata": "6.0.2",
         "@fontsource-variable/manrope": "6.0.0",
@@ -73,8 +72,6 @@
     "@effect/platform-node-shared": ["@effect/platform-node-shared@4.1.0", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.22.0" }, "peerDependencies": { "effect": "^4.1.0" } }, "sha512-uYQfFRoxWLo8fIhiSeBcmz/R1ooOfE3HF3cWHFgxz82tZMk2Wn02BGABcdLmaAch9VpDLbtWnuhSxNyBsGMUFg=="],
 
     "@fontsource-variable/archivo": ["@fontsource-variable/archivo@6.0.1", "", {}, "sha512-e28Wt+ngitAEXLJ71rhouPdTuZx9NPD7rN8jOwEk4Y5ptb7dkXnnK6jsU3tGoN8HcGiFSBiSwPtW4UL7CQHyXw=="],
-
-    "@fontsource-variable/gabarito": ["@fontsource-variable/gabarito@6.0.0", "", {}, "sha512-IN/BAAkPkBMyVUvlE+abc/rVHFctQQgOViJtjvDubX369nPmrybDFkXvW9r64W+aVgm+E8Xwr6l3HLo9U6+auA=="],
 
     "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.1", "", {}, "sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg=="],
 

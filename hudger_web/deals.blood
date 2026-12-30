@@ -10,6 +10,8 @@ pub struct Tool {
     pub key: str
     pub title: str
     pub glyph: str = ""
+    /// Asset name of a small face shown before the title, such as an owner photo.
+    pub portrait: str = ""
     pub active: bool = false
     pub icon_only: bool = false
     pub toggle: bool = false
@@ -26,6 +28,10 @@ pub fn tool<M: Storable>(mut v: web.View<M>, item: Tool, send: () -> M) {
         if item.toggle { v.attr("aria-pressed", if item.active { "true" } else { "false" }) }
         v.on_click(send())
         if !item.glyph.is_empty() { icon(mut v, item.glyph) }
+        if !item.portrait.is_empty() {
+            let src = "assets/${item.portrait}.webp"
+            v.el("img", class: "h-tool-face") { v => v.attr("alt", ""); v.attr("src", src) }
+        }
         if !item.icon_only { v.text(item.title) }
     }
 }
@@ -34,7 +40,8 @@ pub struct LaneHead {
     pub label: str
     pub count: u64
     pub stage: u32
-    pub amount: str
+    /// Leave empty when a money line above the lanes already shows the totals.
+    pub amount: str = ""
     pub full: bool = false
 }
 
@@ -47,9 +54,96 @@ pub fn lane_head<M: Storable>(mut v: web.View<M>, item: LaneHead, send: () -> M)
                 v.text(item.label)
                 v.span { v => v.text("${item.count}") }
             }
-            v.p { v => v.text(item.amount) }
+            if !item.amount.is_empty() {
+                v.p { v => v.text(item.amount) }
+            }
         }
         tool(mut v, Tool { key: "add", glyph: "plus", title: add.clone(), icon_only: true, disabled: item.full }, send)
+    }
+}
+
+pub struct MoneyStage {
+    pub label: str
+    pub dollars: u64
+    pub count: u64
+}
+
+pub struct MoneyLine {
+    pub caption: str
+    pub stages: Vec<MoneyStage>
+    pub selected: Option<u32> = .None
+}
+
+/// A proportional, textured line with an exact-value key for each stage.
+/// Every pick sends the stage index; send a selected stage again to clear it.
+/// Keys are the keyboard controls, while the line is a pointer shortcut.
+pub fn money_line<M: Storable>(mut v: web.View<M>, item: MoneyLine, pick: u32 -> M) {
+    v.div(key: "money", class: "h-stage-money", role: "group", label: "Value by stage") { v =>
+        v.div(class: "h-money-head") { v =>
+            v.p(class: "h-money-caption", role: "status") { v => v.text(item.caption) }
+            if item.selected is .Some(on) {
+                tool(mut v, Tool { key: "all-stages", title: "Show all stages", glyph: "x" }) { => pick(on) }
+            }
+        }
+        v.div(class: "h-money-line", decorative: true) { v =>
+            for i in 0..item.stages.len() {
+                let dollars = item.stages[i].dollars
+                if dollars == 0 { continue }
+                let n = i.to_u32()
+                let dim = match item.selected { .Some(on) => on != n, .None => false }
+                let seg = if dim { "h-money-seg is-dim" } else { "h-money-seg" }
+                let seg_key = "seg-$n"
+                v.span(key: seg_key, class: seg) { v =>
+                    v.attr("data-stage", "$n")
+                    v.attr("style", "--share:$dollars")
+                    v.on_click(pick(n))
+                }
+            }
+        }
+        v.div(class: "h-money-keys") { v =>
+            for i in 0..item.stages.len() {
+                let n = i.to_u32()
+                let label = item.stages[i].label.clone()
+                let price = hudger.whole_price(item.stages[i].dollars)
+                let count = item.stages[i].count
+                let noun = if count == 1 { "project" } else { "projects" }
+                let on = item.selected == .Some(n)
+                let key = "stage-$n"
+                let said = "$label, $price, $count $noun"
+                v.el("button", key: key, class: "h-money-key", label: said) { v =>
+                    v.attr("type", "button")
+                    v.attr("aria-pressed", if on { "true" } else { "false" })
+                    v.attr("data-stage", "$n")
+                    v.on_click(pick(n))
+                    v.span(class: "h-money-name") { v =>
+                        v.span(class: "h-money-swatch", decorative: true) { v => v.attr("data-stage", "$n") }
+                        v.text(label)
+                    }
+                    v.el("strong") { v => v.text(price) }
+                    v.el("small") { v => v.text("$count $noun") }
+                }
+            }
+        }
+    }
+}
+
+pub struct Handoff {
+    pub key: str
+    pub record: str
+    pub to: str
+    pub owner: str
+}
+
+/// One explicit step to the next stage, without dragging. Assistive technology
+/// hears which record moves and who owns it. Pair it with a visible undo.
+pub fn handoff<M: Storable>(mut v: web.View<M>, item: Handoff, send: () -> M) {
+    let visible = "Move to ${item.to}"
+    let label = "$visible: ${item.record}, owner ${item.owner}"
+    v.el("button", key: item.key, class: "h-handoff", label: label) { v =>
+        v.attr("type", "button")
+        v.on_click(send())
+        v.span { v => v.text(visible) }
+        icon(mut v, "arrow-right")
     }
 }
 
@@ -59,42 +153,59 @@ pub struct SalesItem {
     pub client: str
     pub amount: str
     pub stage: str
+    /// Optional legacy media are never required for a work row.
     pub photo: str = ""
+    pub portrait: str = ""
+    pub next: str = ""
     pub owner: str
-    pub portrait: str
     pub activity: str
     pub late: bool = false
     pub expanded: Option<bool> = .None
 }
 
-/// The same item is a card or a compact row; the parent controls density.
+/// The same record is a board row or a list row; the parent controls density.
 pub fn sales_item<M: Storable>(mut v: web.View<M>, item: SalesItem, send: () -> M) {
+    sales_item_with(mut v, item, { _v => () }, send)
+}
+
+/// A record with its own action under the open button, such as a `handoff`.
+pub fn sales_item_with<M: Storable>(mut v: web.View<M>, item: SalesItem, foot: (mut web.View<M>) -> (), send: () -> M) {
     let key = "deal-${item.id}"
-    let label = "${item.title}, ${item.client}, ${item.amount}, ${item.stage}, ${item.owner}, ${item.activity}"
-    let photo = "assets/${item.photo}.webp"
-    let owner = "assets/${item.portrait}.webp"
+    let next = if item.next.is_empty() { "" } else { "next: ${item.next}, " }
+    let label = "${item.title}, ${item.amount}, ${item.client}, ${item.stage}, $next${item.owner}, ${item.activity}"
     let stamp = if item.late { "h-deal-date is-late" } else { "h-deal-date" }
-    v.el("button", key: key, class: "h-deal", label: label) { v =>
-        v.attr("type", "button")
-        if item.expanded is .Some(open) { v.attr("aria-expanded", if open { "true" } else { "false" }) }
-        v.on_click(send())
-        if !item.photo.is_empty() {
-            v.el("img", class: "h-deal-cover") { v => v.attr("alt", ""); v.attr("src", photo) }
+    v.div(key: key, class: "h-deal") { v =>
+        v.el("button", key: "open", class: "h-deal-open", label: label) { v =>
+            v.attr("type", "button")
+            if item.expanded is .Some(open) { v.attr("aria-expanded", if open { "true" } else { "false" }) }
+            v.on_click(send())
+            v.span(class: "h-deal-title") { v =>
+                if !item.photo.is_empty() {
+                    v.el("img", class: "h-deal-thumbnail") { v => v.attr("alt", ""); v.attr("src", "assets/${item.photo}.webp") }
+                }
+                v.el("strong") { v => v.text(item.title) }
+                v.el("small") { v => v.text(item.client) }
+            }
+            v.el("strong", class: "h-deal-value") { v => v.text(item.amount) }
+            v.span(class: "h-deal-phase") { v => v.text(item.stage) }
+            if !item.next.is_empty() {
+                v.span(class: "h-deal-next") { v =>
+                    v.el("small") { v => v.text("Next") }
+                    v.text(item.next)
+                }
+            }
+            v.span(class: "h-deal-meta") { v =>
+                if !item.portrait.is_empty() {
+                    v.el("img", class: "h-tool-face") { v => v.attr("alt", ""); v.attr("src", "assets/${item.portrait}.webp") }
+                }
+                v.span(class: "h-deal-owner") { v => v.text(item.owner) }
+                v.span(class: stamp) { v =>
+                    icon(mut v, if item.late { "clock" } else { "history" })
+                    v.text(item.activity)
+                }
+            }
         }
-        v.span(class: "h-deal-title") { v =>
-            v.el("strong") { v => v.text(item.title) }
-            v.el("small") { v => v.text(item.client) }
-        }
-        v.span(class: "h-deal-phase") { v => v.text(item.stage) }
-        v.el("strong", class: "h-deal-value") { v => v.text(item.amount) }
-        v.span(class: stamp) { v =>
-            icon(mut v, if item.late { "clock" } else { "history" })
-            v.text(item.activity)
-        }
-        v.span(class: "h-deal-owner", title: item.owner) { v =>
-            v.el("img") { v => v.attr("alt", item.owner); v.attr("src", owner) }
-            v.span { v => v.text(item.owner) }
-        }
+        foot(mut v)
     }
 }
 

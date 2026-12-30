@@ -75,7 +75,7 @@ priv fn data_page() -> str {
 priv fn chart_page() -> str {
     let metrics = """
     <div class="metrics">
-    ${hudger.metric(hudger.Metric { label: "Revenue", value: "18.6k", delta: "+12%", color: .Violet, trend: [6, 11, 8, 15, 14, 18, 16, 21] })}
+    ${hudger.metric(hudger.Metric { label: "Revenue", value: "$$18.6k", delta: "+12%", color: .Violet, trend: [6, 11, 8, 15, 14, 18, 16, 21] })}
     ${hudger.metric(hudger.Metric { label: "Visits", value: "124", delta: "+8%", color: .Green, trend: [8, 6, 12, 10, 13, 17, 14, 19] })}
     ${hudger.metric(hudger.Metric { label: "Open leads", value: "38", delta: "−4%", color: .Amber, trend: [19, 13, 14, 12, 9, 11, 10, 8] })}
     </div>
@@ -110,12 +110,15 @@ priv fn colors() -> str {
     ${hudger.contrast_checker("ink", "bg")}
     <h2>Semantic colors</h2><p class="h-muted">Select a role to copy its CSS variable. Switch theme to see the dark palette.</p>
     <div class="swatches semantic"></div>
-    <h2>Loop artwork</h2><p class="h-muted">Select a logo to download its transparent SVG.</p>
+    <h2>Loop artwork</h2><p class="h-muted">The Hudger wordmark is set in Recoleta Regular. Select a lockup to download the outlined, transparent SVG.</p>
     <div class="brand-files">
     <a href="assets/hudger-horizontal-primary.svg" download><img src="assets/hudger-horizontal-primary.svg" alt="Horizontal"></a>
     <a href="assets/hudger-horizontal-reverse.svg" download><img src="assets/hudger-horizontal-reverse.svg" alt="Reverse"></a>
-    <a href="assets/hudger-symbol-violet.svg" download><img src="assets/hudger-symbol-violet.svg" alt="Loop symbol"></a>
     <a href="assets/hudger-wordmark-plum.svg" download><img src="assets/hudger-wordmark-plum.svg" alt="Wordmark"></a>
+    <a href="assets/hudger-wordmark-reverse.svg" download><img src="assets/hudger-wordmark-reverse.svg" alt="Reverse wordmark"></a>
+    <a href="assets/hudger-signature-primary.svg" download><img src="assets/hudger-signature-primary.svg" alt="Compact signature"></a>
+    <a href="assets/hudger-signature-reverse.svg" download><img src="assets/hudger-signature-reverse.svg" alt="Reverse compact signature"></a>
+    <a href="assets/hudger-symbol-violet.svg" download><img src="assets/hudger-symbol-violet.svg" alt="Loop symbol"></a>
     </div>
     """
 }
@@ -123,15 +126,15 @@ priv fn colors() -> str {
 priv fn typography() -> str {
     """
     <div class="type-list h-panel">
-        <div><code>Display · Gabarito 750</code><h1>Out in the field.</h1></div>
-        <div><code>Heading · Gabarito 650</code><h2>Schedule a visit</h2></div>
+        <div><code>Display · Recoleta 400</code><h1>Out in the field.</h1></div>
+        <div><code>Heading · Recoleta 400</code><h2>Schedule a visit</h2></div>
         <div><code>Body · Manrope 500</code><p>Meet the crew by the east gate. The irrigation shutoff is behind the fence.</p></div>
         <div><code>Label · Manrope 700</code><strong>Next available appointment</strong></div>
         <div><code>Technical · JetBrains Mono 500</code><code>JOB-0482 · 10:30 AM · 40.58° N</code></div>
     </div>
     <h2>Spacing & corners</h2>
     <div class="h-row scales wrap"><span>4</span><span>8</span><span>12</span><span>16</span><span>24</span><span>32</span><span>48</span></div>
-    <div class="h-row scales corners wrap"><span>6px</span><span>10px</span><span>16px</span><span>Full</span></div>
+    <div class="h-row scales corners wrap"><span>4px</span><span>7px</span><span>12px</span><span>Full</span></div>
     """
 }
 

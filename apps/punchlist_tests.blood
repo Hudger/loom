@@ -87,3 +87,35 @@ test "ticket fragment renders an embeddable island without a second main landmar
     assert !html.contains("<svg")
     assert html.contains("No-heat")
 }
+
+test "clearing an assignment reads as a cleared owner, not an assignment to nobody" {
+    let s = punch_initial()
+    punch_apply(mut s, .PunchSelect("pl-1041"))
+    punch_apply(mut s, .PunchAssign("pl-1041", "Unassigned"))
+    let cur = punch_selected_ticket(s.tickets, s.selected, s.filter)
+    assert cur.assignee == "Unassigned"
+    assert punch_owner(cur.assignee) == "No one yet"
+    assert cur.history[cur.history.len() - 1] == "Assignment cleared"
+}
+
+test "row clock splits the day from the time" {
+    let today = punch_clock("Today 6:42 AM")
+    assert today.day == "Today"
+    assert today.hour == "6:42 AM"
+    assert punch_clock("Now").hour == "Now"
+}
+
+test "undoing a resolve asks for focus on the reopened row" {
+    let s = punch_initial()
+    punch_apply(mut s, .PunchResolve("pl-1042"))
+    let cmds: web.Cmds<PunchMsg> = web.Cmds.new()
+    punch_event(mut s, .PunchUndo, mut cmds)
+    assert cmds.host.len() == 1
+    let v: web.View<PunchMsg> = web.View.from_core(web.ViewCore.new_render(web.Store.new(), false))
+    punch_draw(s, mut v)
+    let found = false
+    for node in v.core.tree.nodes {
+        if node.key_id == cmds.host[0].id { found = true }
+    }
+    assert found
+}

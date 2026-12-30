@@ -22,5 +22,7 @@ priv fn piece_examples() -> str {
     out.push(spec("Task block", "Mark a task complete and toggle it back on if the crew needs to revisit it.", apps.piece(.Checklist), "apps.piece(.Checklist)", "piece_checklist"))
     out.push(spec("Stop progress", "Update the tick meter and readable status after each stop.", apps.piece(.Progress), "apps.piece(.Progress)", "piece_progress"))
     out.push(spec("Job photo", "Switch between two captioned visits at the same address.", apps.piece(.Photo), "apps.piece(.Photo)", "piece_photo"))
+    out.push(spec("Stage money line", "See where the money sits by stage. Pick a stage to list its projects, then pick it again to clear.", apps.piece(.Money), "apps.piece(.Money)", "piece_money"))
+    out.push(spec("Stage handoff", "Move a project one stage forward, name who has the next step and take it back.", apps.piece(.Handoff), "apps.piece(.Handoff)", "piece_handoff"))
     out
 }

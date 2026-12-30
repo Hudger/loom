@@ -6,7 +6,7 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 [**Try the Hudger CRM landing page**](http://localhost:4418/flex.html). Call a sample landscaper as Maya, change her quote, print it, and schedule the work. The [page](showroom/flex.blood) combines a [Blood Web island](apps/flex.blood) with the kit’s photo comparison and FAQ controls. The script can be read aloud when the browser has a local English voice. There’s no microphone, call service or CRM write. Sample data resets on reload. Link directly to [the estimate](http://localhost:4418/flex.html#estimate) or [the work order](http://localhost:4418/flex.html#crew) to skip the call.
 
-Start in the [component library](http://localhost:4418/#components). Filter by collection, name or Blood function. Press `⌘ K` / `Ctrl K` from anywhere for individual results. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
+Start in the [component library](http://localhost:4418/#components). Browse 140 examples in a grid or list. Press `/` to filter by name or Blood function, or `⌘ K` / `Ctrl K` from anywhere for individual results. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
 
 ### Work with an agent
 
@@ -32,7 +32,7 @@ Use the first for application code, the second for runtime documents and the thi
 
 Plain snippets don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
 
-For interactive Blood Web examples, browse [14 controls](http://localhost:4418/#web-controls) or try a [sales pipeline, dispatch inbox and crew day sheet](http://localhost:4418/#crm). The Blood tab includes the view function and a link to its full module. The examples use fictional records and independent, in-memory state. Changes last until reload.
+For interactive Blood Web examples, browse [16 controls](http://localhost:4418/#web-controls), including [stage totals](http://localhost:4418/#web-controls/stage-money-line) and [handoffs](http://localhost:4418/#web-controls/stage-handoff), or try a [sales pipeline, dispatch inbox and crew day sheet](http://localhost:4418/#crm). The Blood tab includes the view function and a link to its full module. The examples use fictional records and independent, in-memory state. Changes last until reload.
 
 ### Data and input components
 
@@ -123,7 +123,8 @@ Register `initGallery()` from `assets/gallery.js` after the DOM is ready for seg
 ## Assets and checks
 
 - [Kineticons](https://github.com/fabwaseem/kineticons) `@kineticons/core` 0.4.1: 2,850 drawings including 767 brand marks. The full browser loads only on the Icons page. Three rendering styles where supported, hover/focus motion and reduced-motion CSS. MIT and upstream notices are copied to `dist/assets/`. Brand marks remain their owners' trademarks.
-- Fontsource Latin variable fonts: Gabarito, Manrope and JetBrains Mono. Studio also uses Literata, Archivo and Schibsted Grotesk. The build copies their licenses next to the WOFF2 files.
+- Hudger headings and the wordmark use [Recoleta](https://www.latinotype.com/typefaces/recoleta). The outlined logo SVGs need no installed fonts. The commercial font files are not in Git. For a licensed showroom, place `Recoleta-Regular.woff2` and `Recoleta-Medium.woff2` in ignored `out/brand/` before building. Only the showroom asset pass copies these to `dist/assets/`. Without them, headings fall back to Georgia or the system serif. For a separate product supply your own licensed `@font-face` rules or override `--display`. Only host the files on licensed sites; do not redistribute `dist/` as a kit.
+- Fontsource Latin variable fonts: Manrope and JetBrains Mono. Studio also uses Literata, Archivo and Schibsted Grotesk. The build copies their licenses next to the WOFF2 files.
 - The Hudger Loop SVGs, custom foothills illustration and sample imagery are project assets.
 - `bun run check` runs Blood check, lint, tests and the Bun asset tests. Blood lint reports advisory `swappable_str_params` notes on positional text arguments. `bun run build` compiles the native and Wasm targets and fails for unknown icon names or variants.
 - `bun run verify` includes both steps, checks assets, IDs, the pinned runtime, the interactive ABI and source downloads, exercises the pricing Wasm exports, and renders the plain snippets in a fresh workspace without Blood Web. It then checks the interactive snippets and a mixed selection with the framework installed.

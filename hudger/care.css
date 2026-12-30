@@ -120,7 +120,7 @@
   color: var(--muted);
 }
 .h-care-total output {
-  font: 750 42px/1 var(--display);
+  font: 400 42px/1 var(--display);
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
@@ -139,7 +139,7 @@
   min-height: 26ch;
 }
 .h-care-review h3 {
-  font: 650 32px/1.2 var(--display);
+  font: 400 32px/1.2 var(--display);
   letter-spacing: -0.04em;
   margin: 22px 0 4px;
 }

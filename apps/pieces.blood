@@ -19,6 +19,8 @@ pub enum Piece {
     Checklist
     Progress
     Photo
+    Money
+    Handoff
 }
 
 @derive(Copy, Eq, Show, Default, web.Wire)
@@ -30,7 +32,7 @@ pub struct PieceState {
 }
 
 @derive(Copy, Eq, Show)
-pub enum PieceMsg { Toggle, Choose(bool), More, Less, Up, Down, Reset }
+pub enum PieceMsg { Toggle, Choose(bool), More, Less, Up, Down, Reset, Stage(u32), Advance, Revert }
 
 pub fn update_piece(mut s: PieceState, m: PieceMsg) {
     match m {
@@ -40,6 +42,20 @@ pub fn update_piece(mut s: PieceState, m: PieceMsg) {
         .Less => if s.count > 0 { s.count -= 1 },
         .Up => if s.position > 0 { s.position -= 1 },
         .Down => if s.position < 2 { s.position += 1 },
+        .Stage(stage) => {
+            if stage > 3 { return }
+            s.active = !(s.active && s.position == stage)
+            s.position = stage
+        },
+        // `active` marks the one step that can still be taken back.
+        .Advance => if s.position < 3 {
+            s.position += 1
+            s.active = true
+        },
+        .Revert => if s.active && s.position > 0 {
+            s.position -= 1
+            s.active = false
+        },
         .Reset => s = PieceState { example: s.example, count: if s.example == .Progress { 0 } else { 2 } },
     }
 }
@@ -50,6 +66,9 @@ priv fn piece_event(mut s: PieceState, move msg: PieceMsg, mut cmds: web.Cmds<Pi
         let movers = web.Id.root().child("mulch-row").child("mulch")
         cmds.focus(movers.child(if msg == .Up { "up" } else { "down" }))
     }
+    // Land on Undo after a handoff, and back on the step after undoing it.
+    if msg == .Advance { cmds.focus(web.Id.root().child("handed").child("undo")) }
+    if msg == .Revert { cmds.focus(web.Id.root().child("move")) }
 }
 
 priv fn piece_toolbar(s: PieceState, mut v: web.View<PieceMsg>) {
@@ -84,8 +103,8 @@ priv fn piece_stage(s: PieceState, mut v: web.View<PieceMsg>) {
 priv fn piece_opportunity(s: PieceState, mut v: web.View<PieceMsg>) {
     let card = hudger_web.SalesItem {
         id: 1, title: "Front courtyard", client: "Maple House", expanded: .Some(s.active),
-        amount: "$$12,800", stage: "Site visit", photo: "entry",
-        owner: "Mae Foster", portrait: "p1", activity: "Yesterday",
+        amount: "$$12,800", stage: "Site visit", next: "Walk the side gate",
+        owner: "Mae Foster", activity: "Yesterday",
     }
     hudger_web.sales_item(mut v, card) { => .Toggle }
     if s.active {
@@ -178,6 +197,57 @@ priv fn piece_photo(s: PieceState, mut v: web.View<PieceMsg>) {
     hudger_web.button(mut v, hudger_web.Action { key: "flip", title: if s.active { "Show before" } else { "Show after" }, kind: .Outline }, .Toggle)
 }
 
+priv fn piece_money(s: PieceState, mut v: web.View<PieceMsg>) {
+    let data = sample_pipeline()
+    let rows = sales_rows(data)
+    let selected: Option<u32> = if s.active { .Some(s.position) } else { .None }
+    let caption = if s.active { "${sales_stage(s.position)} · ${hudger.whole_price(sales_amount(data, rows, s.position))}" } else { "${rows.len()} sample projects" }
+    let stages: Vec<hudger_web.MoneyStage> = []
+    for col in 0..4 {
+        let stage = col.to_u32()
+        stages.push(hudger_web.MoneyStage { label: sales_stage(stage), dollars: sales_amount(data, rows, stage), count: sales_count(data, rows, stage) })
+    }
+    let line = hudger_web.MoneyLine { caption, stages: move stages, selected }
+    v.div(class: "h-money-demo") { v =>
+        hudger_web.money_line(mut v, line) { stage => .Stage(stage) }
+        if s.active {
+            v.ul(key: "records", class: "h-money-records") { v =>
+                for deal in data.deals {
+                    if deal.stage == s.position {
+                        v.li { v =>
+                            v.span { v => v.text(deal.title) }
+                            v.el("strong") { v => v.text(hudger.whole_price(deal.value)) }
+                        }
+                    }
+                }
+            }
+        } else {
+            v.p(key: "hint", class: "h-muted") { v => v.text("Pick a stage to list its projects.") }
+        }
+    }
+}
+
+priv fn piece_handoff(s: PieceState, mut v: web.View<PieceMsg>) {
+    let data = sample_pipeline()
+    let deal = data.deals[3].clone()
+    let owner = sales_owner(deal.owner)
+    let here = sales_stage(s.position)
+    v.div(class: "h-handoff-demo") { v =>
+        v.el("strong") { v => v.text("${deal.title} · ${hudger.whole_price(deal.value)}") }
+        v.p(class: "h-muted") { v => v.text("${deal.customer} · ${here} · ${owner}") }
+        if s.position < 3 {
+            let step = hudger_web.Handoff { key: "move", record: deal.title.clone(), to: sales_stage(s.position + 1), owner: owner.clone() }
+            hudger_web.handoff(mut v, step) { => .Advance }
+        }
+        if s.active {
+            v.div(key: "handed", class: "sl-alert", role: "status") { v =>
+                v.span(class: "sl-alert-text") { v => v.text("${deal.title} moved to ${here}. ${owner} has the next step.") }
+                hudger_web.tool(mut v, hudger_web.Tool { key: "undo", title: "Undo", glyph: "rotate-ccw" }) { => .Revert }
+            }
+        }
+    }
+}
+
 priv fn piece_draw(s: PieceState, mut v: web.View<PieceMsg>) {
     v.div(class: "h-web-sample") { v =>
         match s.example {
@@ -195,6 +265,8 @@ priv fn piece_draw(s: PieceState, mut v: web.View<PieceMsg>) {
             .Checklist => piece_checklist(s, mut v),
             .Progress => piece_progress(s, mut v),
             .Photo => piece_photo(s, mut v),
+            .Money => piece_money(s, mut v),
+            .Handoff => piece_handoff(s, mut v),
         }
     }
 }

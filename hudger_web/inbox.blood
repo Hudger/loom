@@ -2,10 +2,12 @@ namespace hudger_web
 
 // Inbox widgets for Blood Web islands.
 
-/// Small status pill. kind is urgent, high, normal, trade or closed.
+/// Priority or status as a drawn mark plus its word, never color alone.
+/// kind is urgent, high, normal, closed, or trade (the stylesheet hides its mark).
 pub fn pli_badge<M>(mut v: web.View<M>, label: str, kind: str) {
     let css = "pli-badge pli-$kind"
     v.span(class: css) { v =>
+        v.span(class: "pli-mark", decorative: true) { _v => () }
         v.text(label)
     }
 }

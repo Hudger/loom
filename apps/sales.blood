@@ -11,6 +11,8 @@ pub struct Opportunity {
     pub owner: u32 = 0
     pub days: u32 = 0
     pub image: str = ""
+    /// A specific next step. Empty falls back to the stage's usual one.
+    pub next: str = ""
     pub history: Vec<str> = []
 }
 
@@ -36,6 +38,8 @@ pub struct PipelineState {
     pub deals: Vec<Opportunity> = []
     pub page: SalesPage = .Results
     pub filter: SalesFilter = .All
+    /// Stage picked on the money line. A facet on top of the saved filter.
+    pub only: Option<u32> = .None
     pub listing: bool = false
     pub by_price: bool = false
     pub query: str = ""
@@ -67,24 +71,27 @@ pub enum PipelineMsg {
     SaveNote
     Advance(u32)
     Owner(u32)
+    Stage(u32)
+    Move(u64, u32)
     Undo
+    Dismiss
 }
 
 pub fn sample_pipeline() -> PipelineState {
     PipelineState {
         deals: [
-            Opportunity { id: 109, title: "Entry courtyard", customer: "Maple House", value: 12800, stage: 0, owner: 0, days: 1, image: "entry", history: ["Referred by North Shore Architects.", "A dog-friendly path with low lighting."] },
-            Opportunity { id: 110, title: "Spring cleanup", customer: "Mika Brooks", value: 980, stage: 0, owner: 1, days: 2, history: ["Web inquiry. Include the rear garden."] },
-            Opportunity { id: 111, title: "Side-yard fence", customer: "Cedar Lane HOA", value: 6450, stage: 0, owner: 2, days: 8, history: ["Board approval needed before survey."] },
-            Opportunity { id: 112, title: "Terrace wall", customer: "Jon Bell", value: 8750, stage: 1, owner: 1, days: 6, history: ["Check truck access for stone delivery.", "Sketch received from client."] },
-            Opportunity { id: 113, title: "Drip irrigation", customer: "Fernwood School", value: 3150, stage: 1, owner: 0, days: 3, history: ["Meet the site manager at the west entrance."] },
-            Opportunity { id: 114, title: "Rear garden", customer: "Avery Lane", value: 16400, stage: 1, owner: 2, days: 4, image: "garden", history: ["Native perennials, play space, no lawn."] },
-            Opportunity { id: 115, title: "Path lighting", customer: "Helen Wong", value: 5290, stage: 2, owner: 2, days: 7, history: ["Requested dusk mock-up.", "Allow 12 path lights and one transformer."] },
-            Opportunity { id: 116, title: "Flagstone approach", customer: "The Spruce Hotel", value: 22600, stage: 2, owner: 0, days: 2, image: "stone", history: ["Stone samples presented in the lobby."] },
-            Opportunity { id: 117, title: "Maple pruning", customer: "Kelly Page", value: 1450, stage: 2, owner: 1, days: 1, history: ["Crew has confirmed lift access."] },
-            Opportunity { id: 118, title: "Courtyard lighting", customer: "Reed & Finch", value: 6700, stage: 3, owner: 0, days: 1, image: "lights", history: ["Approved courtyard layout.", "Reserve amber fixtures for May."] },
-            Opportunity { id: 119, title: "Lawn maintenance", customer: "Eastbank Lofts", value: 18600, stage: 3, owner: 1, days: 3, history: ["Annual mowing and edging agreement approved."] },
-            Opportunity { id: 120, title: "Patio extension", customer: "Sam Rivera", value: 9450, stage: 3, owner: 2, days: 5, history: ["Client approved the updated footprint."] },
+            Opportunity { id: 109, title: "Entry courtyard", customer: "Maple House", value: 12800, stage: 0, owner: 0, days: 1, image: "entry", next: "Book the courtyard visit", history: ["Referred by North Shore Architects.", "A dog-friendly path with low lighting."] },
+            Opportunity { id: 110, title: "Spring cleanup", customer: "Mika Brooks", value: 980, stage: 0, owner: 1, days: 2, next: "Confirm rear garden access", history: ["Web inquiry. Include the rear garden."] },
+            Opportunity { id: 111, title: "Side-yard fence", customer: "Cedar Lane HOA", value: 6450, stage: 0, owner: 2, days: 8, next: "Collect HOA board approval", history: ["Board approval needed before survey."] },
+            Opportunity { id: 112, title: "Terrace wall", customer: "Jon Bell", value: 8750, stage: 1, owner: 1, days: 6, next: "Check truck access for stone", history: ["Check truck access for stone delivery.", "Sketch received from client."] },
+            Opportunity { id: 113, title: "Drip irrigation", customer: "Fernwood School", value: 3150, stage: 1, owner: 0, days: 3, next: "Meet the site manager", history: ["Meet the site manager at the west entrance."] },
+            Opportunity { id: 114, title: "Rear garden", customer: "Avery Lane", value: 16400, stage: 1, owner: 2, days: 4, image: "garden", next: "Draft the planting plan", history: ["Native perennials, play space, no lawn."] },
+            Opportunity { id: 115, title: "Path lighting", customer: "Helen Wong", value: 5290, stage: 2, owner: 2, days: 7, next: "Send the dusk mock-up", history: ["Requested dusk mock-up.", "Allow 12 path lights and one transformer."] },
+            Opportunity { id: 116, title: "Flagstone approach", customer: "The Spruce Hotel", value: 22600, stage: 2, owner: 0, days: 2, image: "stone", next: "Confirm the stone sample", history: ["Stone samples presented in the lobby."] },
+            Opportunity { id: 117, title: "Maple pruning", customer: "Kelly Page", value: 1450, stage: 2, owner: 1, days: 1, next: "Ask Kelly for approval", history: ["Crew has confirmed lift access."] },
+            Opportunity { id: 118, title: "Courtyard lighting", customer: "Reed & Finch", value: 6700, stage: 3, owner: 0, days: 1, image: "lights", next: "Reserve amber fixtures", history: ["Approved courtyard layout.", "Reserve amber fixtures for May."] },
+            Opportunity { id: 119, title: "Lawn maintenance", customer: "Eastbank Lofts", value: 18600, stage: 3, owner: 1, days: 3, next: "Schedule the first mow", history: ["Annual mowing and edging agreement approved."] },
+            Opportunity { id: 120, title: "Patio extension", customer: "Sam Rivera", value: 9450, stage: 3, owner: 2, days: 5, next: "Order the pavers", history: ["Client approved the updated footprint."] },
         ]
     }
 }
@@ -107,6 +114,16 @@ pub fn sales_owner(owner: u32) -> str {
 }
 
 pub fn sales_late(item: Opportunity) -> bool { item.days >= 5 && item.stage != 3 }
+
+pub fn sales_next(item: Opportunity) -> str {
+    if !item.next.is_empty() { return item.next.clone() }
+    match item.stage {
+        0 => "Book the site visit",
+        1 => "Send the estimate",
+        2 => "Follow up on the estimate",
+        _ => "Schedule the crew",
+    }
+}
 
 priv fn sales_fold(value: str) -> str {
     let bytes = std.bytes.Bytes.with_capacity(value.len())
@@ -149,6 +166,26 @@ pub fn sales_rows(s: PipelineState) -> Vec<u64> {
     indices
 }
 
+/// The records on screen: saved filter and search, then the picked stage.
+pub fn sales_shown(s: PipelineState, rows: Vec<u64>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in rows {
+        if s.only is .Some(stage) {
+            if s.deals[i].stage != stage { continue }
+        }
+        out.push(i)
+    }
+    out
+}
+
+pub fn sales_count(s: PipelineState, rows: Vec<u64>, stage: u32) -> u64 {
+    let count: u64 = 0
+    for i in rows {
+        if s.deals[i].stage == stage { count += 1 }
+    }
+    count
+}
+
 pub fn sales_amount(s: PipelineState, rows: Vec<u64>, stage: u32) -> u64 {
     let dollars: u64 = 0
     for i in rows {
@@ -188,6 +225,7 @@ priv fn sales_create(mut s: PipelineState) {
     }
     s.deals.push(move deal)
     s.filter = .All
+    s.only = .None
     s.query = ""
     s.before = Opportunity {}
     s.notice = "Opportunity created."
@@ -198,12 +236,16 @@ priv fn sales_mutate(mut s: PipelineState, id: u64, move msg: PipelineMsg) {
     for i in 0..s.deals.len() {
         if s.deals[i].id != id { continue }
         let event = ""
+        let moved = false
         let old = s.deals[i].clone()
         match move msg {
             .Advance(to) => {
                 if to > 3 || old.stage == to { return }
                 event = "Moved from ${sales_stage(old.stage)} to ${sales_stage(to)}."
                 s.deals[i].stage = to
+                // The previous step belonged to the previous stage.
+                s.deals[i].next = ""
+                moved = true
             },
             .Owner(to) => {
                 if to > 2 || old.owner == to { return }
@@ -225,7 +267,12 @@ priv fn sales_mutate(mut s: PipelineState, id: u64, move msg: PipelineMsg) {
         s.before = move old
         s.deals[i].history.push(move event)
         s.deals[i].days = 0
-        s.notice = "Updated ${s.deals[i].title}."
+        let item = s.deals[i].clone()
+        s.notice = if moved {
+            "${item.title} moved to ${sales_stage(item.stage)}. Next for ${sales_owner(item.owner)}: ${sales_next(item)}."
+        } else {
+            "Updated ${item.title}."
+        }
         return
     }
 }
@@ -236,7 +283,21 @@ pub fn pipeline_reduce(mut s: PipelineState, move msg: PipelineMsg) {
         .List(list) => s.listing = list,
         .Search(query) => s.query = move query,
         .ByPrice => s.by_price = !s.by_price,
-        .Clear => { s.filter = .All; s.query = "" },
+        .Clear => { s.filter = .All; s.only = .None; s.query = "" },
+        .Stage(stage) => {
+            if stage > 3 { return }
+            s.only = if s.only == .Some(stage) { .None } else { .Some(stage) }
+        },
+        .Move(id, to) => {
+            // A board handoff is one step forward, so a late duplicate cannot skip a stage.
+            if !(s.page is .Results) { return }
+            for i in 0..s.deals.len() {
+                if s.deals[i].id == id && s.deals[i].stage + 1 == to {
+                    sales_mutate(mut s, id, .Advance(to))
+                    return
+                }
+            }
+        },
         .Back => sales_open(mut s, .Results),
         .Pick(id) => {
             for deal in s.deals {
@@ -263,6 +324,8 @@ pub fn pipeline_reduce(mut s: PipelineState, move msg: PipelineMsg) {
         .Price(raw) => s.price = move raw,
         .Note(raw) => s.note = move raw,
         .Create => if s.page is .Create { sales_create(mut s) },
+        // Closing the bar gives up that undo; the change itself stays.
+        .Dismiss => { s.notice = ""; s.before = Opportunity {} },
         .Undo => {
             if s.before.id == 0 { return }
             for i in 0..s.deals.len() {

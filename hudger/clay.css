@@ -45,7 +45,7 @@
 }
 .h-clay-copy strong {
   display: block;
-  font: 620 22px/1.1 var(--display);
+  font: 500 22px/1.1 var(--display);
   letter-spacing: -0.024em;
 }
 .h-clay-copy p {
@@ -101,7 +101,7 @@
   gap: 18px;
 }
 .h-clay-banner strong {
-  font: 660 clamp(30px, 4cqi, 49px)/1.02 var(--display);
+  font: 400 clamp(30px, 4cqi, 49px)/1.02 var(--display);
   letter-spacing: -0.04em;
 }
 .h-clay-banner .h-clay {
