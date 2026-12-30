@@ -147,7 +147,9 @@ priv fn start() -> str {
     """
     <h2>Run the showroom</h2>
     <p>Install Blood 0.0.26, Clang 16+, wasm-ld, Bun and Caddy. From the repository root:</p>
-    ${code_block("bun install --frozen-lockfile\nblood pkg fetch\nbun run check\nbun run build\nbun run preview")}
+    ${code_block("bun install --frozen-lockfile\nblood pkg fetch\nbun run verify\nbun run preview")}
+    <h2>Start an interactive screen</h2>
+    <p>Use <strong>hudger_web</strong> with Blood Web. The <a href="#integrations">two-path demo</a> shows a service quote with typed messages alongside its framework-free version. Both compute prices with the same Blood function.</p>
     <h2>Compose in Blood</h2>
     <p>Add the hudger workspace package to your dependencies. Call a function to get HTML. Use the asset pass in the README to inline icons and serve the accompanying CSS and fonts.</p>
     ${code_block(r#"hudger.button("New job", "job", hudger.Button { glyph: "plus" })"#)}

@@ -33,7 +33,7 @@ for (const slug of ['index', ...pages]) {
           const route = node.getAttribute(attr)
           if (route) routes.add(route)
         }
-        for (const attr of ['src', 'href']) {
+        for (const attr of ['src', 'href', 'data-bw-src']) {
           const dest = node.getAttribute(attr)
           if (dest?.startsWith('assets/')) required.add(dest.split(/[?#]/)[0])
           if (dest?.match(/^[a-z][a-z0-9-]*\.html(?:[?#]|$)/)) {
@@ -56,21 +56,76 @@ for (const slug of ['index', ...pages]) {
   for (const target of links)
     assert.ok(ids.has(target) || (slug === 'index' && routes.has(target)), `${slug}: missing #${target}`)
   if (slug !== 'index') {
-    const original = await Bun.file(`showroom/${slug}.blood`).text()
+    const file = slug === 'fairway-plain' ? 'fairway' : slug
+    const original = await Bun.file(`showroom/${file}.blood`).text()
     assert.equal(
-      await Bun.file(`dist/assets/${slug}.blood`).text(),
+      await Bun.file(`dist/assets/${file}.blood`).text(),
       original,
       `stale Blood source for ${slug}`,
     )
+    if (source.includes('data-bw-island=')) {
+      assert.ok(source.includes('assets/blood-boot.min.js'), `${slug}: missing Blood Web runtime`)
+      assert.equal(
+        await Bun.file(`dist/assets/${slug}-app.blood`).text(),
+        await Bun.file(`apps/${slug}.blood`).text(),
+      )
+    }
   }
 }
-for (const file of required) assert.ok(Bun.file(`dist/${file}`).size > 0, `missing ${file}`)
+// Check the browser imports as well as the visible script tags.
+const parseImports = new Bun.Transpiler({ loader: 'js', target: 'browser' })
+for (const file of required) {
+  const asset = Bun.file(`dist/${file}`)
+  assert.ok(asset.size > 0, `missing ${file}`)
+  if (!file.endsWith('.js')) continue
+  for (const ref of parseImports.scanImports(await asset.text())) {
+    if (ref.path.startsWith('./')) required.add('assets/' + ref.path.slice(2))
+  }
+}
 console.log(`Verified ${pages.length + 1} pages and ${required.size} referenced assets.`)
 const { instance } = await WebAssembly.instantiate(
   await Bun.file('dist/assets/hudger.wasm').arrayBuffer(),
   {},
 )
 instance.exports.__wasm_call_ctors?.()
+assert.equal(instance.exports.care(5, 1, 1, 0), 22400)
+assert.equal(instance.exports.care(6, 0, 1, 1), 15200)
+const appBytes = await Bun.file('dist/assets/apps.wasm').arrayBuffer()
+const app = await WebAssembly.compile(appBytes)
+assert.deepEqual(WebAssembly.Module.imports(app), [], 'the interactive bundle must be freestanding')
+assert.ok(WebAssembly.Module.exports(app).some(({ name }) => name === 'bw_call'))
+const revision = (await Bun.file('runtime/README.md').text()).match(/blood-web\/tree\/([a-f0-9]{40})/)[1]
+const sums = (await Bun.file('runtime/SHA256SUMS').text()).trim().split('\n')
+for (const line of sums) {
+  const [sum, asset] = line.split(/\s+/)
+  const bytes = await Bun.file(`dist/assets/${asset}`).arrayBuffer()
+  assert.equal(
+    new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
+    sum,
+    `mismatched runtime: ${asset}`,
+  )
+}
+for (const file of [
+  'package.lock',
+  'apps/package.blood',
+  'browser/package.blood',
+  'hudger_web/package.blood',
+])
+  assert.ok((await Bun.file(file).text()).includes(revision), `unmatched runtime pin in ${file}`)
+const web = await Bun.file('dist/fairway.html').text()
+const plain = await Bun.file('dist/fairway-plain.html').text()
+assert.ok(web.includes('data-bw-island="fairway"') && !web.includes('src="assets/fairway.js"'))
+assert.ok(
+  !plain.includes('data-bw-island=') &&
+    !plain.includes('blood-boot') &&
+    plain.includes('src="assets/fairway.js"'),
+)
+for (const match of ['5,000 sq ft', '4 visits at $56 each', '$224', 'Review plan']) {
+  assert.ok(web.includes(match) && plain.includes(match), `inconsistent initial quote: ${match}`)
+}
+console.log(
+  `Verified independent render paths, matching prices, pinned runtime and ${appBytes.byteLength}-byte zero-import WebAssembly.`,
+)
 const wall = {
   lengthFt: 24,
   heightFt: 3,
@@ -103,12 +158,23 @@ assert.ok(examples.length, 'no examples found')
 for (const example of examples)
   assert.ok(example.startsWith('hudger.'), `Expected a Blood expression: ${example}`)
 const dir = (await $`mktemp -d out/consumer.XXXXXXXX`.text()).trim()
-await $`cp workspace.blood package.lock ${dir}/`
-await $`mkdir ${dir}/showroom ${dir}/hudger ${dir}/bridge`
+await $`mkdir ${dir}/consumer ${dir}/hudger`
 await $`cp hudger/*.blood ${dir}/hudger/`
-await $`cp bridge/*.blood ${dir}/bridge/`
-await Bun.write(`${dir}/showroom/package.blood`, Bun.file('showroom/package.blood'))
+const toolchain = (await Bun.file('workspace.blood').text()).match(/toolchain:\s*"([^"]+)"/)[1]
+await Bun.write(
+  `${dir}/workspace.blood`,
+  `Workspace { members: ["hudger", "consumer"], toolchain: "${toolchain}" }\n`,
+)
+await Bun.write(
+  `${dir}/consumer/package.blood`,
+  'Package { name: "consumer", deps: [Dep { name: "hudger" }] }\n',
+)
+await $`blood pkg lock --offline`.cwd(dir)
+assert.ok(!(await Bun.file(`${dir}/package.lock`).text()).includes('blood-web'), 'core linked the framework')
+examples.push('hudger.care_quote()')
 const checks = examples.map((expr) => `    assert !${expr}.is_empty()`).join('\n')
-await Bun.write(`${dir}/showroom/main.blood`, `namespace showroom\npub fn main() {\n${checks}\n}\n`)
-await $`blood run showroom.main`.cwd(dir)
-console.log(`Compiled and rendered ${examples.length} gallery snippets as a fresh Blood consumer.`)
+await Bun.write(`${dir}/consumer/main.blood`, `namespace consumer\npub fn main() {\n${checks}\n}\n`)
+await $`blood run consumer.main`.cwd(dir)
+console.log(
+  `Compiled and rendered ${snippets.length} catalog snippets and the Fairway quote in a plain Blood consumer.`,
+)

@@ -1,0 +1,230 @@
+.study-fairway {
+  --bg: #f6f7ec;
+  --surface: #fffef8;
+  --accent: #163d2b;
+  --accent-hover: #225c41;
+  --accent-text: #17442f;
+  --on-accent: #eeffa1;
+  --ink: #103b26;
+  --muted: #475d4e;
+  --soft: #e3e9d7;
+  --edge: #b8c3ae;
+  --line: #c7d0be;
+  --tint: #e7fa9f;
+  --focus: #1a653b;
+  --font: 'Schibsted Grotesk', Manrope, sans-serif;
+  --display: Archivo, sans-serif;
+  --md: 14px;
+  font: 450 16px/1.5 var(--font);
+  background: var(--bg);
+  color: var(--ink);
+}
+.fy-main {
+  width: min(100%, 1660px);
+  margin: auto;
+  padding: 0 clamp(16px, 2.5vw, 56px) 40px;
+}
+.fy-nav,
+.fy-version,
+.fy-nav a,
+.fy-nav p,
+.fy-version a,
+.fy-scene a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fy-nav,
+.fy-version {
+  justify-content: space-between;
+  padding: 24px 0;
+}
+.fy-nav a,
+.fy-version a,
+.fy-scene a {
+  text-decoration: none;
+  color: inherit;
+}
+.fy-version a:hover,
+.fy-scene a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fy-nav a {
+  font: 850 34px/0.95 var(--display);
+  font-stretch: 110%;
+  letter-spacing: -0.072em;
+}
+.fy-nav p,
+.fy-version {
+  font-size: 14px;
+  font-weight: 600;
+}
+.fy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(454px, 0.9fr);
+  gap: 20px;
+}
+.fy-scene,
+.fy-panel {
+  border-radius: 30px;
+  overflow: hidden;
+}
+.fy-scene {
+  position: relative;
+  isolation: isolate;
+  min-height: 700px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: start;
+  container-type: inline-size;
+  background: var(--ink);
+  color: #f7ffcb;
+  padding: clamp(30px, 3.8vw, 64px);
+}
+.fy-scene img,
+.fy-scene::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.fy-scene img {
+  object-position: 50% 28%;
+}
+.fy-scene::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(
+    165deg,
+    #031b0bb8 0%,
+    #041a0880 28%,
+    transparent 53%,
+    transparent 77%,
+    #0a270879
+  );
+}
+.fy-copy span,
+.fy-kicker {
+  display: block;
+  font: 600 12px/1.5 var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.fy-scene h1 {
+  margin: 24px 0 0;
+  font: 720 17cqi/0.94 var(--display);
+  letter-spacing: -0.068em;
+  word-spacing: 0.045em;
+  font-stretch: 99%;
+}
+.fy-scene a {
+  color: #fff;
+  font-weight: 650;
+}
+.fy-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: clamp(24px, 3.5vw, 62px);
+}
+.fy-panel h2,
+.fy-terms h2 {
+  font: 720 clamp(38px, 4vw, 68px)/0.98 var(--display);
+  margin: 14px 0 16px;
+  letter-spacing: -0.065em;
+  word-spacing: 0.05em;
+}
+.fy-panel > p:not(.fy-kicker) {
+  max-width: 420px;
+  color: var(--muted);
+  margin: 0 0 32px;
+}
+.study-fairway .h-count button,
+.study-fairway .h-btn {
+  border-radius: 99px;
+}
+.study-fairway .h-count {
+  border-radius: 99px;
+}
+.study-fairway .h-choice {
+  padding-block: 13px;
+}
+.study-fairway .h-care-review {
+  min-height: 300px;
+}
+.fy-terms {
+  padding: clamp(46px, 8vw, 120px) clamp(6px, 3.5vw, 62px);
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 2fr);
+  gap: 20px;
+}
+.fy-terms h2 {
+  max-width: 16ch;
+  margin: 0 0 40px;
+}
+.fy-terms details {
+  padding: 22px 0;
+  border-top: 1px solid var(--edge);
+}
+.fy-terms summary {
+  cursor: pointer;
+  font-size: 19px;
+  font-weight: 650;
+}
+.fy-terms details p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  max-width: 62ch;
+}
+.fy-version {
+  border-block: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+@media (max-width: 875px) {
+  .fy-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .fy-scene {
+    min-height: 0;
+    height: clamp(350px, 64vw, 470px);
+  }
+  .fy-scene h1 {
+    font-size: clamp(38px, 15.6cqi, 105px);
+  }
+  .fy-scene img {
+    object-position: 50% 25%;
+  }
+  .fy-terms {
+    grid-template-columns: 1fr;
+  }
+  .fy-nav {
+    padding-block: 20px;
+  }
+}
+@media (max-width: 480px) {
+  .fy-nav a {
+    font-size: 27px;
+  }
+  .fy-nav p {
+    font-size: 12px;
+  }
+  .fy-nav p svg {
+    display: none;
+  }
+  .fy-panel,
+  .fy-scene {
+    padding: 24px 18px;
+    border-radius: 22px;
+  }
+  .fy-panel > p:not(.fy-kicker) {
+    font-size: 15px;
+    margin-bottom: 24px;
+  }
+  .fy-terms summary {
+    font-size: 17px;
+  }
+}

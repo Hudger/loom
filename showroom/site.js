@@ -10,6 +10,7 @@ import { initPhotos } from './photos.js'
 import { initBloom } from './bloom.js'
 import { initStorm } from './storm.js'
 import { initMasonry } from './masonry.js'
+import { initCare } from './care.js'
 
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
@@ -53,6 +54,11 @@ menu.onchange = () => toggleRail(false)
 function route() {
   const link = nav.find((a) => a.hash === location.hash) || nav[0]
   const slug = link.hash.slice(1)
+  if (slug === 'integrations') {
+    import('./blood-boot.min.js').catch(() => {
+      toast('Could not load Blood Web. The plain Blood plan is still available.')
+    })
+  }
   if (slug !== 'snow') storm?.pause()
   const full = templates.some((t) => t.dataset.template === slug)
   for (const a of nav) {
@@ -257,6 +263,7 @@ try {
   const { instance } = await WebAssembly.instantiateStreaming(fetch('assets/hudger.wasm'), {})
   instance.exports.__wasm_call_ctors?.()
   initContrast($('.h-contrast'), instance.exports)
+  initCare($('[data-page=integrations] .h-care[data-area]'), instance.exports)
   initMasonry($('[data-page=masonry]'), instance.exports)
   const book = initDispatch(instance.exports)
   initLanding(book)

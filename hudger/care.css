@@ -1,0 +1,183 @@
+/* The native and hydrated versions share the same semantic controls. */
+.h-choices,
+.h-count,
+.h-care-actions,
+.h-care-total {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.h-choice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--md);
+  color: var(--ink);
+  background: var(--surface);
+  transition:
+    background var(--fast),
+    border-color var(--fast);
+}
+.h-choice strong {
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.h-choice small {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.h-choice::after {
+  content: '';
+  grid-area: 1/2;
+  width: 14px;
+  height: 14px;
+  margin-left: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  align-self: center;
+}
+.h-choice[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent-text);
+  border-color: var(--accent-text);
+  background: var(--tint);
+}
+.h-choice[aria-pressed='true']::after {
+  background: var(--accent-text);
+  border-color: var(--accent-text);
+  box-shadow: inset 0 0 0 3px var(--tint);
+}
+.h-choice:hover {
+  border-color: var(--accent-text);
+}
+.h-count {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--md);
+  border: 1px solid var(--edge);
+  justify-content: space-between;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.h-count button {
+  width: 40px;
+  height: 40px;
+  font-size: 23px;
+  line-height: 1;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: calc(var(--md) * 0.7);
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+.h-count button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--bg);
+}
+.h-count button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.h-count output {
+  min-width: 11ch;
+  text-align: center;
+  font-size: 16px;
+}
+.h-care {
+  container-type: inline-size;
+}
+.h-care .h-count {
+  width: 100%;
+}
+.h-care-step + .h-care-step {
+  margin-top: 18px;
+}
+.h-care-step h3 {
+  font: 700 14px/1.35 var(--font);
+  margin: 0 0 9px;
+}
+.h-care-total {
+  margin: 24px 0 18px;
+  padding-top: 19px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+.h-care-total p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.h-care-total output {
+  font: 750 42px/1 var(--display);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.h-care-actions .h-btn {
+  min-height: 48px;
+}
+.h-care-actions .h-primary {
+  flex: 1;
+}
+.h-care-review {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  align-content: start;
+  padding-block: 10px;
+  min-height: 26ch;
+}
+.h-care-review h3 {
+  font: 650 32px/1.2 var(--display);
+  letter-spacing: -0.04em;
+  margin: 22px 0 4px;
+}
+.h-care-review p {
+  margin: 0;
+}
+.h-care-review p:last-child {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 16px;
+}
+@container (max-width: 390px) {
+  .h-care .h-choice {
+    padding: 12px;
+    grid-template-columns: 1fr;
+    align-self: stretch;
+  }
+  .h-care .h-choice strong {
+    font-size: 14px;
+  }
+  .h-care .h-choice::after {
+    grid-area: auto;
+    display: none;
+  }
+  .h-care .h-choice[aria-pressed='true'] small {
+    color: var(--accent-text);
+    font-weight: 800;
+  }
+  .h-care-total output {
+    font-size: 32px;
+  }
+  .h-care-total p {
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .h-choice[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}

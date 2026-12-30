@@ -1,0 +1,32 @@
+namespace apps
+
+test "a plan can go to review and back without changing its selections" {
+    let s = Fairway {}
+    change_care(mut s, .More)
+    change_care(mut s, .Weekly(false))
+    change_care(mut s, .Beds)
+    change_care(mut s, .Review)
+    assert s.reviewing && s.beds && !s.weekly && s.area == 6
+    change_care(mut s, .Edit)
+    assert !s.reviewing && s.beds && !s.weekly && s.area == 6
+    change_care(mut s, .Reset)
+    assert s == Fairway {}
+}
+
+test "area buttons stop at the supported lot sizes" {
+    let s = Fairway { area: 20 }
+    change_care(mut s, .More)
+    assert s.area == 20
+    s.area = 1
+    change_care(mut s, .Less)
+    assert s.area == 1
+}
+
+test "an island serves prices and control names even before browser startup" {
+    let html = fairway()
+    assert html.contains("data-bw-island=\"fairway\"")
+    assert html.contains("5,000 sq ft")
+    assert html.contains("$$224")
+    assert html.contains("Increase lawn size")
+    assert html.contains("4 visits at $$56 each")
+}

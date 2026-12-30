@@ -21,6 +21,7 @@ priv fn rail() -> str {
             ${link("overview", "Overview", "layout-grid")}
             ${link("studio", "Site studio", "gallery-horizontal")}
             ${link("start", "Getting started", "book-open")}
+            ${link("integrations", "Blood Web", "code")}
             <h3>Foundations</h3>
             ${link("colors", "Colors & brand", "palette")}
             ${link("typography", "Typography", "type")}
@@ -70,7 +71,7 @@ priv fn hero() -> str {
         <img class="day-brand" src="assets/foothills.webp" alt="" width="2172" height="724" fetchpriority="high">
         <img class="night-brand" src="assets/foothills-night.webp" alt="" width="2172" height="724">
         <div>
-            <div class="h-row"><h1>Hudger UI Kit</h1><span>v0.2.0</span></div>
+            <div class="h-row"><h1>Hudger UI Kit</h1><span>v0.3.0</span></div>
             <p>Components, motion, and templates<br>for field service software.</p>
             <div class="h-row">
                 <a href="#buttons" class="h-btn h-primary">Explore components ${hudger.icon("arrow-right", 17)}</a>
@@ -131,6 +132,7 @@ priv fn page(slug: str, title: str, desc: str, body: str) -> str {
 priv fn catalog() -> str {
     """
     ${page("studio", "Site studio", "Full-page designs built from the same Blood kit. Open a site to try it, or download its source below.", studio())}
+    ${page("integrations", "Blood Web & plain Blood", "Two working lawn care quotes. Both share Hudger’s controls, styles and pricing rules.", integrations())}
     ${page("media", "Images & pricing", "Show the difference a job makes and let customers try out a price.", media_examples())}
     ${page("garden", "Plant catalog", "Plan for the whole growing season with a calendar, plant profiles and a shopping list.", garden_examples())}
     ${page("masonry", "Measurements", "Take a wall from dimensions to materials and price. These examples work together.", masonry_examples())}
@@ -199,6 +201,9 @@ pub fn main() fails { std.sys.IoError } {
             std.sys.write_text("out/${item.slug}.html", study_page(item))?
             names.push("${item.slug}\n")
         }
+        let plain = Study { slug: "fairway", name: "Fairway · Plain Blood", category: "Lawn care", summary: "", body: fairway_plain() }
+        std.sys.write_text("out/fairway-plain.html", study_page(plain))?
+        names.push("fairway-plain\n")
         std.sys.write_text("out/sites.txt", names)?
     }
 }

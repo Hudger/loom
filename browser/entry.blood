@@ -1,0 +1,10 @@
+namespace browser
+
+priv fn islands(mut bundle: web.Bundle) {
+    bundle.add(apps.fairway_part())
+}
+
+@export("bw_call")
+pub fn bw_call(op: u32, handle: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    web.abi.serve(islands, op, handle, arg, input, mut out)
+}

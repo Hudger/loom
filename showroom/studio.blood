@@ -7,10 +7,16 @@ priv struct Study {
     summary: str
     body: str
     dark: bool = false
+    framework: bool = false
 }
 
 priv fn studies() -> Vec<Study> {
     [
+        Study {
+            slug: "fairway", name: "Fairway", category: "Recurring lawn care",
+            summary: "Price a four-week plan in Blood Web. Try the same quote in plain Blood.",
+            body: fairway(), framework: true,
+        },
         Study {
             slug: "afterlight", name: "Afterlight", category: "Landscape lighting",
             summary: "Dim the garden at dusk, then size and price an installation.",
@@ -55,6 +61,12 @@ priv fn studio() -> str {
 
 priv fn study_page(site: Study) -> str {
     let theme = if site.dark { "dark" } else { "light" }
+    let script = if site.framework { "blood-boot.min" } else { site.slug }
+    let island = if site.framework {
+        "<a href='assets/${site.slug}-app.blood' download>${hudger.icon("download", 16)}Island source</a>"
+    } else {
+        ""
+    }
     """
     <!doctype html>
     <html lang="en" data-theme="$theme">
@@ -66,13 +78,14 @@ priv fn study_page(site: Study) -> str {
         <link rel="stylesheet" href="assets/kit.css">
         <link rel="stylesheet" href="assets/studio-base.css">
         <link rel="stylesheet" href="assets/${site.slug}.css">
-        <script type="module" src="assets/${site.slug}.js"></script>
+        <script type="module" src="assets/${script}.js"></script>
     </head>
     <body class="study-${site.slug}">
         ${site.body}
         <footer class="studio-colophon">
             <a href="./#studio">${hudger.icon("arrow-left", 16)}Hudger Studio</a>
             <span>Interactive example · Sample data</span>
+            $island
             <a href="assets/${site.slug}.blood" download>${hudger.icon("download", 16)}Blood source</a>
         </footer>
     </body>
