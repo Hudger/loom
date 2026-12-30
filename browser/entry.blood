@@ -2,6 +2,7 @@ namespace browser
 
 priv fn islands(mut bundle: web.Bundle) {
     bundle.add(apps.fairway_part())
+    bundle.add(apps.flex_part())
     bundle.add(apps.pipeline_part())
     bundle.add(apps.daysheet_part())
     bundle.add(apps.punchlist_part())

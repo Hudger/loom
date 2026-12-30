@@ -4,6 +4,8 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 [Try both renderers](http://localhost:4418/#integrations) · [Blood Web integration guide](BLOOD-WEB.md) · [Upgrade with Anomaly](runtime/README.md)
 
+[**Try the Hudger CRM landing page**](http://localhost:4418/flex.html). Call a sample landscaper as Maya, change her quote, print it, and schedule the work. The [page](showroom/flex.blood) combines a [Blood Web island](apps/flex.blood) with the kit’s photo comparison and FAQ controls. The script can be read aloud when the browser has a local English voice. There’s no microphone, call service or CRM write. Sample data resets on reload. Link directly to [the estimate](http://localhost:4418/flex.html#estimate) or [the work order](http://localhost:4418/flex.html#crew) to skip the call.
+
 Start in the [component library](http://localhost:4418/#components). Filter by collection, name or Blood function. Press `⌘ K` / `Ctrl K` from anywhere for individual results. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
 
 ### Work with an agent

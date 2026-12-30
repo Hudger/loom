@@ -1,0 +1,348 @@
+namespace apps
+
+// The sample record lives for the lifetime of a single page. Nothing is submitted.
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub enum CallStep {
+    @std.Default(default)
+    Scope
+    Access
+    Visit
+    Saved
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub struct Flex {
+    pub step: CallStep = .Scope
+    pub gate: bool = true
+    pub friday: bool = false
+    pub planting: bool = true
+    pub edging: bool = true
+    pub wednesday: bool = false
+    pub booked: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub enum FlexMsg {
+    Scope(bool)
+    Access(bool)
+    Visit(bool)
+    Back
+    Reset
+    Planting
+    Edging
+    Day(bool)
+    Book
+    Reopen
+}
+
+priv const PREP: u64 = 380
+priv const STONE: u64 = 42 * 32
+priv const EDGE: u64 = 46 * 9
+priv const BED: u64 = 468 + 190
+priv const VISIT: u64 = 89
+
+priv fn project(s: Flex) -> u64 {
+    let value = PREP + STONE
+    if s.edging { value += EDGE }
+    if s.planting { value += BED }
+    value
+}
+
+priv fn visit_date(s: Flex) -> str {
+    if s.friday { "Fri, May 7 · 2 PM" } else { "Thu, May 6 · 10 AM" }
+}
+
+priv fn access_note(s: Flex) -> str {
+    if s.gate { "Use the side gate. Latch it for the dog." } else { "Ring the front bell. Maya will meet you." }
+}
+
+priv fn change_flex(mut s: Flex, msg: FlexMsg) {
+    match msg {
+        .Scope(beds) => if s.step == .Scope {
+            s.planting = beds
+            s.step = .Access
+            s.booked = false
+        },
+        .Access(gate) => if s.step == .Access {
+            s.gate = gate
+            s.step = .Visit
+        },
+        .Visit(friday) => if s.step == .Visit {
+            s.friday = friday
+            s.step = .Saved
+        },
+        .Back => {
+            s.step = match s.step {
+                .Scope | .Access => .Scope,
+                .Visit => .Access,
+                .Saved => .Visit,
+            }
+            s.booked = false
+        },
+        .Reset => s = Flex {},
+        .Planting => { s.planting = !s.planting; s.booked = false },
+        .Edging => { s.edging = !s.edging; s.booked = false },
+        .Day(wed) => if !s.booked { s.wednesday = wed },
+        .Book => if !s.booked {
+            // The estimate and work order are also deep-linkable. Use the visible
+            // example defaults for any questions skipped on the way there.
+            s.step = .Saved
+            s.booked = true
+        },
+        .Reopen => s.booked = false,
+    }
+}
+
+priv fn flex_event(mut s: Flex, move msg: FlexMsg, mut cmds: web.Cmds<FlexMsg>) {
+    change_flex(mut s, msg)
+    match msg {
+        .Scope(_) | .Access(_) | .Visit(_) | .Back | .Reset => cmds.focus(web.Id.root().child("question")),
+        _ => {},
+    }
+}
+
+priv fn flex_next(mut v: web.View<FlexMsg>, href: str, title: str) {
+    v.link(href, class: "fx-btn fx-fill") { v =>
+        v.text(title)
+        hudger_web.icon(mut v, "arrow-right")
+    }
+}
+
+priv fn flex_say(mut v: web.View<FlexMsg>, key: str, label: str, msg: FlexMsg) {
+    v.el("button", key: key, class: "fx-say") { v =>
+        v.attr("type", "button")
+        v.on_click(msg)
+        v.text(label)
+        hudger_web.icon(mut v, "arrow-right")
+    }
+}
+
+priv fn flex_call(s: Flex, mut v: web.View<FlexMsg>) {
+    let progress = match s.step {
+        .Scope => "1 of 3", .Access => "2 of 3", .Visit => "3 of 3", .Saved => "Complete",
+    }
+    let text = match s.step {
+        .Scope => "Hi Maya, this is Horsetooth Yard Co. What can we help with?",
+        .Access => "Got it. How should we get into the yard at 184 Willow Lane?",
+        .Visit => "Our site visit is $$89, credited toward the work. Which time is better?",
+        .Saved => "You’re on the schedule for ${visit_date(s)}. We’ll bring flagstone samples.",
+    }
+    v.div(class: "fx-phone") { v =>
+        v.div(class: "fx-line") { v =>
+            v.span { v => hudger_web.icon(mut v, "phone"); v.text("Horsetooth Yard Co.") }
+            v.el("small") { v => v.text(progress) }
+        }
+        v.h3(key: "question", class: "fx-question") { v =>
+            v.attr("tabindex", "-1")
+            v.attr("aria-live", "polite")
+            v.text(text)
+        }
+        v.div(class: "fx-replies") { v =>
+            if s.step == .Saved {
+                v.p { v => v.text("Sample visit only. No one was contacted.") }
+                flex_next(mut v, "#estimate", "See Maya’s estimate")
+            } else {
+                v.el("small") { v => v.text("Reply as Maya") }
+                match s.step {
+                    .Scope => {
+                        flex_say(mut v, "path", "Just a stone path through the mud.", .Scope(false))
+                        flex_say(mut v, "flowers", "A path with flowers along it.", .Scope(true))
+                    },
+                    .Access => {
+                        flex_say(mut v, "gate", "Use the side gate. We have a dog.", .Access(true))
+                        flex_say(mut v, "bell", "Ring the bell. I’ll meet you.", .Access(false))
+                    },
+                    .Visit => {
+                        flex_say(mut v, "thu", "Thursday at 10 works.", .Visit(false))
+                        flex_say(mut v, "fri", "Friday at 2, please.", .Visit(true))
+                    },
+                    .Saved => {},
+                }
+            }
+        }
+        v.div(class: "fx-callfoot") { v =>
+            if s.step == .Scope {
+                v.span { v => v.text("Interactive sample") }
+            } else {
+                v.button("back", "Back", .Back)
+                v.button("reset", "Restart call", .Reset)
+            }
+        }
+    }
+}
+
+priv fn flex_fact(mut v: web.View<FlexMsg>, icon: str, label: str, value: str) {
+    v.div(class: "fx-fact") { v =>
+        hudger_web.icon(mut v, icon)
+        v.div { v =>
+            v.el("small") { v => v.text(label) }
+            v.p { v => v.text(value) }
+        }
+    }
+}
+
+priv fn flex_record(s: Flex, mut v: web.View<FlexMsg>) {
+    let job = if s.planting { "Flagstone path with a flower bed" } else { "Flagstone path" }
+    let details = s.step == .Visit || s.step == .Saved
+    v.div(class: "fx-record") { v =>
+        v.div(class: "fx-line") { v =>
+            v.span { v => hudger_web.icon(mut v, "users"); v.text("Customer record") }
+            if s.booked { hudger_web.badge(mut v, "Job booked", .Green) }
+            else if s.step == .Saved { hudger_web.badge(mut v, "Visit booked", .Green) }
+            else { hudger_web.badge(mut v, "New lead", .Violet) }
+        }
+        v.div(class: "fx-person") { v =>
+            v.el("img") { v => v.attr("src", "assets/p4.webp"); v.attr("alt", "") }
+            v.div { v =>
+                v.h3 { v => v.text("Maya Reed") }
+                v.p { v => v.text("184 Willow Lane, Fort Collins") }
+            }
+        }
+        v.div(class: "fx-facts") { v =>
+            v.attr("aria-live", "polite")
+            flex_fact(mut v, "leaf", "Project", if s.step == .Scope { "Awaiting details" } else { job })
+            flex_fact(mut v, "house", "Crew note", if details { access_note(s) } else { "Not added yet" })
+            flex_fact(mut v, "calendar-clock", "Site visit", if s.step == .Saved { visit_date(s) } else { "Not scheduled" })
+        }
+    }
+}
+
+priv fn flex_line(mut v: web.View<FlexMsg>, label: str, amount: str, css: str = "") {
+    let row = "fx-row $css"
+    v.div(class: row) { v =>
+        v.span { v => v.text(label) }
+        v.el("strong") { v => v.text(amount) }
+    }
+}
+
+priv fn flex_addon(mut v: web.View<FlexMsg>, key: str, label: str, price: u64, active: bool, msg: FlexMsg) {
+    v.el("button", key: key, class: "fx-row fx-choice") { v =>
+        v.attr("type", "button")
+        v.aria(.Pressed(active))
+        v.on_click(msg)
+        v.span { v =>
+            hudger_web.icon(mut v, if active { "check" } else { "plus" })
+            v.text(label)
+        }
+        v.el("strong") { v => v.text(if active { hudger.whole_price(price) } else { "Add ${hudger.whole_price(price)}" }) }
+    }
+}
+
+priv fn flex_estimate(s: Flex, mut v: web.View<FlexMsg>) {
+    v.section(class: "fx-estimate") { v =>
+        v.attr("id", "estimate")
+        v.div(class: "fx-wrap fx-pair") { v =>
+            v.div(class: "fx-copy") { v =>
+                v.p(class: "fx-kicker") { v => v.text("02   /   The estimate") }
+                v.h2 { v => v.text("A price Maya can say yes to.") }
+                v.p { v => v.text("The site visit puts real measurements behind the quote. Add the flower bed or take off the edging and see exactly what changes.") }
+                v.p(class: "fx-detail") { v => v.text("Changing the scope reopens a booked job for review.") }
+                flex_next(mut v, "#crew", "Choose a crew day")
+            }
+            v.div(class: "fx-paper") { v =>
+                v.div(class: "fx-line") { v =>
+                    v.span { v => v.text("Horsetooth Yard Co.") }
+                    v.el("small") { v => v.text("Sample • E-1042") }
+                }
+                v.h3 { v => v.text("Side yard path") }
+                v.p { v => v.text("Maya Reed  /  184 Willow Lane") }
+                let visit = if s.step == .Saved { "Site visit" } else { "Example visit" }
+                v.p { v => v.text("$visit: ${visit_date(s)}") }
+                flex_line(mut v, "Clear and prepare", hudger.whole_price(PREP))
+                flex_line(mut v, "Flagstone · 42 sq ft × $$32", hudger.whole_price(STONE))
+                flex_addon(mut v, "edge", "Steel edging · 46 ft", EDGE, s.edging, .Edging)
+                flex_addon(mut v, "bed", "Planting and mulch", BED, s.planting, .Planting)
+                v.div(class: "fx-totals") { v =>
+                    v.attr("aria-live", "polite")
+                    flex_line(mut v, "Project total", hudger.whole_price(project(s)))
+                    flex_line(mut v, "Site visit credit", "−${hudger.whole_price(VISIT)}")
+                    flex_line(mut v, "Balance after credit", hudger.whole_price(project(s) - VISIT), "fx-due")
+                }
+                v.el("button", class: "fx-print") { v =>
+                    v.attr("type", "button")
+                    hudger_web.icon(mut v, "download")
+                    v.text("Print or save estimate")
+                }
+            }
+        }
+    }
+}
+
+priv fn flex_slot(mut v: web.View<FlexMsg>, key: str, day: str, crew: str, wed: bool, s: Flex) {
+    v.el("button", key: key, class: "fx-slot") { v =>
+        v.attr("type", "button")
+        v.aria(.Pressed(wed == s.wednesday))
+        v.on_click(.Day(wed))
+        v.el("strong") { v => v.text(day) }
+        v.span { v => v.text(crew) }
+    }
+}
+
+priv fn flex_crew(s: Flex, mut v: web.View<FlexMsg>) {
+    let day = if s.wednesday { "Wed, May 12" } else { "Tue, May 11" }
+    let crew = if s.wednesday { "Mara’s crew" } else { "Devyn’s crew" }
+    let job = if s.edging { "42 sq ft of stone, 46 ft of edging" } else { "42 sq ft of stone" }
+    let scope = if s.planting { "$job, plants and mulch" } else { job.clone() }
+    v.section(class: "fx-wrap fx-pair fx-crew") { v =>
+        v.attr("id", "crew")
+        v.div(class: "fx-ticket") { v =>
+            v.el("img", class: "fx-yard") { v => v.attr("src", "assets/path-before.webp"); v.attr("alt", "Maya’s side yard before work") }
+            v.div(class: "fx-order") { v =>
+                v.attr("aria-live", "polite")
+                v.div(class: "fx-line") { v =>
+                    v.span { v => v.text("Work order  /  1042") }
+                    if s.booked { hudger_web.badge(mut v, "Booked", .Green) }
+                    else { hudger_web.badge(mut v, "Preview", .Neutral) }
+                }
+                v.h3 { v => v.text("Maya Reed · ${hudger.whole_price(project(s))}") }
+                flex_fact(mut v, "map-pin", "Job site", "184 Willow Lane, Fort Collins")
+                flex_fact(mut v, "truck", "$day · 8 AM", crew)
+                flex_fact(mut v, "clipboard-list", "Load list", scope)
+                flex_fact(mut v, "house", "Access", access_note(s))
+            }
+        }
+        v.div(class: "fx-copy") { v =>
+            v.p(class: "fx-kicker") { v => v.text("03   /   The schedule") }
+            v.h2 { v => v.text("Give the crew the whole story.") }
+            v.p { v => v.text("Everyone gets the address, the load list and the gate instructions. Pick an install day to see who’s going.") }
+            if s.booked {
+                v.div(key: "confirmation", class: "fx-saved", role: "status") { v =>
+                    v.el("img") { v => v.attr("src", "assets/clay/calendar.png"); v.attr("alt", "") }
+                    v.div { v =>
+                        v.el("strong") { v => v.text("$day · 8 AM with $crew") }
+                        v.p { v => v.text("Sample job booked. Nothing was sent.") }
+                    }
+                }
+            } else {
+                if s.step != .Saved {
+                    v.p(class: "fx-detail") { v => v.text("Skipped part of the call? We’ll use the sample details shown here.") }
+                }
+                v.div(key: "days", class: "fx-days", role: "group", label: "Installation day") { v =>
+                    flex_slot(mut v, "tue", "Tue, May 11", "Devyn · 8 AM", false, s)
+                    flex_slot(mut v, "wed", "Wed, May 12", "Mara · 8 AM", true, s)
+                }
+            }
+            v.button("book", if s.booked { "Change day" } else { "Book sample job" }, if s.booked { .Reopen } else { .Book }, class: "fx-btn fx-fill")
+            if s.booked { v.link("#result", class: "fx-more") { v => v.text("See the result"); hudger_web.icon(mut v, "arrow-right") } }
+        }
+    }
+}
+
+priv fn flex_draw(s: Flex, mut v: web.View<FlexMsg>) {
+    v.div(class: "fx-panel") { v =>
+        flex_call(s, mut v)
+        flex_record(s, mut v)
+    }
+    flex_estimate(s, mut v)
+    flex_crew(s, mut v)
+}
+
+pub fn flex_part() -> web.Part<Flex, FlexMsg, web.Empty> {
+    web.Part.from("flex", { move _p => Flex {} }, flex_draw, flex_event)
+}
+
+pub fn flex() -> str {
+    web.render_html() { v =>
+        v.island(flex_part(), src: "assets/apps.wasm", build_id: "1", boot: .Eager)
+    }
+}

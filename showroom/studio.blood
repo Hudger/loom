@@ -8,10 +8,17 @@ priv struct Study {
     body: str
     dark: bool = false
     framework: bool = false
+    extras: str = ""
 }
 
 priv fn studies() -> Vec<Study> {
     [
+        Study {
+            slug: "flex", name: "Hudger CRM", category: "Landscaping software",
+            summary: "Take a sample call, price a flagstone path and book a crew in one connected product tour.",
+            body: flex(), framework: true,
+            extras: "<script src='assets/theme.js'></script><script type='module' src='assets/flex.js'></script>",
+        },
         Study {
             slug: "fairway", name: "Fairway", category: "Recurring lawn care",
             summary: "Price a four-week plan in Blood Web. Try the same quote in plain Blood.",
@@ -78,6 +85,7 @@ priv fn study_page(site: Study) -> str {
         <link rel="stylesheet" href="assets/kit.css">
         <link rel="stylesheet" href="assets/studio-base.css">
         <link rel="stylesheet" href="assets/${site.slug}.css">
+        ${site.extras}
         <script type="module" src="assets/${script}.js"></script>
     </head>
     <body class="study-${site.slug}">
