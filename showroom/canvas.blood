@@ -55,7 +55,7 @@ priv fn canvas_examples() -> str {
         <p>Start with a scene above and edit its JSON. The same Blood code runs here and in the native renderer. Invalid edits pause the preview until you correct or restore them.</p>
         <p>Buttons report an intent to your host application. They cannot navigate, call an API or change a record on their own. Use sample values only.</p>
         <details><summary>Available components</summary><dl data-cv-catalog></dl></details>
-        <p><a href="https://github.com/hffmnnj/hudger-ui-kit/blob/main/canvas/README.md">Read the integration guide</a></p>
+        <p><a href="https://github.com/Hudger/hudger-ui-kit/blob/main/canvas/README.md">Read the integration guide</a></p>
     </div>
     """
 }
