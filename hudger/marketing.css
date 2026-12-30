@@ -51,7 +51,7 @@
   gap: 8px;
   margin: 0;
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 17px;
   letter-spacing: -0.01em;
 }
@@ -112,7 +112,7 @@
 .mk-title {
   margin: 0 0 14px;
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 2.5rem;
   font-size: clamp(2.4rem, 10cqi, 3.8rem);
   line-height: 1.02;
@@ -156,7 +156,7 @@
 
 .mk-proof-stat dt {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 1.35rem;
   letter-spacing: -0.01em;
 }
@@ -237,7 +237,7 @@
 .mk-h2 {
   margin: 0 0 8px;
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 1.7rem;
   font-size: clamp(1.6rem, 5.5cqi, 2.2rem);
   line-height: 1.08;
@@ -330,7 +330,7 @@
 
 .mk-price {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 1.9rem;
   letter-spacing: -0.02em;
   color: var(--ink);

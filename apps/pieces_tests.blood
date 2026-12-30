@@ -50,3 +50,42 @@ test "sales widget embeds a real board without nesting page landmarks" {
     assert !html.contains("<main")
     assert !html.contains("pipeline.html")
 }
+
+test "money specimen picks a stage and picking it again clears it" {
+    let s = PieceState { example: .Money }
+    update_piece(mut s, .Stage(2))
+    assert s.active && s.position == 2
+    update_piece(mut s, .Stage(0))
+    assert s.active && s.position == 0
+    update_piece(mut s, .Stage(0))
+    assert !s.active
+}
+
+test "handoff specimen advances to approval and takes back one step only" {
+    let s = PieceState { example: .Handoff }
+    update_piece(mut s, .Revert)
+    assert s.position == 1
+    for _ in 0..4 { update_piece(mut s, .Advance) }
+    assert s.position == 3
+    update_piece(mut s, .Revert)
+    update_piece(mut s, .Revert)
+    assert s.position == 2
+}
+
+priv fn piece_focus_lands(mut s: PieceState, move msg: PieceMsg) -> bool {
+    let cmds: web.Cmds<PieceMsg> = web.Cmds.new()
+    piece_event(mut s, move msg, mut cmds)
+    if cmds.host.len() != 1 { return false }
+    let v: web.View<PieceMsg> = web.View.from_core(web.ViewCore.new_render(web.Store.new(), false))
+    piece_draw(s, mut v)
+    for node in v.core.tree.nodes {
+        if node.key_id == cmds.host[0].id { return true }
+    }
+    false
+}
+
+test "handoff specimen focus follows undo and back" {
+    let s = PieceState { example: .Handoff }
+    assert piece_focus_lands(mut s, .Advance)
+    assert piece_focus_lands(mut s, .Revert)
+}

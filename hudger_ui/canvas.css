@@ -62,7 +62,7 @@
   font-size: 17px;
 }
 .hc-scene header :is(h2, h3, h4, h5, h6) {
-  font: 660 23px/1.13 var(--display);
+  font: 500 23px/1.13 var(--display);
   letter-spacing: -0.025em;
 }
 .hc-scene .hc-report > header :is(h2, h3, h4, h5, h6) {

@@ -1,6 +1,6 @@
 :root {
-  --rail: 235px;
-  --pad: clamp(24px, 3vw, 56px);
+  --rail: 218px;
+  --pad: clamp(24px, 3.4vw, 60px);
 }
 .spread {
   display: flex;
@@ -14,7 +14,7 @@
 }
 #rail {
   width: var(--rail);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--soft) 62%, var(--bg));
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 20;
@@ -23,13 +23,13 @@
   flex-direction: column;
 }
 .rail-head {
-  height: 83px;
-  padding: 0 26px;
+  height: 64px;
+  padding: 0 21px;
   justify-content: space-between;
   flex: none;
 }
 .brand img {
-  width: 116px;
+  width: 120px;
 }
 .night-brand,
 [data-theme='dark'] .day-brand,
@@ -42,54 +42,88 @@
   display: block;
 }
 #rail nav {
-  padding: 4px 15px 25px;
+  padding: 9px 11px 25px;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
 }
 .nav-item {
-  height: 38px;
-  padding: 0 13px;
-  font-weight: 650;
-  color: var(--muted);
+  position: relative;
+  min-height: 35px;
+  padding: 6px 11px;
+  font: 540 13.5px/1.45 var(--font);
+  color: color-mix(in srgb, var(--ink) 62%, var(--muted));
   text-decoration: none;
-  gap: 12px;
-  border-radius: 9px;
-  margin-bottom: 2px;
+  gap: 10px;
+  border-radius: var(--md);
+  margin-bottom: 1px;
   transition:
     color 0.15s,
     background 0.15s;
 }
-.nav-item:hover {
+.nav-item:hover, #rail summary:hover {
   color: var(--ink);
-  background: var(--soft);
+  background: var(--hover);
 }
 .nav-item[aria-current] {
   color: var(--selected);
-  font-weight: 800;
+  font-weight: 680;
   background: var(--tint);
 }
-#rail h3 {
-  font: 800 11px/1.25 var(--font);
-  text-transform: uppercase;
+.nav-item[aria-current]::after {
+  content: '';
+  margin-left: auto;
+  width: 6px;
+  height: 9px;
+  flex: none;
+  background: var(--accent);
+  border-radius: 50%;
+  transform: rotate(28deg);
+}
+#rail details {
+  margin-top: 5px;
+}
+#rail details:first-of-type {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  margin-top: 14px;
+}
+#rail details[open] {
+  margin-bottom: 14px;
+}
+#rail summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 9px 11px;
+  font: 610 12.5px/1.4 var(--font);
   color: var(--muted);
-  letter-spacing: 0.09em;
-  padding: 25px 13px 10px;
+  border-radius: var(--md);
+}
+#rail summary::-webkit-details-marker {
+  display: none;
+}
+#rail summary svg {
+  transition: transform var(--fast) var(--ease);
+}
+#rail details:not([open]) summary svg {
+  transform: rotate(-90deg);
 }
 #canvas {
   margin-left: var(--rail);
 }
 .toolbar {
-  height: 68px;
+  height: 60px;
   padding: 0 var(--pad);
-  background: var(--surface);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
   gap: 4px;
 }
 .crumb {
   color: var(--muted);
   gap: 11px;
-  font-weight: 600;
+  font: 540 13px/1.4 var(--font);
 }
 .crumb a {
   color: inherit;
@@ -97,6 +131,7 @@
 }
 .crumb strong {
   color: var(--ink);
+  font-weight: 620;
 }
 .toolbar .h-btn {
   color: var(--ink);
@@ -106,10 +141,10 @@
   align-items: center;
   gap: 9px;
   border: 1px solid var(--line);
-  background: var(--soft);
-  border-radius: 10px;
-  height: 36px;
-  width: 250px;
+  background: var(--bg);
+  border-radius: var(--md);
+  height: 34px;
+  width: 212px;
   margin-left: auto;
   padding: 0 8px 0 11px;
   color: var(--muted);
@@ -123,7 +158,7 @@
   padding: 1px 5px;
   background: var(--surface);
   border: 1px solid var(--line);
-  font: 650 11px var(--font);
+  font: 520 11px var(--font);
   border-radius: 5px;
 }
 .divider {
@@ -133,8 +168,8 @@
   margin-inline: 14px 8px;
 }
 main {
-  padding: 30px var(--pad) 64px;
-  max-width: 1480px;
+  padding: 32px var(--pad) 64px;
+  max-width: 1440px;
   margin: auto;
   container-type: inline-size;
 }
@@ -142,7 +177,7 @@ main:focus {
   outline: 0;
 }
 .hero {
-  border-radius: 20px;
+  border-radius: var(--lg);
   position: relative;
   background: #efe6ff;
   color: var(--plum);
@@ -164,8 +199,8 @@ main:focus {
   mask-image: linear-gradient(to right, transparent 0%, #0002 12%, black 29%);
 }
 .hero h1 {
-  font: 750 clamp(40px, 5.05cqi, 70px)/1.04 var(--display);
-  letter-spacing: -0.045em;
+  font: 400 clamp(36px, 4.6cqi, 60px)/1.12 var(--display);
+  letter-spacing: -0.04em;
 }
 .hero span {
   align-self: flex-start;
@@ -310,7 +345,7 @@ main:focus {
   display: none;
 }
 #templates.expanded .demo-list button {
-  font: 650 30px var(--display);
+  font: 400 30px/1.22 var(--display);
   color: var(--ink);
   padding: 0 0 12px;
 }
@@ -326,8 +361,8 @@ main:focus {
   padding: 12px 0;
 }
 .docs h1 {
-  font: 730 clamp(32px, 4.8cqi, 48px)/1.1 var(--display);
-  letter-spacing: -0.035em;
+  font: 400 clamp(31px, 4.45cqi, 46px)/1.17 var(--display);
+  letter-spacing: -0.03em;
 }
 .docs .intro {
   color: var(--muted);
@@ -349,14 +384,33 @@ main:focus {
 }
 .spec > p {
   margin: 7px 0 16px;
+  max-width: 76ch;
+}
+.spec > .h-panel {
+  border-inline: 0;
+  border-radius: 0;
+  background: var(--bg);
+}
+.spec-mode .h-btn {
+  background: none;
+  border-radius: 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  box-shadow: none;
+  font-weight: 600;
+  height: 44px;
+}
+.spec-mode [aria-pressed=true] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
 }
 .spec-bar {
-  padding: 10px 16px;
+  padding: 0;
   border-bottom: 1px solid var(--line);
   gap: 4px;
 }
 .sample {
-  padding: 24px;
+  padding: clamp(14px, 3.5cqi, 36px) 0;
   min-width: 0;
 }
 .code-block {
@@ -456,18 +510,23 @@ main:focus {
 .swatch code {
   color: var(--muted);
 }
+.brand-files {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .brand-files a {
-  border-radius: 14px;
+  border-radius: var(--md);
   display: grid;
   place-items: center;
-  background: var(--mist);
-  padding: 28px;
+  background: #fafaf9;
+  padding: clamp(16px, 5cqi, 54px);
+  border: 1px solid var(--line);
 }
-.brand-files a:nth-child(2) {
-  background: var(--plum);
+.brand-files a:nth-child(even) {
+  background: #101010;
 }
 .brand-files img {
   height: 72px;
+  width: 100%;
   object-fit: contain;
 }
 .type-list > div {
@@ -499,12 +558,13 @@ main:focus {
 .corners span {
   height: 64px;
   width: 64px;
+  border-radius: var(--sm);
 }
 .corners span:nth-child(2) {
-  border-radius: 10px;
+  border-radius: var(--md);
 }
 .corners span:nth-child(3) {
-  border-radius: 16px;
+  border-radius: var(--lg);
 }
 .corners span:nth-child(4) {
   border-radius: 50%;
@@ -581,6 +641,10 @@ main:focus {
   }
   #rail {
     display: none;
+    background: var(--raised);
+  }
+  #rail .nav-item, #rail summary, .toolbar .h-btn {
+    min-height: 44px;
   }
   #app.open #rail {
     display: flex;

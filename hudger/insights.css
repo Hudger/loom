@@ -30,7 +30,7 @@
   min-width: 0;
 }
 .h-ins-title {
-  font: 650 17px/1.25 var(--display);
+  font: 630 17px/1.25 var(--font);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -115,8 +115,16 @@
   overflow: visible;
 }
 .h-ins-svg text {
-  font: 600 10.5px var(--font);
+  font: 540 10.5px var(--font);
   fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.h-graph { container-type: inline-size }
+@container (min-width:430px) {
+  .h-graph .h-ins-svg text { font-size: 9.5px }
+}
+@container (min-width:545px) {
+  .h-graph .h-ins-svg text { font-size: 8px }
 }
 .h-ins-svg .h-ins-svgval {
   fill: var(--ink);
@@ -369,7 +377,7 @@
   text-align: right;
 }
 .h-ins-fnum strong {
-  font: 700 15px/1.2 var(--display);
+  font: 630 15px/1.2 var(--font);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -448,7 +456,7 @@
   pointer-events: none;
 }
 .h-ins-donutcenter strong {
-  font: 700 23px/1.1 var(--display);
+  font: 500 23px/1.1 var(--display);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }

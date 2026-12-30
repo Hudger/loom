@@ -1,7 +1,7 @@
 namespace showroom
 
 priv fn link(slug: str, name: str, glyph: str) -> str {
-    "<a class='nav-item h-row' href='#$slug'>${hudger.icon(glyph, 19)}$name</a>"
+    "<a class='nav-item h-row' href='#$slug'>${hudger.icon(glyph, 17)}$name</a>"
 }
 
 priv fn brand() -> str {
@@ -21,42 +21,54 @@ priv fn rail() -> str {
             ${link("components", "Components", "layout-grid")}
             ${link("start", "Getting started", "book-open")}
             ${link("integrations", "Blood Web", "code")}
-            <h3>Workflows</h3>
+            <details open>
+            <summary>Workflows ${hudger.icon("chevron-down", 14)}</summary>
             ${link("generative", "Generative UI", "braces")}
             ${link("crm", "CRM widgets", "kanban")}
             ${link("web-controls", "Web controls", "blocks")}
             ${link("clay", "Clay workshop", "shapes")}
-            <h3>Foundations</h3>
+            </details>
+            <details>
+            <summary>Foundations ${hudger.icon("chevron-down", 14)}</summary>
             ${link("colors", "Colors & brand", "palette")}
             ${link("typography", "Typography", "type")}
             ${link("icons", "Icons", "shapes")}
             ${link("illustrations", "Illustrations", "flower-2")}
             ${link("motion", "Motion", "orbit")}
-            <h3>Controls</h3>
+            </details>
+            <details open>
+            <summary>Controls ${hudger.icon("chevron-down", 14)}</summary>
             ${link("buttons", "Buttons", "mouse-pointer")}
             ${link("forms", "Form controls", "toggle-on")}
             ${link("fields", "Job fields", "list")}
             ${link("navigation", "Navigation", "sidebar")}
             ${link("feedback", "Feedback", "bell")}
             ${link("overlays", "Overlays", "layers")}
-            <h3>Content</h3>
+            </details>
+            <details>
+            <summary>Content ${hudger.icon("chevron-down", 14)}</summary>
             ${link("layout", "Layout", "layout")}
             ${link("promo", "Marketing", "panel-top")}
             ${link("data", "Data display", "table")}
             ${link("charts", "Charts", "chart-column-big")}
             ${link("insights", "Business charts", "chart-pie")}
             ${link("media", "Images & pricing", "sliders")}
-            <h3>Field work</h3>
+            </details>
+            <details>
+            <summary>Field work ${hudger.icon("chevron-down", 14)}</summary>
             ${link("garden", "Plant catalog", "flower-2")}
             ${link("masonry", "Measurements", "ruler")}
             ${link("snow", "Route operations", "snowflake")}
-            <h3>Examples</h3>
+            </details>
+            <details>
+            <summary>Examples ${hudger.icon("chevron-down", 14)}</summary>
             ${link("overview", "Template preview", "panel-top")}
             ${link("studio", "Site studio", "gallery-horizontal")}
             ${link("dispatch", "Dispatch", "calendar-clock")}
             ${link("customers", "Customers", "users")}
             ${link("estimates", "Estimates", "receipt-text")}
             ${link("landing", "Landing page", "panel-top")}
+            </details>
         </nav>
     </aside>
     """
@@ -68,6 +80,7 @@ priv fn toolbar() -> str {
         ${hudger.icon_button("Open menu", "menu", "menu")}
         <a class="mobile-mark" href="#components"><img src="assets/hudger-symbol-violet.svg" alt="Hudger"></a>
         <div class="crumb h-row"><a href="#components">UI Kit</a>${hudger.icon("chevron-right", 14)}<strong>Components</strong></div>
+        ${component_path()}
         <button data-action="search" aria-label="Search the kit">${hudger.icon("search", 17)}<span>Search the kit…</span><kbd>⌘ K</kbd></button>
         <span class="divider"></span>
         <a href="https://github.com/hffmnnj/hudger-ui-kit" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${hudger.icon("github-logo", 20)}</a>
@@ -185,7 +198,6 @@ priv fn document() -> str {
         <title>Hudger UI Kit</title>
         <link rel="icon" href="assets/hudger-symbol-violet.svg">
         <link rel="preload" as="font" href="assets/manrope.woff2" crossorigin>
-        <link rel="preload" as="font" href="assets/gabarito.woff2" crossorigin>
         <link rel="stylesheet" href="assets/kit.css">
         <link rel="stylesheet" href="assets/canvas.css">
         <link rel="stylesheet" href="assets/site.css">
@@ -200,7 +212,6 @@ priv fn document() -> str {
             ${toolbar()}
             <main tabindex="-1">
                 ${hero()}
-                ${component_path()}
                 ${examples()}
                 ${catalog()}
             </main>

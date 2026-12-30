@@ -3,12 +3,6 @@
   padding: 18px 20px;
   overflow: hidden;
   min-width: 0;
-  transition: transform var(--move) var(--ease), border-color var(--fast);
-}
-.h-metric:hover,
-.h-gauge:hover {
-  transform: translateY(-2px);
-  border-color: var(--edge);
 }
 .h-metric {
   padding-bottom: 0;
@@ -19,7 +13,10 @@
 .h-metric strong,
 .h-gauge strong,
 .h-ring strong {
-  font: 650 32px/1.2 var(--display);
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
   color: var(--ink);

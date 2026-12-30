@@ -4,8 +4,7 @@
 }
 .study-flex {
   --gap: clamp(64px, 8vw, 124px);
-  --paper: #f4f2fc;
-  --display: Gabarito, Manrope, sans-serif;
+  --paper: var(--soft);
   background: var(--surface);
   font: 530 16px/1.6 var(--font);
 }
@@ -27,9 +26,9 @@
 }
 .study-flex h2,
 .fx-intro h1 {
-  font: 690 clamp(46px, 4.9vw, 75px)/1.01 var(--display);
+  font: 400 clamp(40px, 4.45vw, 69px)/1.09 var(--display);
   text-wrap: balance;
-  letter-spacing: -0.047em;
+  letter-spacing: -0.03em;
 }
 .fx-btn,
 .fx-tools,
@@ -69,7 +68,7 @@
   justify-content: center;
   padding: 15px 24px;
   min-height: 54px;
-  border-radius: 99px;
+  border-radius: var(--md);
 }
 .fx-fill {
   background: var(--accent);
@@ -113,7 +112,7 @@
   flex-shrink: 0;
 }
 .fx-mark img {
-  width: 113px;
+  width: 127px;
   height: auto;
 }
 .fx-mode,
@@ -195,17 +194,14 @@
   padding: 76px 0 86px;
 }
 .fx-intro h1 {
-  font-size: clamp(75px, 7.8vw, 128px);
-  line-height: 0.99;
-  letter-spacing: -0.055em;
+  font-size: clamp(63px, 6.65vw, 110px);
+  line-height: 1.06;
+  letter-spacing: -0.033em;
 }
 .fx-intro h1 em {
   color: #d0bbff;
-  font:
-    italic 490 0.9em/1 Literata,
-    Georgia,
-    serif;
-  letter-spacing: -0.065em;
+  font: inherit;
+  letter-spacing: inherit;
 }
 .fx-intro > p {
   margin: 30px 0 32px;
@@ -249,7 +245,7 @@
   font-weight: 620;
 }
 .fx-caller strong {
-  font: 680 20px/1.25 var(--display);
+  font: 500 20px/1.25 var(--display);
   white-space: nowrap;
   letter-spacing: -0.02em;
 }
@@ -380,7 +376,7 @@
   color: #ceb7ff;
 }
 .fx-question {
-  font: 530 clamp(26px, 2.2vw, 36px)/1.16 var(--display);
+  font: 400 clamp(26px, 2.2vw, 36px)/1.16 var(--display);
   letter-spacing: -0.023em;
   margin: 45px 0 34px;
   min-height: 3.5em;
@@ -527,7 +523,7 @@
   border: 0;
 }
 .fx-totals .fx-due {
-  font: 650 clamp(19px, 1.65vw, 26px)/1.15 var(--display);
+  font: 500 clamp(19px, 1.65vw, 26px)/1.2 var(--display);
   padding-block: 15px;
   letter-spacing: -0.02em;
 }
@@ -720,7 +716,7 @@
     min-height: 525px;
   }
   .fx-intro h1 {
-    font-size: 8.4vw;
+    font-size: 7.3vw;
   }
   .fx-intro > p {
     max-width: 42vw;
@@ -812,7 +808,7 @@
     padding: 0 0 42px;
   }
   .fx-intro h1 {
-    font-size: clamp(50px, 13.2vw, 78px);
+    font-size: clamp(37px, 11.2vw, 68px);
   }
   .fx-intro > p {
     font-size: 16px;
@@ -961,7 +957,7 @@
     width: calc(100% - 32px);
   }
   .fx-intro h1 {
-    font-size: 14vw;
+    font-size: 11.7vw;
   }
   .fx-actions {
     gap: 6px 13px;

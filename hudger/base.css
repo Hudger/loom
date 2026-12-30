@@ -5,12 +5,6 @@
   src: url(manrope.woff2);
 }
 @font-face {
-  font-family: Gabarito;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url(gabarito.woff2);
-}
-@font-face {
   font-family: 'JetBrains Mono';
   font-weight: 100 800;
   font-display: swap;
@@ -25,39 +19,41 @@
   --accent-hover: #6030dc;
   --on-accent: #fff;
   --accent-text: #6131dc;
-  --tint: #f0ebff;
-  --selected: var(--accent-text);
-  --scrim: #10092e70;
+  --tint: #eeedeb;
+  --selected: var(--ink);
+  --scrim: #16151c66;
   --focus: var(--accent-text);
-  --bg: #fafafd;
+  --bg: #ffffff;
   --surface: #fff;
-  --soft: #f6f6fa;
-  --hover: #f2f1f7;
-  --ink: #201a32;
-  --muted: #696478;
-  --line: #e6e5ee;
-  --edge: #cfcdda;
-  --field-edge: #898692;
+  --raised: #fff;
+  --soft: #f6f6f5;
+  --hover: #efefed;
+  --ink: #18161d;
+  --muted: #62606a;
+  --line: #e4e3e1;
+  --edge: #c8c7c5;
+  --field-edge: #85838a;
   --green: #06704e;
   --amber: #904814;
   --red: #b82842;
   --blue: #225da4;
   --rose: #b02f71;
-  --shadow: 0 16px 48px #21194022, 0 3px 10px #2119400b;
-  --display: Gabarito, system-ui, sans-serif;
+  --shadow: 0 14px 44px #18161d16, 0 3px 8px #18161d0b;
+  --display: Recoleta, Georgia, serif;
   --font: Manrope, system-ui, sans-serif;
   --mono: 'JetBrains Mono', monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.25, 1);
   --fast: 150ms;
   --move: 230ms;
-  --sm: 6px;
-  --md: 10px;
-  --lg: 16px;
+  --sm: 4px;
+  --md: 7px;
+  --lg: 12px;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #000000;
-  --surface: #0e0e0e;
+  --surface: #0b0b0b;
+  --raised: #141414;
   --soft: #171717;
   --hover: #202020;
   --ink: #f8f8f8;
@@ -112,14 +108,16 @@ h3,
 h4,
 h5,
 h6 {
-  font: 650 20px/1.2 var(--display);
-  letter-spacing: -0.02em;
+  font: 640 18px/1.35 var(--font);
+  letter-spacing: -0.015em;
+}
+h1,
+h2 {
+  font: 400 24px/1.24 var(--display);
+  letter-spacing: -0.023em;
 }
 h1 {
   font-size: 38px;
-}
-h2 {
-  font-size: 24px;
 }
 h4 {
   font-size: 17px;
@@ -195,9 +193,6 @@ pre {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--lg);
-  box-shadow:
-    0 2px 4px #28174e04,
-    0 1px 2px #28174e03;
   min-width: 0;
 }
 .h-icon {
@@ -217,7 +212,7 @@ pre {
   white-space: nowrap;
   user-select: none;
   border-radius: var(--md);
-  font: 700 14px/1.2 var(--font);
+  font: 620 14px/1.2 var(--font);
   letter-spacing: -0.015em;
   border: 1px solid transparent;
   text-decoration: none;
@@ -228,15 +223,14 @@ pre {
     box-shadow var(--fast);
 }
 .h-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translateY(1px);
+  box-shadow: none;
 }
 .h-btn.h-primary {
   color: var(--on-accent);
   background: var(--accent);
-  box-shadow:
-    inset 0 1px 0 #ffffff26,
-    0 2px 4px #592ebb20;
-  border-color: #3c168726;
+  box-shadow: inset 0 -2px 0 var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .h-btn.h-primary:hover:not(:disabled) {
   background: var(--accent-hover);
@@ -252,7 +246,6 @@ pre {
   background: var(--surface);
   color: var(--ink);
   border-color: var(--edge);
-  box-shadow: 0 1px 2px #28174e08;
 }
 .h-btn.h-ghost {
   color: var(--muted);
@@ -267,13 +260,13 @@ pre {
   background: var(--tint);
 }
 .h-btn.h-soft:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tint), var(--accent) 10%);
+  background: var(--line);
 }
 .h-btn.h-sm {
   height: 32px;
   padding-inline: 11px;
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: var(--md);
 }
 .h-btn.h-square {
   width: 36px;
@@ -286,14 +279,14 @@ pre {
   gap: 6px;
   min-width: 0;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 620;
 }
 .h-input {
   background: var(--surface);
   width: 100%;
   height: 40px;
   border: 1px solid var(--field-edge);
-  border-radius: 9px;
+  border-radius: var(--md);
   min-width: 0;
   padding: 0 11px;
   font: 500 14px var(--font);
@@ -349,19 +342,20 @@ textarea.h-input {
   justify-content: center;
   background: color-mix(in srgb, var(--tone) 10%, var(--surface));
   color: var(--tone);
-  font: 750 12px/1.3 var(--font);
+  font: 640 12px/1.3 var(--font);
 }
 .h-badge {
-  border-radius: 50px;
-  padding: 4px 9px;
+  border-radius: var(--sm);
+  padding: 3px 7px;
   gap: 6px;
   white-space: nowrap;
 }
 .h-badge i {
   width: 6px;
-  height: 6px;
+  height: 8px;
   background: currentColor;
   border-radius: 50%;
+  transform: rotate(28deg);
 }
 .h-avatar {
   width: 36px;
@@ -400,12 +394,12 @@ textarea.h-input {
 }
 .h-dialog {
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
   color: var(--ink);
   width: min(460px, calc(100vw - 24px));
   padding: 24px;
   box-shadow: var(--shadow);
-  border-radius: 18px;
+  border-radius: var(--lg);
   max-height: 92dvh;
   overscroll-behavior: contain;
 }

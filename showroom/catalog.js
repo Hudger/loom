@@ -13,11 +13,11 @@ const families = {
 const connected = new Set(['garden', 'masonry', 'snow'])
 const featured = [
   'charts/metrics-sparklines',
-  'charts/column-chart',
   'media/before-and-after',
-  'web-controls/opportunity-card',
-  'illustrations/clay-feature',
   'buttons/button-variants',
+  'illustrations/weather-notice',
+  'web-controls/opportunity-card',
+  'charts/column-chart',
   'insights/contribution-donut',
   'promo/split-intro',
   'forms/switches',
@@ -32,6 +32,7 @@ const records = new Map()
 let saved = new Set()
 let category = 'All'
 let visible = []
+let layout = 'grid'
 
 function describe(spec, nav) {
   const page = spec.closest('[data-page]')
@@ -52,6 +53,7 @@ function describe(spec, nav) {
   card.querySelector('a').href = route
   card.querySelector('strong').textContent = title
   card.querySelector('small').textContent = label
+  card.querySelector('code').textContent = functions[0] || group
   for (const btn of card.querySelectorAll('button')) {
     btn.setAttribute('aria-label', `${btn.title}: ${title}`)
   }
@@ -88,8 +90,9 @@ function stylesheet() {
       *, *::before, *::after { animation: none!important; transition: none!important }
       .frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(var(--scale));
         transform-origin: center; width: var(--width); container-type: inline-size; }
-      .sample { background: var(--surface); border-radius: 14px; padding: 20px;
-        box-shadow: 0 4px 16px #0001; border: 1px solid var(--line) }
+      .sample { padding: 0; pointer-events: none }
+      .sample > .h-panel, .sample > .h-clay-update, .metrics > .h-panel { background: var(--surface); }
+      .sample > .ctl-row { justify-content: center; }
       .sample > :last-child { margin-bottom: 0 }
       .frame.tall { top: 16px; transform: translateX(-50%) scale(var(--scale)); transform-origin: top }
       .frame.tall .sample { overflow: hidden }
@@ -101,7 +104,7 @@ function stylesheet() {
 }
 
 function makePreviews() {
-  if ($('#catalog').hidden) return
+  if ($('#catalog').hidden || layout === 'list') return
   for (const { card, spec, group, route } of visible) {
     const target = card.querySelector('.catalog-art')
     if (target.shadowRoot) continue
@@ -119,9 +122,9 @@ function makePreviews() {
         if (set.firstElementChild) set.replaceChildren(set.firstElementChild)
       }
     }
-    const compact = route.endsWith('/metrics-sparklines') || route.endsWith('/specimen-card')
+    const compact = /\/(metrics-sparklines|specimen-card|opportunity-card|button-variants)$/.test(route)
     const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm'].includes(group)
-    frame.style.setProperty('--width', (compact ? 326 : wide ? 710 : 490) + 'px')
+    frame.style.setProperty('--width', (compact ? 305 : wide ? 600 : 420) + 'px')
     frame.append(sample)
     root.append(frame)
   }
@@ -129,15 +132,15 @@ function makePreviews() {
 }
 
 function fitPreviews() {
-  if ($('#catalog').hidden) return
+  if ($('#catalog').hidden || layout === 'list') return
   // Measure in one batch before changing any styles. Also works before first paint
   // (print, reduced motion, background tabs), not just in an observer callback.
   const boxes = visible.map(({ card }) => {
     const host = card.querySelector('.catalog-art')
     const frame = host.shadowRoot.firstElementChild
-    const width = (host.clientWidth - 36) / frame.offsetWidth
-    const height = (host.clientHeight - 28) / frame.offsetHeight
-    const scale = Math.min(1, width, Math.max(width * 0.56, height))
+    const width = (host.clientWidth - 44) / frame.offsetWidth
+    const height = (host.clientHeight - 38) / frame.offsetHeight
+    const scale = Math.min(1, width, Math.max(width * 0.83, height))
     return { frame, scale, tall: frame.offsetHeight * scale > host.clientHeight - 8 }
   })
   for (const { frame, scale, tall } of boxes) {
@@ -180,7 +183,11 @@ function filter() {
   $('.catalog-gallery').replaceChildren(...visible.map((r) => r.card))
   makePreviews()
   $('#catalog-assembly').hidden = !shelf || !visible.length
-  $('.catalog-result').textContent = `${visible.length} ${visible.length === 1 ? 'example' : 'examples'}`
+  const count = visible.length
+  const groups = new Set(visible.map((item) => item.group)).size
+  const feedback = `${count} ${count === 1 ? 'example' : 'examples'} in ${groups} ${groups === 1 ? 'collection' : 'collections'}`
+  $('#catalog-lead').textContent = feedback
+  $('.catalog-result').textContent = feedback
   const empty = $('.catalog-empty')
   empty.hidden = !!visible.length
   if (!visible.length) {
@@ -192,10 +199,23 @@ function filter() {
   }
 }
 
+function setLayout(value) {
+  layout = value === 'list' ? 'list' : 'grid'
+  $('.catalog-gallery').dataset.layout = layout
+  for (const b of document.querySelectorAll('.catalog-layout button'))
+    b.setAttribute('aria-pressed', String(b.dataset.layout === layout))
+  makePreviews()
+}
+
 function handleClick(e) {
   const b = e.target.closest('button')
   if (!b) return
   const action = b.dataset.action
+  if (b.closest('.catalog-layout')) {
+    setLayout(b.dataset.layout)
+    try { localStorage.setItem('hudger.catalog.layout', layout) } catch {}
+    return
+  }
   if (b.dataset.filter || action === 'clear-filter') {
     category = b.dataset.filter === 'Saved' && category === 'Saved' ? 'All' : b.dataset.filter || 'All'
     if (action === 'clear-filter') $('#catalog-query').value = ''
@@ -250,9 +270,7 @@ export function initCatalog(nav) {
   for (const record of records.values()) {
     mark(record)
   }
-  const groups = new Set([...records.values()].map((r) => r.group))
-  $('#catalog-lead').textContent =
-    `${records.size} live examples in ${groups.size} collections. Copy the Blood code.`
+  try { setLayout(localStorage.getItem('hudger.catalog.layout')) } catch {}
   for (const label of new Set(['All', ...[...records.values()].map((r) => r.category)])) {
     const button = document.createElement('button')
     button.textContent = button.dataset.filter = label
@@ -268,6 +286,12 @@ export function initCatalog(nav) {
   $('#catalog-query').addEventListener('input', filter)
   $('#catalog-query').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing && visible.length) location.hash = visible[0].route
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || $('#catalog').hidden ||
+        $('dialog[open]') || $('#canvas').inert || e.target.closest('input, textarea, select, [contenteditable]')) return
+    e.preventDefault()
+    $('#catalog-query').focus()
   })
   document.addEventListener('click', handleClick)
   window.addEventListener('resize', fitPreviews)
@@ -296,6 +320,7 @@ export function showComponent() {
   const current = records.get(location.hash)
   const path = $('.component-path')
   path.hidden = !current
+  $('.crumb').hidden = !!current
   for (const r of records.values()) {
     r.spec.hidden = !!current && current.group === r.group && !connected.has(r.group) && r !== current
   }

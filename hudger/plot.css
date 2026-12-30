@@ -39,7 +39,7 @@
   gap: 10px;
 }
 .h-story strong {
-  font: 650 19px/1.25 var(--display);
+  font: 630 19px/1.25 var(--font);
   letter-spacing: -0.02em;
 }
 .h-story p {

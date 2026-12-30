@@ -5,23 +5,23 @@ description: A field service toolkit for offices, crews, and the customers who b
 colors:
   primary: "#7342F4"
   on-primary: "#FFFFFF"
-  neutral: "#FAFAFD"
+  neutral: "#FFFFFF"
   surface: "#FFFFFF"
-  on-surface: "#201A32"
-  muted: "#696478"
+  on-surface: "#18161D"
+  muted: "#62606A"
   error: "#B82842"
 typography:
   display:
-    fontFamily: Gabarito
-    fontWeight: 750
-    fontSize: 56px
-    lineHeight: 1.05
-    letterSpacing: -0.035em
+    fontFamily: Recoleta
+    fontWeight: 400
+    fontSize: 46px
+    lineHeight: 1.17
+    letterSpacing: -0.03em
   headline:
-    fontFamily: Gabarito
-    fontWeight: 650
+    fontFamily: Recoleta
+    fontWeight: 400
     fontSize: 24px
-    lineHeight: 1.2
+    lineHeight: 1.24
   body:
     fontFamily: Manrope
     fontWeight: 500
@@ -29,13 +29,13 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: Manrope
-    fontWeight: 700
+    fontWeight: 620
     fontSize: 14px
     lineHeight: 1.2
 rounded:
-  sm: 6px
-  md: 10px
-  lg: 16px
+  sm: 4px
+  md: 7px
+  lg: 12px
   full: 9999px
 spacing:
   xs: 4px
@@ -69,16 +69,17 @@ components:
 ---
 ## Overview
 
-Use the showroom to answer two questions: how does this work on a busy day, and which Blood component does it take? Start with a working crew schedule, not a screenshot.
+Lead with the work: a price and the next action in a pipeline, or the problem and its address in an inbox. Make the component easy to find, try and copy. Show the grid for visual browsing and the list for finding a Blood call.
 
 ## Colors
 
-Use the Loop artwork on Mist, never reset it in a font. Reserve solid Violet for primary actions. Color identifies work on the board; always show the service and time too.
+Use the supplied outlined Loop lockups on a quiet surface. Use the reverse artwork on black. The signature replaces the initial h; the horizontal lockup keeps the full name beside the symbol. Reserve solid Violet for actions and the brand. Show the service and time on colored appointments, and mark priority with a word as well as ink.
 
 | Token | Dark |
 |---|---|
 | bg | #000000 |
-| surface | #0E0E0E |
+| surface | #0B0B0B |
+| raised | #141414 |
 | soft | #171717 |
 | hover | #202020 |
 | ink | #F8F8F8 |
@@ -95,11 +96,11 @@ Use `--selected` for highlighted text and `--focus` for focus rings.
 
 ## Typography
 
-Gabarito gives the big type the same broad curves as the mark. Manrope for controls and records. Use tabular figures on the board, JetBrains Mono for code.
+Use Recoleta Regular (400) for page titles and major headings. Reserve Medium (500) for small display type and key figures. Use the supplied outlined wordmark with its optical spacing. Recoleta is licensed separately; builds without the webfonts fall back to Georgia or the system serif. Use Manrope 500 for reading, 620–650 for controls and record names, tabular numbers for amounts, and JetBrains Mono for code. Use ordinary sentence case for navigation and filters.
 
 ## Layout
 
-Align navigation icons on a common axis. Keep the copy clear of the van. At narrow widths stack the artwork, swap lanes for a day list, and allow the example tabs to scroll.
+Align navigation icons on a common axis. Open the active collection and keep the other groups collapsible. Leave the van illustration on the template overview. Use a single ruled sheet for connected work instead of stacking panels. On narrow screens switch the catalog filters to a select and let controls wrap before truncating a name or value.
 
 ## Elevation & Depth
 
@@ -107,13 +108,13 @@ A hairline separates the work from its surroundings. Reserve stronger shadow for
 
 ## Shapes
 
-The angled oval in each appointment echoes the counter in the Loop symbol. Use larger radii on containers than on controls.
+The angled oval on the current page and in appointments echoes the Loop. Use a 4px radius for short status labels, 7px for controls and 12px for independent containers. Reserve full rounding for genuinely circular or sliding elements.
 
 ## Components
 
 Prefer native controls. Keep the pure Blood API in hudger, browser exports in bridge and sample content in showroom. Compose new screens from functions, not copies of their output.
 
-Lead with the component library. Present each piece out of context first, with a live example and copyable Blood. Keep connected examples together when hiding another part would break the interaction.
+Show each piece with a live example and copyable Blood. Keep connected examples together when hiding another part would break the interaction. Use the stage money line for the proportions and exact values of work at each stage. Filtering and clearing must work from the text labels too. Offer a named handoff and visible Undo without requiring drag.
 
 Data displays follow [DitherUI’s chart direction](https://ditherui.dev/docs/components/chart). Draw a crisp edge over ordered pixels for continuous trends, use stripes against solid ink for comparison, and use fine ticks for goals and status history. Keep text outside masks. Preserve units, zero baselines and a readable value for every mark, including when motion is off. Never texture a label or the entire application canvas.
 
@@ -125,7 +126,7 @@ Use the same matte texture, upper-left light and violet, oat, sage and honey pal
 
 ## Do's and Don'ts
 
-Use local assets. Name icon-only actions. Don't rely on dragging or color alone. Never imply a demo sent a message or charged a card.
+Use local assets. Name icon-only actions. Don't rely on dragging or color alone. Never imply a demo sent a message or charged a card. Keep photo evidence in the record, not as a cover on every work item. Avoid social-feed styling: no nested elevated cards, avatar rows, decorative pills or hover lift on static metrics.
 
 ## Behaviors
 

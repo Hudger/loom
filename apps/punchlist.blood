@@ -261,7 +261,7 @@ pub fn punch_apply(mut s: PunchState, move msg: PunchMsg) {
             for t in mut s.tickets {
                 if t.id == id && t.assignee != name {
                     t.assignee = name.clone()
-                    t.history.push("Assigned to $name")
+                    t.history.push(if name == "Unassigned" { "Assignment cleared" } else { "Assigned to $name" })
                 }
             }
         },
@@ -298,8 +298,16 @@ pub fn punch_apply(mut s: PunchState, move msg: PunchMsg) {
     }
 }
 
-priv fn punch_event(mut s: PunchState, move msg: PunchMsg, mut _cmds: web.Cmds<PunchMsg>) {
+priv fn punch_event(mut s: PunchState, move msg: PunchMsg, mut cmds: web.Cmds<PunchMsg>) {
+    let reopening = if msg is .PunchUndo { s.last_closed.clone() } else { "" }
+    let selecting = if msg is .PunchSelect(id) { id.clone() } else { "" }
     punch_apply(mut s, msg)
+    // The undo bar leaves with the click; keep the keyboard on the reopened ticket.
+    if !reopening.is_empty() && s.selected == reopening {
+        cmds.focus(web.Id.root().child(reopening).child("row"))
+    } else if !selecting.is_empty() && s.selected == selecting {
+        cmds.focus(web.Id.root().child("ticket-heading"))
+    }
 }
 pub struct PunchRow {
     pub ticket: PunchTicket
@@ -309,6 +317,29 @@ pub struct PunchRow {
 pub struct PunchHist {
     pub idx: u64
     pub line: str
+}
+
+pub struct PunchClock {
+    pub day: str
+    pub hour: str
+}
+
+/// "Today 6:42 AM" reads as a clock with its day beneath.
+pub fn punch_clock(time: str) -> PunchClock {
+    let parts = time.split(" ")
+    if parts.len() < 2 { return PunchClock { day: "", hour: time.clone() } }
+    PunchClock { day: parts.get_cloned(0) ?? "", hour: std.text.join(parts.slice(1, parts.len()), " ") }
+}
+
+pub fn punch_owner(name: str) -> str {
+    if name == "Unassigned" { "No one yet" } else { name.clone() }
+}
+
+priv fn punch_title(tickets: Vec<PunchTicket>, id: str) -> str {
+    for t in tickets {
+        if t.id == id { return t.title.clone() }
+    }
+    id.clone()
 }
 
 pub fn punch_visible_rows(tickets: Vec<PunchTicket>, filter: PunchLane, selected: str) -> Vec<PunchRow> {
@@ -336,12 +367,17 @@ priv fn punch_row_key(r: PunchRow) -> str {
 }
 
 priv fn punch_row_body(r: PunchRow, mut v: web.View<PunchMsg>) {
-    let row_cls = if r.selected { "pli-row is-on" } else { "pli-row" }
+    let row_cls = if r.selected { "pli-row is-on" } else if r.ticket.open { "pli-row" } else { "pli-row is-closed" }
     let now = if r.selected { "true" } else { "false" }
-    v.el("button", class: row_cls) { v =>
+    let clock = punch_clock(r.ticket.time)
+    v.el("button", key: "row", class: row_cls) { v =>
         v.attr("type", "button")
         v.attr("aria-current", now)
         v.on_click(.PunchSelect(r.ticket.id.clone()))
+        v.span(class: "pli-row-time") { v =>
+            v.el("strong") { v => v.text(clock.hour) }
+            v.el("small") { v => v.text(clock.day) }
+        }
         v.span(class: "pli-row-main") { v =>
             v.span(class: "pli-row-title") { v =>
                 v.text(r.ticket.title)
@@ -350,12 +386,10 @@ priv fn punch_row_body(r: PunchRow, mut v: web.View<PunchMsg>) {
                 v.text(r.ticket.site)
             }
         }
-        v.span(class: "pli-row-meta") { v =>
+        if r.ticket.open {
             hudger_web.pli_badge(mut v, r.ticket.priority, hudger.punch_priority_kind(r.ticket.priority))
-            hudger_web.pli_badge(mut v, r.ticket.trade, "trade")
-            v.span(class: "pli-row-time") { v =>
-                v.text(r.ticket.time)
-            }
+        } else {
+            hudger_web.pli_badge(mut v, "Resolved", "closed")
         }
     }
 }
@@ -374,50 +408,77 @@ priv fn punch_rows(s: PunchState, mut v: web.View<PunchMsg>) {
     v.each(punch_visible_rows(s.tickets, s.filter, s.selected), punch_row_key, punch_row_body)
 }
 
+priv fn punch_step(mut v: web.View<PunchMsg>) {
+    v.div(class: "pli-step", role: "group", label: "Browse tickets") { v =>
+        v.el("button", key: "pli-prev", class: "pli-btn pli-arrow") { v =>
+            v.attr("type", "button")
+            v.attr("aria-label", "Previous ticket")
+            v.attr("title", "Previous ticket")
+            v.on_click(.PunchPrev)
+            hudger_web.icon(mut v, "chevron-left")
+        }
+        v.el("button", key: "pli-next", class: "pli-btn pli-arrow") { v =>
+            v.attr("type", "button")
+            v.attr("aria-label", "Next ticket")
+            v.attr("title", "Next ticket")
+            v.on_click(.PunchNext)
+            hudger_web.icon(mut v, "chevron-right")
+        }
+    }
+}
+
+priv fn punch_assign_menu(cur: PunchTicket, mut v: web.View<PunchMsg>) {
+    v.div(class: "pli-menu", role: "group", label: "Assign crew") { v =>
+        for name in hudger.punch_assignees() {
+            let active = cur.assignee == name
+            let key = hudger.punch_initials(name)
+            v.el("button", key: key, class: if active { "pli-menu-item is-on" } else { "pli-menu-item" }) { v =>
+                v.attr("type", "button")
+                v.attr("aria-pressed", if active { "true" } else { "false" })
+                v.on_click(.PunchAssign(cur.id.clone(), name.clone()))
+                v.text(if name == "Unassigned" { "Leave unassigned" } else { name.clone() })
+            }
+        }
+    }
+}
+
 priv fn punch_detail(s: PunchState, mut v: web.View<PunchMsg>) {
     let cur = punch_selected_ticket(s.tickets, s.selected, s.filter)
     if cur.id.is_empty() {
         hudger_web.pli_empty(mut v, "All clear", "No tickets in this lane. Switch filters to see the rest.")
-    } else {
+        return
+    }
+    v.div(class: "pli-detail-head") { v =>
         v.p(class: "pli-detail-kicker") { v =>
-            v.text("${cur.trade} priority ${cur.priority}")
+            hudger_web.pli_badge(mut v, cur.priority, hudger.punch_priority_kind(cur.priority))
+            hudger_web.pli_badge(mut v, cur.trade, "trade")
+            v.span(class: "pli-id") { v => v.text(cur.id) }
         }
-        v.el("h4") { v =>
-            v.text(cur.title)
+        punch_step(mut v)
+    }
+    v.el("h4", key: "ticket-heading") { v =>
+        v.attr("tabindex", "-1")
+        v.text(cur.title)
+    }
+    v.p(class: "pli-detail-site") { v =>
+        v.text(cur.site)
+    }
+    v.p(class: "pli-detail-meta") { v =>
+        v.text("Reported by ${cur.reporter} · ${cur.time}")
+    }
+    v.p(class: "pli-detail-body") { v =>
+        v.text(cur.body)
+    }
+    v.div(class: "pli-act", role: "group", label: "Assignment and resolution") { v =>
+        v.p(class: "pli-assign-now") { v =>
+            v.el("small") { v => v.text("Owner") }
+            v.el("strong") { v => v.text(punch_owner(cur.assignee)) }
         }
-        v.p(class: "pli-detail-site") { v =>
-            v.text(cur.site)
-        }
-        v.p(class: "pli-detail-meta") { v =>
-            v.text("${cur.reporter} at ${cur.time}")
-        }
-        v.p(class: "pli-detail-body") { v =>
-            v.text(cur.body)
-        }
-        v.div(class: "pli-assign") { v =>
-            v.span(class: "pli-assign-now") { v =>
-                v.text("Assigned to ${cur.assignee}")
-            }
-            v.el("button", key: "pli-assign-toggle", class: "pli-btn") { v =>
-                v.attr("type", "button")
-                v.attr("aria-expanded", if s.assign_open { "true" } else { "false" })
-                v.on_click(.PunchToggleAssign)
-                v.text(if s.assign_open { "Close" } else { "Assign" })
-            }
-        }
-        if s.assign_open {
-            v.div(class: "pli-menu", role: "group", label: "Assign crew") { v =>
-                for name in hudger.punch_assignees() {
-                    let active = cur.assignee == name
-                    let key = hudger.punch_initials(name)
-                    v.el("button", key: key, class: if active { "pli-menu-item is-on" } else { "pli-menu-item" }) { v =>
-                        v.attr("type", "button")
-                        v.attr("aria-pressed", if active { "true" } else { "false" })
-                        v.on_click(.PunchAssign(cur.id.clone(), name.clone()))
-                        v.text(name)
-                    }
-                }
-            }
+        v.el("button", key: "pli-assign-toggle", class: "pli-btn") { v =>
+            v.attr("type", "button")
+            v.attr("aria-expanded", if s.assign_open { "true" } else { "false" })
+            v.on_click(.PunchToggleAssign)
+            v.text(if s.assign_open { "Close" } else if cur.assignee == "Unassigned" { "Assign" } else { "Reassign" })
         }
         if cur.open {
             v.el("button", key: "pli-resolve", class: "pli-resolve") { v =>
@@ -428,12 +489,13 @@ priv fn punch_detail(s: PunchState, mut v: web.View<PunchMsg>) {
         } else {
             hudger_web.pli_badge(mut v, "Resolved", "closed")
         }
-        v.el("h5") { v =>
-            v.text("History")
-        }
-        v.ul(class: "pli-history") { v =>
-            v.each(punch_hist_items(cur), punch_hist_key, punch_hist_body)
-        }
+    }
+    if s.assign_open { punch_assign_menu(cur, mut v) }
+    v.el("h5") { v =>
+        v.text("History")
+    }
+    v.ul(class: "pli-history") { v =>
+        v.each(punch_hist_items(cur), punch_hist_key, punch_hist_body)
     }
 }
 priv fn punch_draw(s: PunchState, mut v: web.View<PunchMsg>) {
@@ -442,21 +504,9 @@ priv fn punch_draw(s: PunchState, mut v: web.View<PunchMsg>) {
     let total_n = s.tickets.len()
     v.section(class: "pli-wrap", label: "Dispatch inbox") { v =>
         v.header(class: "pli-top") { v =>
-            v.div(class: "pli-brand") { v =>
-                v.p(class: "pli-kicker") { v =>
-                    v.text("Field dispatch")
-                }
-                v.h3 { v =>
-                    v.text("Inbox")
-                }
-            }
-            v.p(class: "pli-sub") { v =>
-                v.text("Sample tickets reset on reload.")
-            }
-        }
-        v.div(class: "pli-toolbar") { v =>
-            v.attr("aria-live", "polite")
+            v.h3 { v => v.text("Inbox") }
             v.div(class: "pli-filters", role: "group", label: "Filter tickets") { v =>
+                v.attr("aria-live", "polite")
                 let lanes: Vec<PunchLane> = [.Open, .Closed, .All]
                 for lane in lanes {
                     let active = s.filter == lane
@@ -474,23 +524,6 @@ priv fn punch_draw(s: PunchState, mut v: web.View<PunchMsg>) {
                     }
                 }
             }
-            v.div(class: "pli-step") { v =>
-                v.el("button", key: "pli-prev", class: "pli-btn") { v =>
-                    v.attr("type", "button")
-                    v.attr("aria-label", "Previous ticket")
-                    v.on_click(.PunchPrev)
-                    v.text("Prev")
-                }
-                v.el("button", key: "pli-next", class: "pli-btn") { v =>
-                    v.attr("type", "button")
-                    v.attr("aria-label", "Next ticket")
-                    v.on_click(.PunchNext)
-                    v.text("Next")
-                }
-            }
-        }
-        if !s.last_closed.is_empty() {
-            hudger_web.pli_undo(mut v, "Resolved ${s.last_closed}", .PunchUndo, .PunchDismissUndo)
         }
         v.div(class: "pli-cols") { v =>
             v.div(class: "pli-list", role: "group", label: "Tickets") { v =>
@@ -504,6 +537,10 @@ priv fn punch_draw(s: PunchState, mut v: web.View<PunchMsg>) {
                 punch_detail(s, mut v)
             }
         }
+        if !s.last_closed.is_empty() {
+            hudger_web.pli_undo(mut v, "Resolved: ${punch_title(s.tickets, s.last_closed)}", .PunchUndo, .PunchDismissUndo)
+        }
+        v.p(class: "pli-foot") { v => v.text("Sample tickets reset on reload.") }
     }
 }
 
