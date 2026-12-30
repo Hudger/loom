@@ -62,7 +62,8 @@ priv fn toolbar() -> str {
 priv fn hero() -> str {
     """
     <div class="hero">
-        <img src="assets/foothills.webp" alt="" fetchpriority="high">
+        <img class="day-brand" src="assets/foothills.webp" alt="" width="2172" height="724" fetchpriority="high">
+        <img class="night-brand" src="assets/foothills-night.webp" alt="" width="2172" height="724">
         <div>
             <div class="h-row"><h1>Hudger UI Kit</h1><span>v0.1.0</span></div>
             <p>Components, motion, and templates<br>for field service software.</p>

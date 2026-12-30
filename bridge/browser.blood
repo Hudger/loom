@@ -14,3 +14,11 @@ pub fn can_place(busy: u32, start: u32, length: u32) -> bool { hudger.can_place(
 
 @export("next_slot")
 pub fn next_slot(busy: u32, length: u32) -> u32 { hudger.next_slot(busy, length) }
+
+/// Opaque CSS sRGB colors, supplied as 0xRRGGBB.
+@export("contrast")
+pub fn contrast(foreground: u32, background: u32) -> f64 {
+    let ink = color.from_rgba_u32(((foreground & 0xffffff) << 8) | 255)
+    let paper = color.from_rgba_u32(((background & 0xffffff) << 8) | 255)
+    color.contrast_ratio(ink.rgb(), paper.rgb())
+}

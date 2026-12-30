@@ -1,0 +1,9 @@
+namespace bridge
+
+test "contrast preserves RGB order and handles both light and dark foregrounds" {
+    assert contrast(0x000000, 0xffffff) == 21.0
+    assert contrast(0x888888, 0x888888) == 1.0
+    let red = contrast(0xff0000, 0xffffff)
+    assert red > 3.99 && red < 4.01
+    assert red == contrast(0xffffff, 0xff0000)
+}

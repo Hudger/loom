@@ -4,6 +4,7 @@ import { initGallery } from './gallery.js'
 import { initLanding } from './landing.js'
 import { initMotion } from './motion.js'
 import { initRecords } from './records.js'
+import { initContrast } from './contrast.js'
 
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
@@ -16,6 +17,14 @@ const menu = matchMedia('(max-width:980px)')
 let current = 'dispatch'
 let picker
 let sourceRequest
+
+function themeState() {
+  const dark = document.documentElement.dataset.theme === 'dark'
+  const control = $('[data-action=theme]')
+  control.setAttribute('aria-pressed', String(dark))
+  control.title = dark ? 'Switch to light' : 'Switch to dark'
+}
+themeState()
 
 function selectDemo(name) {
   current = name
@@ -175,6 +184,12 @@ document.addEventListener('click', (e) => {
     case 'theme': {
       const root = document.documentElement
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+      themeState()
+      const url = new URL(location.href)
+      if (url.searchParams.has('theme')) {
+        url.searchParams.set('theme', root.dataset.theme)
+        history.replaceState(history.state, '', url)
+      }
       try {
         localStorage.setItem('hudger.theme', root.dataset.theme)
       } catch {}
@@ -219,6 +234,7 @@ initGallery({ demo: true })
 try {
   const { instance } = await WebAssembly.instantiateStreaming(fetch('assets/hudger.wasm'), {})
   instance.exports.__wasm_call_ctors?.()
+  initContrast($('.h-contrast'), instance.exports)
   const book = initDispatch(instance.exports)
   initLanding(book)
   initRecords(instance.exports)

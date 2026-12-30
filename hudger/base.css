@@ -26,6 +26,9 @@
   --on-accent: #fff;
   --accent-text: #6131dc;
   --tint: #f0ebff;
+  --selected: var(--accent-text);
+  --scrim: #10092e70;
+  --focus: var(--accent-text);
   --bg: #fafafd;
   --surface: #fff;
   --soft: #f6f6fa;
@@ -34,6 +37,7 @@
   --muted: #696478;
   --line: #e6e5ee;
   --edge: #cfcdda;
+  --field-edge: #898692;
   --green: #06704e;
   --amber: #904814;
   --red: #b82842;
@@ -52,16 +56,20 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #15121f;
-  --surface: #211d2d;
-  --soft: #2b2639;
-  --hover: #352e44;
-  --ink: #f7f4ff;
-  --muted: #b9b3c9;
-  --line: #393348;
-  --edge: #59536b;
-  --accent-text: #c3aaff;
-  --tint: #392958;
+  --bg: #000000;
+  --surface: #0e0e0e;
+  --soft: #171717;
+  --hover: #202020;
+  --ink: #f8f8f8;
+  --muted: #ababab;
+  --line: #2b2b2b;
+  --edge: #464646;
+  --field-edge: #707070;
+  --tint: #232323;
+  --selected: #ffffff;
+  --scrim: #000a;
+  --accent-text: #bea8ff;
+  --focus: #e5e5e5;
   --green: #7ce2b5;
   --amber: #ffc47f;
   --red: #ff9cab;
@@ -145,7 +153,7 @@ summary {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid var(--accent-text);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 ::selection {
@@ -250,7 +258,7 @@ pre {
   background: var(--hover);
 }
 .h-btn.h-soft {
-  color: var(--accent-text);
+  color: var(--selected);
   background: var(--tint);
 }
 .h-btn.h-soft:hover:not(:disabled) {
@@ -279,7 +287,7 @@ pre {
   background: var(--surface);
   width: 100%;
   height: 40px;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--field-edge);
   border-radius: 9px;
   min-width: 0;
   padding: 0 11px;
@@ -298,8 +306,8 @@ textarea.h-input {
   color: var(--muted);
 }
 .h-input:focus {
-  border-color: var(--accent-text);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 16%, transparent);
 }
 .h-input:is([aria-invalid='true'], :user-invalid) {
   border-color: var(--red);
@@ -400,7 +408,7 @@ textarea.h-input {
   animation: h-rise var(--move) var(--ease);
 }
 .h-dialog::backdrop {
-  background: #10092e70;
+  background: var(--scrim);
   backdrop-filter: blur(3px);
   animation: h-fade var(--fast);
 }

@@ -1,0 +1,65 @@
+.h-contrast {
+  display: grid;
+  padding: 20px;
+  gap: 20px;
+  container-type: inline-size;
+}
+.h-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.h-pair code {
+  color: var(--muted);
+  font-size: 12px;
+}
+.h-proof {
+  display: grid;
+  gap: 8px;
+  padding: clamp(18px, 4cqi, 42px);
+  border-radius: var(--md);
+  border: 1px solid var(--line);
+  container-type: inline-size;
+}
+.h-proof strong {
+  font: 680 clamp(26px, 6cqi, 52px)/1 var(--display);
+  letter-spacing: -0.035em;
+}
+.h-contrast output {
+  flex-wrap: wrap;
+  font-weight: 650;
+}
+.h-contrast output strong {
+  font: 700 21px/1 var(--display);
+  margin-right: auto;
+}
+.h-contrast output span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: var(--sm);
+  background: var(--soft);
+}
+.h-contrast [data-pass='true'] {
+  color: var(--green);
+}
+.h-contrast [data-pass='false'] {
+  color: var(--red);
+}
+@container (max-width:430px) {
+  .h-pair {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .h-pair button {
+    grid-area: 1 / 2 / span 2;
+  }
+  .h-pair button svg {
+    transform: rotate(90deg);
+  }
+  .h-contrast output strong {
+    width: 100%;
+  }
+}
