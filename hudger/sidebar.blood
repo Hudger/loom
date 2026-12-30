@@ -1,0 +1,47 @@
+namespace hudger
+
+/// A disclosure in the full sidebar and a native popover in the icon rail.
+/// Supply only sidebar_link calls in links (no IDs or form controls).
+pub struct SidebarGroup {
+    pub title: str
+    pub glyph: str
+    pub links: str
+    pub open: bool = false
+}
+
+pub fn sidebar_link(href: str, label: str, glyph: str) -> str {
+    "<a class='h-sidebar-link h-row' href='${attr(href)}' aria-label='${attr(label)}'>${icon(glyph, 17)}<span>${text(label)}</span></a>"
+}
+
+/// Put in an aside.h-sidebar after its optional brand. Use a unique ID prefix.
+/// Both widths share one set of routes, but scroll independently.
+pub fn sidebar_navigation(id: str, label: str, primary: str, groups: Vec<SidebarGroup>) -> str {
+    let prefix = attr(id)
+    let full = ""
+    let compact = ""
+    for i in 0..groups.len() {
+        let g = groups[i]
+        let opened = if g.open { " open" } else { "" }
+        let name = attr(g.title)
+        let target = "$prefix-flyout-$i"
+        full.push("<details$opened><summary>${text(g.title)}${icon("chevron-down", 14)}</summary>${g.links}</details>")
+        compact.push("""
+        <button type="button" class="h-sidebar-group" aria-label="$name" popovertarget="$target">${icon(g.glyph, 18)}</button>
+        <div class="h-sidebar-flyout" popover id="$target" role="group" aria-label="$name">
+            <strong>${text(g.title)}</strong>${g.links}
+        </div>
+        """)
+    }
+    """
+    <div class="h-sidebar-pages">
+        <nav class="h-sidebar-full" id="$prefix-full" aria-label="${attr(label)}">$primary$full</nav>
+        <nav class="h-sidebar-icons" aria-label="${attr(label)}">$primary$compact</nav>
+    </div>
+    <div class="h-sidebar-foot">
+        <button type="button" class="h-sidebar-toggle h-row" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="$prefix-full">
+            ${icon("panel-close", 18)}<span>Collapse sidebar</span>
+        </button>
+    </div>
+    <span class="h-sidebar-hint" hidden aria-hidden="true"></span>
+    """
+}

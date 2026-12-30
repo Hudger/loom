@@ -1,4 +1,5 @@
 import { initMedia } from './media.js'
+import { themeSwitcher } from './palette.js'
 
 const $ = (selector) => document.querySelector(selector)
 const root = document.documentElement
@@ -33,10 +34,7 @@ $('.fx-demo').addEventListener(
 // Change only this tour, not the user's main kit preference.
 const paintTheme = () => mode.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'))
 paintTheme()
-mode.onclick = () => {
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
-  paintTheme()
-}
+mode.onclick = themeSwitcher(paintTheme)
 
 function menuOpen(open) {
   menu.setAttribute('aria-expanded', String(open))

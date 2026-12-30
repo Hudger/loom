@@ -8,6 +8,21 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 Start in the [component library](http://localhost:4418/#components). Browse 159 examples in a grid or list. Press `/` to filter by name or Blood function. Use `⌘ K` / `Ctrl K` to jump to workflows, revisit recent examples, open saved components or switch themes. Recent routes stay in this tab's session. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
 
+### Collapsible navigation
+
+Use **Collapse sidebar** at the bottom left to get a 64px rail. The first three icons are direct links. Select a group for its pages, or use the arrow keys and Escape. The desktop choice survives reloads without changing the phone drawer.
+
+For another app, see [the showroom shell](showroom/main.blood). Place `hudger.sidebar_navigation(id, label, primary, groups)` inside a sized `aside.h-sidebar`. Use `hudger.sidebar_link(href, label, glyph)` for the primary links and each `hudger.SidebarGroup`'s `links`; supply application-owned destinations, not arbitrary markup or elements with IDs. The kit asset pass includes the CSS and controller. This is separate from `hudger.sidebar`, the static two-column layout helper.
+
+```js
+import { initSidebar } from './assets/sidebar.js'
+const sidebar = initSidebar(document.querySelector('.h-sidebar'), { storageKey: 'myapp.sidebar' })
+sidebar.select('#jobs') // call on each route with the matching href
+// sidebar.destroy() when unmounting
+```
+
+The controller sets `data-sidebar-compact` on the document root (or a supplied `scope`). Read the same key before first paint as in [theme.js](showroom/theme.js). Keep the rail in the layout or match the fixed rail's width and breakpoint on the content as in [site.css](showroom/site.css).
+
 ### Work with an agent
 
 OpenCode discovers three project skills in [`.agents/skills`](.agents/skills/) when you open this repository. No global install is needed. Start at the kit root so the examples, generator and verification commands resolve. If your app lives in a different checkout, keep the kit available alongside it and point the agent to these guides in the kit.
@@ -56,6 +71,16 @@ import { initFields } from './assets/fields.js'
 import { initPlots } from './assets/plot.js'
 initFields(document) // sync paired date/time limits and color readout
 initPlots(document) // period selection, linked donut legend and number motion
+```
+
+For a coordinated light/dark change, import `themeSwitcher` from `./assets/palette.js` and bind its return value to the theme button once. The callback receives the applied mode for your button state and optional storage. Set the initial `data-theme` on `<html>` before paint. The kit and Flex use the same transition, but Flex never writes the kit's preference.
+
+```js
+import { themeSwitcher } from './assets/palette.js'
+const button = document.querySelector('[data-toggle-theme]')
+const reflect = mode => button.setAttribute('aria-pressed', String(mode === 'dark'))
+reflect(document.documentElement.dataset.theme)
+button.addEventListener('click', themeSwitcher(reflect))
 ```
 
 Use the [command menu](http://localhost:4418/#overlays/command-menu) for grouped actions. Render the `hudger.command_menu` example, add a trigger and an output, then bind it once. Typed commands pass data to the host; they never run code. Arrow keys move the active option, Enter selects it and Escape cancels.

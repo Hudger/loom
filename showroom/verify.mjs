@@ -30,6 +30,8 @@ for (const slug of ['index', ...pages]) {
   const refs = new Set()
   const routes = new Set(['overview', savedRoute.slice(1)])
   const navigation = new Set()
+  const shortcuts = []
+  const flyouts = new Set()
   let group
   const links = []
   const source = await Bun.file(`dist/${slug}.html`).text()
@@ -83,9 +85,20 @@ for (const slug of ['index', ...pages]) {
       }),
     )
     .on(
-      '#rail nav a',
+      '#rail .h-sidebar-full a',
       element((node) => navigation.add(node.getAttribute('href').slice(1))),
     )
+    .on('#rail .h-sidebar-icons a', element(node => {
+      assert.ok(node.getAttribute('aria-label')?.trim(), 'unnamed sidebar shortcut')
+      shortcuts.push(node.getAttribute('href').slice(1))
+    }))
+    .on('#rail [popovertarget]', element(node => {
+      const id = node.getAttribute('popovertarget')
+      assert.ok(node.getAttribute('aria-label')?.trim(), `unnamed group: ${id}`)
+      assert.ok(!flyouts.has(id), `ambiguous sidebar group: ${id}`)
+      flyouts.add(id)
+      refs.add(id)
+    }))
     .on('section.spec > h2', {
       element() {
         assert.ok(navigation.has(group), `missing component navigation: ${group}`)
@@ -118,6 +131,10 @@ for (const slug of ['index', ...pages]) {
       },
     })
     .transform(source)
+  if (slug === 'index') {
+    assert.ok(flyouts.size > 0, 'missing sidebar flyouts')
+    assert.deepEqual(shortcuts, [...navigation], 'compact navigation must reach every full route once, in order')
+  }
   for (const id of refs) assert.ok(ids.has(id), `${slug}: missing label or control ${id}`)
   for (const target of links)
     assert.ok(ids.has(target) || (slug === 'index' && routes.has(target)), `${slug}: missing #${target}`)

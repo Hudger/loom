@@ -1,0 +1,209 @@
+/* Layout both navigation modes at their final width. Only the outer
+   edge moves; labels never wrap and the two scroll positions stay put. */
+.h-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--soft) 62%, var(--bg));
+  border-right: 1px solid var(--line);
+  width: var(--rail, 218px);
+  overflow: clip;
+}
+.h-sidebar-pages {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.h-sidebar-pages nav {
+  position: absolute;
+  inset: 0 auto 0 0;
+  padding: 8px 11px 25px;
+  width: calc(var(--rail, 218px) - 1px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.h-sidebar-link, .h-sidebar-group, .h-sidebar-toggle {
+  position: relative;
+  min-height: 36px;
+  padding: 6px 12px;
+  font: 540 13.5px/1.45 var(--font);
+  color: color-mix(in srgb, var(--ink) 62%, var(--muted));
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--md);
+  margin-bottom: 1px;
+  transition: color var(--fast), background-color var(--fast);
+}
+.h-sidebar :is(.h-sidebar-link, summary, .h-sidebar-group, .h-sidebar-toggle):hover,
+.h-sidebar-group:has(+ :popover-open) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.h-sidebar .h-sidebar-link[aria-current],
+.h-sidebar .h-sidebar-group:has(+ .h-sidebar-flyout [aria-current]) {
+  color: var(--selected);
+  font-weight: 680;
+  background: var(--tint);
+}
+.h-sidebar-full .h-sidebar-link[aria-current]::after,
+.h-sidebar-flyout .h-sidebar-link[aria-current]::after {
+  content: '';
+  margin-left: auto;
+  width: 6px;
+  height: 9px;
+  flex: none;
+  background: var(--accent);
+  border-radius: 50%;
+  transform: rotate(28deg);
+  animation: rail-mark var(--move) var(--ease);
+}
+@keyframes rail-mark {
+  from { opacity: 0; transform: translateX(-3px) rotate(28deg) scale(0.65); }
+}
+.h-sidebar details {
+  margin-top: 5px;
+}
+.h-sidebar details:first-of-type {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  margin-top: 14px;
+}
+.h-sidebar details[open] {
+  margin-bottom: 14px;
+}
+.h-sidebar summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 9px 11px;
+  font: 610 12.5px/1.4 var(--font);
+  color: var(--muted);
+  border-radius: var(--md);
+}
+.h-sidebar summary::-webkit-details-marker { display: none }
+.h-sidebar summary svg { transition: transform var(--fast) var(--ease) }
+.h-sidebar details:not([open]) summary svg { transform: rotate(-90deg) }
+
+.h-sidebar-pages .h-sidebar-icons {
+  width: 63px;
+  padding-inline: 10px;
+  opacity: 0;
+  visibility: hidden;
+  interactivity: inert;
+  pointer-events: none;
+  scrollbar-width: none;
+}
+.h-sidebar-icons > :is(a, button) {
+  display: flex;
+  width: 43px;
+  justify-content: center;
+  align-items: center;
+}
+.h-sidebar-icons > a span { display: none }
+.h-sidebar-group {
+  height: 40px;
+  margin-bottom: 3px;
+}
+.h-sidebar-group:first-of-type { margin-top: 28px }
+.h-sidebar-group:first-of-type::before {
+  content: '';
+  position: absolute;
+  top: -14px;
+  inset-inline: 5px;
+  border-top: 1px solid var(--line);
+}
+.h-sidebar-icons > a[aria-current]::after,
+.h-sidebar-group:has(+ .h-sidebar-flyout [aria-current])::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.h-sidebar-foot {
+  flex: none;
+  padding: 8px 11px;
+  border-top: 1px solid var(--line);
+}
+.h-sidebar-toggle {
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  margin: 0;
+}
+.h-sidebar-toggle span { pointer-events: none }
+.h-sidebar-toggle svg [data-p=p2] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: rotate var(--move) var(--ease);
+}
+.h-sidebar-toggle[aria-expanded=false] svg [data-p=p2] { rotate: 180deg }
+.h-sidebar-flyout, .h-sidebar-hint {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  border-radius: var(--lg);
+  padding: 6px;
+  width: 216px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.h-sidebar-flyout strong {
+  display: block;
+  padding: 6px 11px 9px;
+  font: 650 12px/1.4 var(--font);
+  color: var(--muted);
+}
+.h-sidebar-hint {
+  translate: 0 -50%;
+  width: max-content;
+  font: 590 12.5px/1.4 var(--font);
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: var(--md);
+  color: var(--bg);
+  background: var(--ink);
+}
+.h-sidebar-flyout:popover-open, .h-sidebar-hint:not([hidden]) {
+  animation: sidebar-arrive var(--fast) var(--ease);
+}
+@keyframes sidebar-arrive {
+  from { opacity: 0; transform: translateX(-5px) }
+}
+@media screen and (width > 980px) {
+  [data-sidebar-compact] .h-sidebar { width: 64px }
+  [data-sidebar-compact] .h-sidebar-full {
+    opacity: 0;
+    pointer-events: none;
+    interactivity: inert;
+    visibility: hidden;
+  }
+  [data-sidebar-compact] .h-sidebar-icons {
+    opacity: 1;
+    visibility: visible;
+    interactivity: auto;
+    pointer-events: auto;
+  }
+  [data-sidebar-compact] .h-sidebar-toggle span { opacity: 0 }
+  [data-sidebar-motion] .h-sidebar { transition: width var(--move) var(--ease) }
+  [data-sidebar-motion] .h-sidebar-pages nav,
+  [data-sidebar-motion] .h-sidebar-toggle span {
+    transition: opacity var(--fast) var(--ease), visibility var(--fast);
+  }
+}
+@media (max-width: 980px) {
+  .h-sidebar-foot { display: none }
+  .h-sidebar .h-sidebar-icons { display: none }
+}
+@media (max-width: 980px), (pointer: coarse) {
+  .h-sidebar .h-sidebar-link, .h-sidebar summary, .h-sidebar-toggle, .h-sidebar-group { min-height: 44px }
+}
