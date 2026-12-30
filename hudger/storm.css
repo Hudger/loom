@@ -165,14 +165,15 @@
 .st-bar {
   grid-column: 1 / -1;
   height: 6px;
-  border-radius: 99px;
+  mask-image: var(--chart-fine-ticks);
+  border-radius: 1px;
   background: var(--fl-track, #e4eaf1);
   overflow: hidden;
 }
 .st-bar i {
   display: block;
   height: 100%;
-  border-radius: 99px;
+  border-radius: inherit;
   background: var(--fl-signal, #e4570b);
   transition: width 0.25s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
@@ -221,7 +222,7 @@
   border-radius: 99px;
   background: var(--fl-track, #e4eaf1);
   overflow: hidden;
-  mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px);
+  mask-image: var(--chart-ticks);
 }
 .st-meter i {
   display: block;

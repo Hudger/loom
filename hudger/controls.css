@@ -344,7 +344,7 @@
   border-radius: 999px;
   background: var(--soft);
   overflow: hidden;
-  mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px);
+  mask-image: var(--chart-ticks);
 }
 .h-progress::-webkit-progress-bar {
   background: var(--soft);

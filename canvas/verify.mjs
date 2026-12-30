@@ -74,7 +74,7 @@ wasm.blood_free(input, bytes.length)
 async function fileBytes(path) {
   return Bun.file(`dist/assets/${path}`).bytes()
 }
-for (const example of ['quote', 'welcome', 'visit', 'week']) {
+for (const example of ['quote', 'welcome', 'visit', 'week', 'capacity']) {
   const text = await Bun.file(`canvas/examples/${example}.json`).text()
   const html = await standalone(scene, text, fileBytes, true)
   assert.ok(html.includes('data-theme="dark"'))
@@ -82,6 +82,14 @@ for (const example of ['quote', 'welcome', 'visit', 'week']) {
   assert.doesNotMatch(html, /<(?:script|link)\b|src="assets\/|url\((?!["']?data:)/i)
   if (example === 'welcome') assert.ok(html.includes('src="data:image/png;base64,iVBOR'))
   if (example === 'visit') assert.match(html, /<button disabled type='button'/)
+  if (example === 'week' || example === 'capacity') {
+    // A chart may render correctly online but lose its texture when the
+    // generator exports a single script-free HTML file without network access.
+    assert.match(html, /--hudger-dither:url\("data:image\/svg\+xml,/)
+    assert.match(html, /\.h-ink-dither\s*\{[^}]*mask-image:\s*var\(--hudger-dither\)/)
+    if (example === 'capacity') assert.match(html, /<i class="h-ink-dither"><\/i>/)
+    else assert.match(html, /<polygon [^>]*class="h-ink-dither"/)
+  }
   await Bun.write(`out/canvas-${example}.html`, html)
 }
 const literal = 'assets/clay/map.png'

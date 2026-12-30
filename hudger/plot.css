@@ -1,12 +1,25 @@
-/* DitherUI-inspired chart ink. Masks recolor with their series; text and hit
-   targets sit outside them so the pattern cannot reduce label contrast. */
+/* DitherUI-inspired ink. Only mask data marks, never their labels, target
+   markers or hit areas. SVG tile sizes use the chart's own viewBox units. */
+:root {
+  --chart-ticks: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px);
+  --chart-fine-ticks: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+  --chart-slash: repeating-linear-gradient(-45deg, #000 0 2px, #0003 2px 5px);
+  --chart-check: repeating-conic-gradient(#000 0 25%, #0005 0 50%);
+  --chart-dense: radial-gradient(#0004 0 1px, #000 1.2px);
+}
 .h-ink-dither {
-  mask: var(--hudger-dither) 0 0 / 16px 100% repeat-x;
+  mask-image: var(--hudger-dither);
+  mask-size: var(--dither-pitch, 16px) 100%;
+  mask-repeat: repeat-x;
   mask-origin: fill-box;
   mask-clip: fill-box;
 }
+.h-spark { --dither-pitch: 11px; }
+.h-trace { --dither-pitch: 30px; }
+.h-ins-svg { --dither-pitch: 10px; }
+.h-comparison-ink { --dither-pitch: 260px; }
 .h-ink-stripe {
-  mask-image: repeating-linear-gradient(-45deg, #000 0 2px, #0003 2px 5px);
+  mask-image: var(--chart-slash);
 }
 .h-ink-hatch {
   mask-image:
@@ -14,7 +27,11 @@
     repeating-linear-gradient(45deg, #000 0 1.25px, transparent 1.25px 6px);
 }
 .h-ink-fade {
-  mask-image: linear-gradient(#000, #0002);
+  mask-image: linear-gradient(#000, #0002), var(--chart-dense);
+  mask-composite: intersect;
+  mask-size: auto, 6px 6px;
+  mask-origin: fill-box;
+  mask-clip: fill-box;
 }
 .h-change {
   display: inline-flex;
@@ -318,6 +335,8 @@
   border-radius: 3px;
   height: 100%;
   background: var(--tone);
+  mask-image: var(--chart-dense);
+  mask-size: 4px 4px;
   transform-origin: bottom;
   animation: h-pulse-rise 0.44s var(--ease) calc(var(--i) * 18ms) backwards;
   transition: opacity var(--fast);

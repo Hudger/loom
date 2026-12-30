@@ -79,15 +79,22 @@ function describe(spec, nav) {
 // The miniature is a frozen copy of the actual sample. Its shadow boundary keeps
 // IDs, radio groups and event delegation separate from the working components.
 let previewSheet
-function stylesheet() {
-  if (!previewSheet) {
+let loadingSheet = false
+async function loadPreviews() {
+  if (loadingSheet) return
+  loadingSheet = true
+  try {
+    // Serializing cssRules loses pending shorthand values when a longhand
+    // overrides them (masks, variable fonts, etc.). Reuse the exact versioned
+    // responses the page loaded instead, sharing one sheet across all previews.
+    const links = [...document.querySelectorAll('head > link[rel=stylesheet]')]
+    const sources = await Promise.all(links.map(async ({ href }) => {
+      const response = await fetch(href, { mode: 'same-origin', cache: 'force-cache' })
+      if (!response.ok) throw Error('Preview stylesheet unavailable')
+      return response.text()
+    }))
     const sheet = new CSSStyleSheet()
-    const rules = [...document.querySelectorAll('link[rel=stylesheet]')].flatMap((link) =>
-      [...link.sheet.cssRules].filter((rule) => rule.type !== CSSRule.PAGE_RULE).map((rule) => rule.cssText),
-    )
-    sheet.replaceSync(
-      rules.join('\n') +
-        `
+    sheet.replaceSync(sources.join('\n') + `
       *, *::before, *::after { animation: none!important; transition: none!important }
       .frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(var(--scale));
         transform-origin: center; width: var(--width); container-type: inline-size; }
@@ -97,20 +104,29 @@ function stylesheet() {
       .sample > :last-child { margin-bottom: 0 }
       .frame.tall { top: 16px; transform: translateX(-50%) scale(var(--scale)); transform-origin: top }
       .frame.tall .sample { overflow: hidden }
-    `,
-    )
+    `)
     previewSheet = sheet
+  } catch {
+    toast('Could not load previews. Switch to List or reload the page.')
+    return
+  } finally {
+    loadingSheet = false
   }
-  return previewSheet
+  // A filter, layout or route may have changed while loading.
+  makePreviews()
 }
 
 function makePreviews() {
   if ($('#catalog').hidden || layout === 'list') return
+  if (!previewSheet) {
+    void loadPreviews()
+    return
+  }
   for (const { card, spec, group, route } of visible) {
     const target = card.querySelector('.catalog-art')
     if (target.shadowRoot) continue
     const root = target.attachShadow({ mode: 'open' })
-    root.adoptedStyleSheets = [stylesheet()]
+    root.adoptedStyleSheets = [previewSheet]
     const frame = document.createElement('div')
     frame.className = 'frame'
     const sample = spec.querySelector('.sample').cloneNode(true)
@@ -133,7 +149,7 @@ function makePreviews() {
 }
 
 function fitPreviews() {
-  if ($('#catalog').hidden || layout === 'list') return
+  if (!previewSheet || $('#catalog').hidden || layout === 'list') return
   // Measure in one batch before changing any styles. Also works before first paint
   // (print, reduced motion, background tabs), not just in an observer callback.
   const boxes = visible.map(({ card }) => {

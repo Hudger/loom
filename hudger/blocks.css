@@ -208,7 +208,7 @@ input.dsh-note {
 }
 
 .dsh-track {
-  mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+  mask-image: var(--chart-fine-ticks);
   height: 10px;
   overflow: hidden;
   border-radius: 0;
