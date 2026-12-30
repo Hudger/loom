@@ -8,6 +8,28 @@ const nav = $('.fx-nav')
 
 initMedia($('#result'))
 
+// A reply can be replaced by the next answer directly under the pointer.
+// Keep a rapid second tap from answering twice or immediately undoing Book.
+let lastPress
+$('.fx-demo').addEventListener(
+  'click',
+  (event) => {
+    if (!event.detail || !event.target.closest('.fx-replies, .fx-crew .fx-fill')) return
+    const { timeStamp, clientX, clientY } = event
+    if (
+      lastPress &&
+      timeStamp - lastPress.timeStamp < 330 &&
+      Math.hypot(clientX - lastPress.clientX, clientY - lastPress.clientY) < 12
+    ) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    lastPress = { timeStamp, clientX, clientY }
+  },
+  true,
+)
+
 // Change only this tour, not the user's main kit preference.
 const paintTheme = () => mode.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'))
 paintTheme()

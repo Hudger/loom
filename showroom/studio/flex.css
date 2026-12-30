@@ -118,8 +118,8 @@
 }
 .fx-mode,
 .fx-menu {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -142,7 +142,7 @@
   display: block;
 }
 .fx-ink {
-  min-height: 42px;
+  min-height: 44px;
   padding: 9px 18px;
   background: var(--ink);
   color: var(--surface);
@@ -426,6 +426,7 @@
 }
 .fx-callfoot button {
   min-height: 44px;
+  min-width: 44px;
 }
 .fx-person {
   gap: 16px;
@@ -536,6 +537,11 @@
 }
 .fx-crew {
   grid-template-columns: 1.07fr 1fr;
+}
+@media (min-width: 861px) {
+  .fx-ticket {
+    grid-area: 1 / 1;
+  }
 }
 .fx-yard {
   object-fit: cover;
@@ -739,9 +745,6 @@
   .fx-call-head > div + div p {
     max-width: 52ch;
   }
-  .fx-crew .fx-copy {
-    grid-row: 1;
-  }
   .fx-pair,
   .fx-call-head,
   .fx-faq {
@@ -784,7 +787,6 @@
     width: calc(100% - 28px);
   }
   .fx-ink {
-    min-height: 40px;
     padding: 8px 13px;
     font-size: 13px;
     gap: 6px;
@@ -945,9 +947,11 @@
   }
 }
 @media (max-width: 369px) {
-  .fx-mode,
-  .fx-menu {
-    width: 36px;
+  .fx-tools {
+    gap: 0;
+  }
+  .fx-ink {
+    padding-inline: 9px;
   }
   .fx-nav .fx-mark img {
     width: 80px;

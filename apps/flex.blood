@@ -134,7 +134,6 @@ priv fn flex_call(s: Flex, mut v: web.View<FlexMsg>) {
         }
         v.h3(key: "question", class: "fx-question") { v =>
             v.attr("tabindex", "-1")
-            v.attr("aria-live", "polite")
             v.text(text)
         }
         v.div(class: "fx-replies") { v =>
@@ -199,7 +198,6 @@ priv fn flex_record(s: Flex, mut v: web.View<FlexMsg>) {
             }
         }
         v.div(class: "fx-facts") { v =>
-            v.attr("aria-live", "polite")
             flex_fact(mut v, "leaf", "Project", if s.step == .Scope { "Awaiting details" } else { job })
             flex_fact(mut v, "house", "Crew note", if details { access_note(s) } else { "Not added yet" })
             flex_fact(mut v, "calendar-clock", "Site visit", if s.step == .Saved { visit_date(s) } else { "Not scheduled" })
@@ -278,29 +276,31 @@ priv fn flex_slot(mut v: web.View<FlexMsg>, key: str, day: str, crew: str, wed: 
     }
 }
 
+priv fn flex_ticket(s: Flex, day: str, crew: str, mut v: web.View<FlexMsg>) {
+    let job = if s.edging { "42 sq ft of stone, 46 ft of edging" } else { "42 sq ft of stone" }
+    let scope = if s.planting { "$job, plants and mulch" } else { job.clone() }
+    v.div(class: "fx-ticket") { v =>
+        v.el("img", class: "fx-yard") { v => v.attr("src", "assets/path-before.webp"); v.attr("alt", "Maya’s side yard before work") }
+        v.div(class: "fx-order") { v =>
+            v.div(class: "fx-line") { v =>
+                v.span { v => v.text("Work order  /  1042") }
+                if s.booked { hudger_web.badge(mut v, "Booked", .Green) }
+                else { hudger_web.badge(mut v, "Preview", .Neutral) }
+            }
+            v.h3 { v => v.text("Maya Reed · ${hudger.whole_price(project(s))}") }
+            flex_fact(mut v, "map-pin", "Job site", "184 Willow Lane, Fort Collins")
+            flex_fact(mut v, "truck", "$day · 8 AM", crew)
+            flex_fact(mut v, "clipboard-list", "Load list", scope)
+            flex_fact(mut v, "house", "Access", access_note(s))
+        }
+    }
+}
+
 priv fn flex_crew(s: Flex, mut v: web.View<FlexMsg>) {
     let day = if s.wednesday { "Wed, May 12" } else { "Tue, May 11" }
     let crew = if s.wednesday { "Mara’s crew" } else { "Devyn’s crew" }
-    let job = if s.edging { "42 sq ft of stone, 46 ft of edging" } else { "42 sq ft of stone" }
-    let scope = if s.planting { "$job, plants and mulch" } else { job.clone() }
     v.section(class: "fx-wrap fx-pair fx-crew") { v =>
         v.attr("id", "crew")
-        v.div(class: "fx-ticket") { v =>
-            v.el("img", class: "fx-yard") { v => v.attr("src", "assets/path-before.webp"); v.attr("alt", "Maya’s side yard before work") }
-            v.div(class: "fx-order") { v =>
-                v.attr("aria-live", "polite")
-                v.div(class: "fx-line") { v =>
-                    v.span { v => v.text("Work order  /  1042") }
-                    if s.booked { hudger_web.badge(mut v, "Booked", .Green) }
-                    else { hudger_web.badge(mut v, "Preview", .Neutral) }
-                }
-                v.h3 { v => v.text("Maya Reed · ${hudger.whole_price(project(s))}") }
-                flex_fact(mut v, "map-pin", "Job site", "184 Willow Lane, Fort Collins")
-                flex_fact(mut v, "truck", "$day · 8 AM", crew)
-                flex_fact(mut v, "clipboard-list", "Load list", scope)
-                flex_fact(mut v, "house", "Access", access_note(s))
-            }
-        }
         v.div(class: "fx-copy") { v =>
             v.p(class: "fx-kicker") { v => v.text("03   /   The schedule") }
             v.h2 { v => v.text("Give the crew the whole story.") }
@@ -325,6 +325,7 @@ priv fn flex_crew(s: Flex, mut v: web.View<FlexMsg>) {
             v.button("book", if s.booked { "Change day" } else { "Book sample job" }, if s.booked { .Reopen } else { .Book }, class: "fx-btn fx-fill")
             if s.booked { v.link("#result", class: "fx-more") { v => v.text("See the result"); hudger_web.icon(mut v, "arrow-right") } }
         }
+        flex_ticket(s, day, crew, mut v)
     }
 }
 
