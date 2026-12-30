@@ -1,8 +1,8 @@
 namespace showroom
 
-pub fn code_block(snippet: str) -> str {
+pub fn code_block(snippet: str, copy_label: str = "Copy code") -> str {
     """
-    <div class="code-block"><pre><code>${hudger.text(snippet)}</code></pre>${hudger.icon_button("Copy code", "copy", "copy-code", .Outline)}</div>
+    <div class="code-block"><pre><code>${hudger.text(snippet)}</code></pre>${hudger.icon_button(copy_label, "copy", "copy-code", .Outline)}</div>
     """
 }
 
@@ -172,6 +172,14 @@ priv fn start() -> str {
     <h2>Run the showroom</h2>
     <p>Install Blood 0.0.26, Clang 16+, wasm-ld, Bun and Caddy. From the repository root:</p>
     ${code_block("bun install --frozen-lockfile\nblood pkg fetch\nbun run verify\nbun run preview")}
+    <h2>Work with an agent</h2>
+    <p>Open this repository in OpenCode. It picks up three project skills from <code>.agents/skills</code>. Copy a request to try one.</p>
+    <h3>Build a component</h3>
+    ${code_block("Use hudger-ui to build a crew availability filter in Blood Web.\nInclude an empty state and a keyboard-accessible reset.", "Copy component prompt")}
+    <h3>Generate a <a href="#generative">Canvas scene</a></h3>
+    ${code_block("Use hudger-generative-ui. Tomorrow, 6 of 8 visits are booked.\nOnly allow review_route. Validate and return just the JSON.", "Copy Canvas prompt")}
+    <h3>Plan a <a href="#clay">clay illustration</a></h3>
+    ${code_block("Use hudger-clay to prepare a lilac measuring tape icon recipe.\nTransparent background, sway loop. Do not generate yet.", "Copy clay prompt")}
     <h2>Start an interactive screen</h2>
     <p>Use <strong>hudger_web</strong> with Blood Web. The <a href="#integrations">two-path demo</a> shows a service quote with typed messages alongside its framework-free version. Both compute prices with the same Blood function.</p>
     <h2>Compose in Blood</h2>

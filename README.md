@@ -6,6 +6,18 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 Start in the [component library](http://localhost:4418/#components). Filter by collection, name or Blood function. Press `⌘ K` / `Ctrl K` from anywhere for individual results. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
 
+### Work with an agent
+
+OpenCode discovers three project skills in [`.agents/skills`](.agents/skills/) when you open this repository. No global install is needed. Start at the kit root so the examples, generator and verification commands resolve. If your app lives in a different checkout, keep the kit available alongside it and point the agent to these guides in the kit.
+
+| Skill | Example request |
+| --- | --- |
+| [`hudger-ui`](.agents/skills/hudger-ui/SKILL.md) | Build a crew availability filter in Blood Web. Include an empty state and a keyboard-accessible reset. |
+| [`hudger-generative-ui`](.agents/skills/hudger-generative-ui/SKILL.md) | Return a validated Canvas scene: six of eight visits booked for tomorrow. Only allow `review_route`. |
+| [`hudger-clay`](.agents/skills/hudger-clay/SKILL.md) | Prepare a recipe for a lilac measuring tape with a transparent sway loop. Do not generate yet. |
+
+Use the first for application code, the second for runtime documents and the third for art. The [quick start](http://localhost:4418/#start) includes prompts you can copy. Generating new artwork requires the [OpenCode image integration](clay/README.md#make-a-new-one); using the artwork, preparing recipes and rendering Canvas do not.
+
 ### Generate UI from structured data
 
 [Hudger Canvas](http://localhost:4418/#generative) turns versioned agent JSON into real components using the same Blood renderer natively and in WebAssembly. Edit eight working scenes, try a form, inspect host events, and download the schema or a static snapshot. [Integration guide](canvas/README.md) · [example documents](canvas/examples/).
