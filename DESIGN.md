@@ -118,6 +118,8 @@ Show each piece with a live example and copyable Blood. Keep connected examples 
 
 Data displays follow [DitherUI’s chart direction](https://ditherui.dev/docs/components/chart). Draw a crisp edge over ordered pixels for continuous trends, use stripes against solid ink for comparison, and use fine ticks for goals and status history. Keep text outside masks. Preserve units, zero baselines and a readable value for every mark, including when motion is off. Never texture a label or the entire application canvas.
 
+Apply this to small bars and progress indicators too, including generated Canvas scenes, thumbnails and exports. Use the shared `--chart-ticks`, `--chart-fine-ticks`, `--chart-slash`, `--chart-check` and `--chart-dense` masks in `hudger/plot.css`. For `.h-ink-dither`, set `--dither-pitch` in the SVG’s coordinate space. Aim for roughly two screen pixels per dot at the intended width. Check both the real example and its thumbnail: a pattern that collapses to a solid fill at small sizes does not pass.
+
 Let a selected figure change a shared chart. Distinguish the preceding period by a dashed line and a named date range. Hover is for inspection; a click or arrow key keeps a reading selected. Offer day buttons for touch and a route from the total to the records behind it. The [Stripe analytics](https://docs.stripe.com/payments/analytics) comparison and [Attio reporting](https://attio.com/help/reference/managing-your-data/dashboard-and-reports/build-a-sales-reporting-dashboard) views are useful references for this pattern.
 
 ## Illustration
