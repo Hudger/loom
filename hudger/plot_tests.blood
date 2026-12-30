@@ -1,0 +1,58 @@
+namespace hudger
+
+test "area uses the same vertical scale in linear and stepped plots" {
+    let values: Vec<Bar> = [Bar { label: "<spring>", value: 0 }, Bar { label: "summer", value: 4294967295u32 }]
+    let linear = area_chart("Growth", values, "h")
+    let step = area_chart("Growth", values, "h", ChartStyle { ink: .Stripe }, .Step)
+    assert linear.contains("points=\"0,240 1000,20 ")
+    assert step.contains("points=\"0,240 1000,240 1000,20 ")
+    assert step.contains("4294967295h")
+    assert step.contains("h-ink-stripe")
+    assert linear.contains("h-ink-dither")
+    assert !linear.contains("<spring>")
+    assert step.contains("&lt;spring&gt;")
+    assert area_chart("Growth", [], "").contains("No data yet")
+}
+
+test "paired bars share a baseline including zero volume" {
+    let data: Vec<BarPair> = [BarPair { label: "Feb", first: 100, second: 20 }, BarPair { label: "Mar", first: 0, second: 200 }]
+    let out = paired_bars("Visits", "Plan", "Actual", data, ChartStyle { ink: .Hatch })
+    assert out.contains("--height:50%")
+    assert out.contains("--height:10%")
+    assert out.contains("--height:0%")
+    assert out.contains("--height:100%")
+    assert out.contains("h-ink-hatch")
+    assert out.contains("<td>100</td><td>20</td>")
+    assert bar_chart("Visits", [Bar { label: "A", value: 0 }], "").contains("--height:0%")
+}
+
+test "tick gauges cap covered ticks without hiding overbooking" {
+    let over = tick_gauge(Gauge { label: "<Booked>", value: 48, target: 36, unit: "h" })
+    assert over.contains("width:100%")
+    assert over.contains("48h</strong> of 36h")
+    assert !over.contains("<Booked>")
+    let unset = tick_gauge(Gauge { label: "Calls", value: 1, target: 0 })
+    assert unset.contains("No target")
+    assert unset.contains("width:0%")
+}
+
+test "period switcher escapes labels and preserves only trusted bodies" {
+    let panel = chart_periods("<Revenue>", [
+        ChartPeriod { label: "Jun", body: "<strong>Up</strong>" },
+        ChartPeriod { label: "Jul <sale>", body: "<strong>Down</strong>" },
+    ], 10)
+    assert !panel.contains("<Revenue>")
+    assert !panel.contains("<sale>")
+    assert panel.contains("value='1' selected")
+    assert panel.contains("<strong>Down</strong>")
+    assert chart_periods("No dates", []).contains("No data yet")
+}
+
+test "trend badges expose a deterioration even without seeing color" {
+    assert trend_badge("-4%").contains("trending-down")
+    assert trend_badge("−4%").contains("trending-down")
+    assert trend_badge("+4%").contains("trending-up")
+    assert trend_badge("").is_empty()
+    assert !trend_badge("+<error>").contains("<error>")
+    assert !pulse_strip("June", [PulseDay { date: "Jun 9", status: "<alert>" }]).contains("<alert>")
+}

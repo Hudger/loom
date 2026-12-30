@@ -221,6 +221,7 @@
   border-radius: 99px;
   background: var(--fl-track, #e4eaf1);
   overflow: hidden;
+  mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px);
 }
 .st-meter i {
   display: block;
