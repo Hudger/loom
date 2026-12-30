@@ -16,14 +16,14 @@
   line-height: 1.6;
   font-size: 13px;
 }
-:is([data-page='crm'], [data-page='reports'], [data-page='scheduling']) .spec > .h-panel > .sample {
+:is([data-page='crm'], [data-page='reports'], [data-page='scheduling'], [data-page='billing']) .spec > .h-panel > .sample {
   padding: clamp(14px, 2cqi, 24px) 0;
 }
-:is([data-page='crm'], [data-page='reports'], [data-page='scheduling']).single-component {
+:is([data-page='crm'], [data-page='reports'], [data-page='scheduling'], [data-page='billing']).single-component {
   max-width: none;
 }
 @container (max-width: 510px) {
-  :is([data-page='crm'], [data-page='reports'], [data-page='scheduling']) .spec > .h-panel > .sample {
+  :is([data-page='crm'], [data-page='reports'], [data-page='scheduling'], [data-page='billing']) .spec > .h-panel > .sample {
     padding: 12px 0;
   }
 }

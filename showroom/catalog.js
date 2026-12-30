@@ -3,7 +3,7 @@ import { componentRoute, composition, matches, normalize, searchRank } from './c
 
 const $ = (selector) => document.querySelector(selector)
 const families = {
-  CRM: ['crm', 'web-controls', 'reports'],
+  CRM: ['crm', 'web-controls', 'reports', 'billing'],
   Controls: ['buttons', 'navigation', 'feedback', 'overlays'],
   Forms: ['forms', 'fields'],
   Data: ['data', 'charts', 'insights'],
@@ -17,6 +17,7 @@ const workflowAliases = {
   '#crm/crew-day-sheet': ['day sheet', 'daysheet'],
   '#reports/operations-dashboard': ['dashboard', 'reports', 'analytics'],
   '#scheduling/visit-planner': ['schedule', 'planner', 'booking', 'appointments'],
+  '#billing/invoice-worklist': ['invoices', 'invoice', 'receivables', 'collections'],
 }
 const featured = [
   'reports/operations-dashboard',
@@ -25,6 +26,7 @@ const featured = [
   'charts/metrics-sparklines',
   'illustrations/weather-notice',
   'scheduling/crew-availability',
+  'billing/aging-filters',
   'web-controls/opportunity-card',
   'reports/service-breakdown',
   'promo/split-intro',
@@ -182,7 +184,7 @@ function makePreviews() {
       }
     }
     const compact = /\/(metrics-sparklines|specimen-card|opportunity-card|button-variants)$/.test(route)
-    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports', 'scheduling'].includes(group)
+    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports', 'scheduling', 'billing'].includes(group)
       && route !== '#reports/service-breakdown'
     frame.style.setProperty('--width', (compact ? 305 : wide ? 600 : 420) + 'px')
     frame.append(sample)
