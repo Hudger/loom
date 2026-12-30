@@ -282,7 +282,7 @@ export function initClayLab(root) {
   }
   select(current)
   render()
-  fetch(new URL('./recipe.wasm', import.meta.url))
+  fetch(import.meta.resolve('./recipe.wasm'))
     .then((response) => {
       if (!response.ok) throw Error()
       return response.arrayBuffer()

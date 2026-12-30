@@ -156,7 +156,7 @@ async function showSource() {
   const request = new AbortController()
   sourceRequest = request
   try {
-    const res = await fetch(`assets/${current}.blood`, { signal: request.signal })
+    const res = await fetch(`assets/${current}.blood`, { signal: request.signal, cache: 'no-cache' })
     if (!res.ok) throw Error('Source unavailable')
     const code = await res.text()
     if (request.signal.aborted) return
@@ -278,7 +278,7 @@ all('.h-photos').forEach(initPhotos)
 initBloom($('[data-page=garden]'))
 storm = initStorm($('[data-page=snow]'))
 try {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch('assets/hudger.wasm'), {})
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(import.meta.resolve('./hudger.wasm')), {})
   instance.exports.__wasm_call_ctors?.()
   initContrast($('.h-contrast'), instance.exports)
   initCare($('[data-page=integrations] .h-care[data-area]'), instance.exports)

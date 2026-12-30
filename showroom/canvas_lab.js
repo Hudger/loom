@@ -4,7 +4,7 @@ import { standalone } from './standalone.js'
 import { copy, toast } from './ui.js'
 
 async function get(path) {
-  const response = await fetch(`assets/${path}`)
+  const response = await fetch(`assets/${path}`, { cache: 'no-cache' })
   if (!response.ok) throw Error(`Unable to load ${path}`)
   return response.text()
 }
@@ -79,7 +79,7 @@ export function initCanvasLab(root) {
     setStatus('Loading the local Blood renderer…')
     try {
       const [loaded, registry, files] = await Promise.all([
-        loadCanvas(),
+        loadCanvas(import.meta.resolve('./canvas.wasm')),
         get('canvas-catalog.json'),
         Promise.all(
           examples.map(async ({ dataset: { scene } }) => [scene, await get(`scenes/${scene}.json`)]),
@@ -132,7 +132,7 @@ export function initCanvasLab(root) {
         engine,
         input.value,
         async (path) => {
-          const file = await fetch(`assets/${path}`)
+          const file = await fetch(`assets/${path}`, { cache: 'no-cache' })
           if (!file.ok) throw Error('Could not load the export assets.')
           return new Uint8Array(await file.arrayBuffer())
         },

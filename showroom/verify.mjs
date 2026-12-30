@@ -1,12 +1,23 @@
 // Run after a fresh build. Check what consumers actually receive, including the rendered source tabs.
 import { $ } from 'bun'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { takeoff } from '../hudger/masonry.js'
 import { componentRoute, composition, matches, normalize } from './component-index.js'
 
 const pages = (await Bun.file('out/sites.txt').text()).trim().split('\n')
 assert.equal(new Set(pages).size, pages.length, 'duplicate Studio slug')
 const required = new Set()
+const scripts = new Map()
+const versions = new Map()
+let imports
+function checkVersion(url) {
+  const [path, query] = url.split('?')
+  assert.match(query ?? '', /^v=[a-f0-9]{16}$/, `unversioned asset: ${url}`)
+  if (versions.has(path)) assert.equal(versions.get(path), query, `conflicting revisions: ${path}`)
+  versions.set(path, query)
+  required.add(path)
+}
 const snippets = []
 const components = []
 const webViews = []
@@ -22,6 +33,12 @@ for (const slug of ['index', ...pages]) {
   const links = []
   const source = await Bun.file(`dist/${slug}.html`).text()
   assert.ok(!source.includes('<i data-ki='), `unresolved icon in ${slug}`)
+  const map = source.match(/<script type="importmap">([^<]+)<\/script>/)
+  assert.ok(map && map.index < source.indexOf('<script type="module"'), `missing or late import map: ${slug}`)
+  const current = JSON.parse(map[1]).imports
+  imports ??= current
+  assert.deepEqual(current, imports, `inconsistent import map: ${slug}`)
+  scripts.set(slug, new Set())
   new HTMLRewriter()
     .on(
       '*',
@@ -43,7 +60,10 @@ for (const slug of ['index', ...pages]) {
         }
         for (const attr of ['src', 'href', 'data-bw-src']) {
           const dest = node.getAttribute(attr)
-          if (dest?.startsWith('assets/')) required.add(dest.split(/[?#]/)[0])
+          if (dest?.startsWith('assets/')) {
+            checkVersion(dest)
+            if (node.tagName === 'script' && attr === 'src') scripts.get(slug).add(dest.split('?')[0])
+          }
           if (dest?.match(/^[a-z][a-z0-9-]*\.html(?:[?#]|$)/)) {
             assert.ok(pages.includes(dest.split('.')[0]), `${slug}: missing page ${dest}`)
           }
@@ -105,7 +125,7 @@ for (const slug of ['index', ...pages]) {
       `stale Blood source for ${slug}`,
     )
     if (source.includes('data-bw-island=')) {
-      assert.ok(source.includes('assets/blood-boot.min.js'), `${slug}: missing Blood Web runtime`)
+      assert.ok(scripts.get(slug).has('assets/blood-boot.min.js'), `${slug}: missing Blood Web runtime`)
       assert.equal(
         await Bun.file(`dist/assets/${slug}-app.blood`).text(),
         await Bun.file(`apps/${slug}.blood`).text(),
@@ -114,15 +134,26 @@ for (const slug of ['index', ...pages]) {
   }
 }
 // Check the browser imports as well as the visible script tags.
+for (const [specifier, url] of Object.entries(imports)) {
+  assert.ok(url.startsWith(`${specifier}?v=`), `incorrect import target: ${specifier}`)
+  checkVersion(url.slice(2))
+}
 const parseImports = new Bun.Transpiler({ loader: 'js', target: 'browser' })
 for (const file of required) {
   const asset = Bun.file(`dist/${file}`)
   assert.ok(asset.size > 0, `missing ${file}`)
+  const hash = createHash('sha256').update(await asset.bytes()).digest('hex').slice(0, 16)
+  assert.equal(versions.get(file), `v=${hash}`, `stale revision: ${file}`)
+  if (file.endsWith('.css')) {
+    for (const [, font] of (await asset.text()).matchAll(/url\(([\w-]+\.woff2[^)]*)\)/g))
+      checkVersion(`assets/${font}`)
+  }
   if (!file.endsWith('.js')) continue
   for (const ref of parseImports.scanImports(await asset.text())) {
-    if (ref.path.startsWith('./')) required.add('assets/' + ref.path.slice(2))
+    if (ref.path.startsWith('./')) assert.ok(imports[`./assets/${ref.path.slice(2)}`], `unmapped ${ref.path} in ${file}`)
   }
 }
+for (const wasm of ['hudger', 'canvas', 'recipe']) assert.ok(imports[`./assets/${wasm}.wasm`])
 for (const name of ['plant', 'calendar', 'truck', 'coins', 'map', 'mail', 'weather', 'tools', 'garden', 'watering-can']) {
   for (const ext of ['png', 'gif']) {
     const path = `assets/clay/${name}.${ext}`
@@ -170,11 +201,11 @@ for (const file of [
   assert.ok((await Bun.file(file).text()).includes(revision), `unmatched runtime pin in ${file}`)
 const web = await Bun.file('dist/fairway.html').text()
 const plain = await Bun.file('dist/fairway-plain.html').text()
-assert.ok(web.includes('data-bw-island="fairway"') && !web.includes('src="assets/fairway.js"'))
+assert.ok(web.includes('data-bw-island="fairway"') && !scripts.get('fairway').has('assets/fairway.js'))
 assert.ok(
   !plain.includes('data-bw-island=') &&
-    !plain.includes('blood-boot') &&
-    plain.includes('src="assets/fairway.js"'),
+    !scripts.get('fairway-plain').has('assets/blood-boot.min.js') &&
+    scripts.get('fairway-plain').has('assets/fairway.js'),
 )
 for (const match of ['5,000 sq ft', '4 visits at $56 each', '$224', 'Review plan']) {
   assert.ok(web.includes(match) && plain.includes(match), `inconsistent initial quote: ${match}`)
