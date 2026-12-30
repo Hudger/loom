@@ -1,5 +1,5 @@
 import { copy, toast } from './ui.js'
-import { componentRoute, composition, matches, normalize } from './component-index.js'
+import { componentRoute, composition, matches, normalize, searchRank } from './component-index.js'
 
 const $ = (selector) => document.querySelector(selector)
 const families = {
@@ -11,17 +11,24 @@ const families = {
   'Field work': ['garden', 'masonry', 'snow'],
 }
 const connected = new Set(['garden', 'masonry', 'snow'])
+const workflowAliases = {
+  '#crm/sales-pipeline': ['pipeline', 'deals', 'kanban'],
+  '#crm/dispatch-inbox': ['inbox', 'messages'],
+  '#crm/crew-day-sheet': ['day sheet', 'daysheet'],
+  '#reports/operations-dashboard': ['dashboard', 'reports', 'analytics'],
+}
 const featured = [
-  'reports/daily-comparison',
-  'charts/metrics-sparklines',
+  'reports/operations-dashboard',
   'media/before-and-after',
   'buttons/button-variants',
+  'charts/metrics-sparklines',
   'illustrations/weather-notice',
   'web-controls/opportunity-card',
   'reports/service-breakdown',
-  'insights/contribution-donut',
   'promo/split-intro',
   'forms/switches',
+  'insights/contribution-donut',
+  'reports/daily-comparison',
   'charts/striped-step-area',
   'data/activity-timeline',
   'fields/budget-radio-cards',
@@ -34,6 +41,7 @@ let saved = new Set()
 let category = 'All'
 let visible = []
 let layout = 'grid'
+let returnCard
 
 function describe(spec, nav) {
   const page = spec.closest('[data-page]')
@@ -46,7 +54,8 @@ function describe(spec, nav) {
   const category = Object.keys(families).find((k) => families[k].includes(group)) || 'More'
   const example = spec.querySelector('.view-source samp')?.textContent || ''
   const functions = [...`${code} ${example}`.matchAll(/\b(?:hudger(?:_web)?|apps)\.\w+/g)].map((m) => m[0])
-  const text = normalize([title, label, category, ...functions, description].join(' '))
+  const aliases = workflowAliases[route] ?? []
+  const text = normalize([title, label, category, ...functions, ...aliases, description].join(' '))
   const rank = featured.indexOf(route.slice(1))
   spec.dataset.route = route
   const card = $('#catalog-card').content.firstElementChild.cloneNode(true)
@@ -70,6 +79,7 @@ function describe(spec, nav) {
     card,
     code,
     text,
+    aliases,
     functions,
     category,
     rank: rank < 0 ? Infinity : rank,
@@ -104,6 +114,31 @@ async function loadPreviews() {
       .sample > :last-child { margin-bottom: 0 }
       .frame.tall { top: 16px; transform: translateX(-50%) scale(var(--scale)); transform-origin: top }
       .frame.tall .sample { overflow: hidden }
+      .frame.overview { width: var(--report-width, 580px) }
+      .overview .h-report-period, .overview .h-report-ledger, .overview .h-report-inspect { display: none }
+      .overview .h-report { gap: 14px }
+      .overview .h-report-panels { gap: 14px }
+      .overview .h-comparison-chart { height: 143px; margin-block: 16px 10px }
+      .overview .h-report-plot, .overview .h-report-mix { padding: 12px 18px }
+      .overview .h-service-share { padding-block: 6px; gap: 6px }
+      .overview .h-indicator { padding-block: 12px }
+      .mix .h-report-caption { display: none }
+      .mix .h-service-share { padding-block: 8px }
+      @container (max-width: 760px) {
+        .overview .h-report-mix, .overview .h-indicator:nth-child(n+3) { display: none }
+      }
+      .frame.picture { inset: 0; width: 100%; transform: none }
+      .picture .sample, .picture .h-reveal, .picture .h-reveal img { height: 100% }
+      .picture .h-reveal { --split: var(--preview-edge, 50%)!important; border-radius: 0 }
+      .picture .h-reveal figcaption { display: none }
+      .picture .h-reveal img { aspect-ratio: auto; min-height: 0 }
+      @media (prefers-reduced-motion: no-preference) {
+        .picture .h-reveal img + img { transition: clip-path var(--reveal) var(--ease)!important }
+        .picture .h-reveal div { transition: left var(--reveal) var(--ease)!important }
+      }
+      .frame.button-set .ctl-row { display: grid; grid-template-columns: repeat(2, 1fr); }
+      .button-set .ctl-row :nth-child(3) { display: none }
+      .frame.deal .h-deal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--md); padding: 16px; }
     `)
     previewSheet = sheet
   } catch {
@@ -129,6 +164,11 @@ function makePreviews() {
     root.adoptedStyleSheets = [previewSheet]
     const frame = document.createElement('div')
     frame.className = 'frame'
+    if (route === '#reports/operations-dashboard') frame.classList.add('overview')
+    if (route === '#reports/service-breakdown') frame.classList.add('mix')
+    if (route === '#media/before-and-after') frame.classList.add('picture')
+    if (route === '#buttons/button-variants') frame.classList.add('button-set')
+    if (route === '#web-controls/opportunity-card') frame.classList.add('deal')
     const sample = spec.querySelector('.sample').cloneNode(true)
     sample.hidden = false
     // Show the lead example instead of shrinking a whole collection to thumbnail size.
@@ -140,7 +180,8 @@ function makePreviews() {
       }
     }
     const compact = /\/(metrics-sparklines|specimen-card|opportunity-card|button-variants)$/.test(route)
-    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports'].includes(group) && route !== '#reports/service-breakdown'
+    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm', 'reports'].includes(group)
+      && route !== '#reports/service-breakdown'
     frame.style.setProperty('--width', (compact ? 305 : wide ? 600 : 420) + 'px')
     frame.append(sample)
     root.append(frame)
@@ -157,7 +198,8 @@ function fitPreviews() {
     const frame = host.shadowRoot.firstElementChild
     const width = (host.clientWidth - 44) / frame.offsetWidth
     const height = (host.clientHeight - 38) / frame.offsetHeight
-    const scale = Math.min(1, width, Math.max(width * 0.83, height))
+    const fit = frame.matches('.overview, .mix')
+    const scale = Math.min(1, width, fit ? height : Math.max(width * 0.72, height))
     return { frame, scale, tall: frame.offsetHeight * scale > host.clientHeight - 8 }
   })
   for (const { frame, scale, tall } of boxes) {
@@ -196,7 +238,10 @@ function filter() {
   }
   const list = shelf ? [...saved].map((route) => records.get(route)) : [...records.values()]
   visible = list.filter((r) => (category === 'All' || shelf || category === r.category) && found(r, query))
-  if (category === 'All' && !query) visible.sort((a, b) => a.rank - b.rank)
+  const featured = category === 'All' && !query
+  if (featured) visible.sort((a, b) => a.rank - b.rank)
+  if (query && !shelf) visible.sort((a, b) => searchRank(a, query) - searchRank(b, query))
+  $('.catalog-gallery').classList.toggle('featured', featured)
   $('.catalog-gallery').replaceChildren(...visible.map((r) => r.card))
   makePreviews()
   $('#catalog-assembly').hidden = !shelf || !visible.length
@@ -225,6 +270,11 @@ function setLayout(value) {
 }
 
 function handleClick(e) {
+  const link = e.target.closest('.catalog-card a')
+  if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    returnCard = { link, scroll: window.scrollY }
+  }
+  if (e.target.closest('#rail a, .mobile-mark, .h-command-results')) returnCard = undefined
   const b = e.target.closest('button')
   if (!b) return
   const action = b.dataset.action
@@ -317,19 +367,42 @@ export function initCatalog(nav) {
   filter()
 }
 
-export function componentSearch(query, results, close) {
-  if (!query) return
-  const hits = [...records.values()].filter((r) => found(r, query))
-  const titleHit = (r) => Number(normalize(r.title).includes(normalize(query)))
-  hits.sort((a, b) => titleHit(b) - titleHit(a))
-  for (const r of hits) {
-    const link = document.createElement('a')
-    link.href = r.route
-    link.textContent = r.title
-    link.appendChild(document.createElement('small')).textContent = r.label
-    link.onclick = close
-    results.append(link)
+export function componentSearch(query) {
+  const hits = []
+  for (const r of records.values()) {
+    const rank = searchRank(r, query)
+    if (Number.isFinite(rank)) hits.push({ route: r.route, title: r.title, detail: r.label, rank })
   }
+  return hits.sort((a, b) => a.rank - b.rank)
+}
+
+export function componentInfo(route) {
+  const r = records.get(route)
+  return r && { route, title: r.title, detail: r.label }
+}
+
+export function openSaved() {
+  returnCard = undefined
+  category = 'Saved'
+  $('#catalog-query').value = ''
+  filter()
+  if (location.hash !== '#components') location.hash = '#components'
+  else {
+    window.scrollTo(0, 0)
+    $('#catalog-saved').focus()
+  }
+}
+
+export function restoreCatalog() {
+  if (!returnCard || $('#catalog').hidden) return false
+  const { link, scroll } = returnCard
+  returnCard = undefined
+  if (!link.isConnected) return false
+  window.scrollTo(0, scroll)
+  link.focus({ preventScroll: true })
+  const rect = link.getBoundingClientRect()
+  if (rect.top < 0 || rect.bottom > innerHeight) link.scrollIntoView({ block: 'center' })
+  return true
 }
 
 export function showComponent() {

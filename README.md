@@ -6,7 +6,7 @@ A UI library for landscape and field service software. **Blood 0.0.26** is the l
 
 [**Try the Hudger CRM landing page**](http://localhost:4418/flex.html). Call a sample landscaper as Maya, change her quote, print it, and schedule the work. The [page](showroom/flex.blood) combines a [Blood Web island](apps/flex.blood) with the kit’s photo comparison and FAQ controls. The script can be read aloud when the browser has a local English voice. There’s no microphone, call service or CRM write. Sample data resets on reload. Link directly to [the estimate](http://localhost:4418/flex.html#estimate) or [the work order](http://localhost:4418/flex.html#crew) to skip the call.
 
-Start in the [component library](http://localhost:4418/#components). Browse 146 examples in a grid or list. Press `/` to filter by name or Blood function, or `⌘ K` / `Ctrl K` from anywhere for individual results. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
+Start in the [component library](http://localhost:4418/#components). Browse 147 examples in a grid or list. Press `/` to filter by name or Blood function. Use `⌘ K` / `Ctrl K` to jump to workflows, revisit recent examples, open saved components or switch themes. Recent routes stay in this tab's session. Each example has a preview, copyable Blood and a shareable address such as [Job fields / Service address](http://localhost:4418/#fields/service-address). The [template preview](http://localhost:4418/#overview) and [Studio](http://localhost:4418/#studio) remain separate references. See [DESIGN.md](DESIGN.md) for the visual language.
 
 ### Work with an agent
 
@@ -50,6 +50,22 @@ import { initFields } from './assets/fields.js'
 import { initPlots } from './assets/plot.js'
 initFields(document) // sync paired date/time limits and color readout
 initPlots(document) // period selection, linked donut legend and number motion
+```
+
+Use the [command menu](http://localhost:4418/#overlays/command-menu) for grouped actions. Render the `hudger.command_menu` example, add a trigger and an output, then bind it once. Typed commands pass data to the host; they never run code. Arrow keys move the active option, Enter selects it and Escape cancels.
+
+```html
+<button type="button" aria-haspopup="dialog" aria-controls="job-actions">Job actions</button>
+<output id="choice"></output>
+<script type="module">
+  import { initCommands } from './assets/command.js'
+  const trigger = document.querySelector('[aria-controls="job-actions"]')
+  const menu = initCommands(document.getElementById('job-actions'), {
+    select({ key }) { document.getElementById('choice').value = key },
+  })
+  trigger.onclick = () => menu.open()
+  // Before unmounting: trigger.onclick = null; menu.destroy()
+</script>
 ```
 
 The chart direction draws on [DitherUI charts](https://ditherui.dev/docs/components/chart) and [analytics blocks](https://ditherui.dev/docs/blocks/analytics-blocks). These are original Blood, CSS and SVG implementations. The asset pass creates the shared ordered-dither mask locally. No React, Recharts, remote assets or chart service.

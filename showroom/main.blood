@@ -82,7 +82,7 @@ priv fn toolbar() -> str {
         <a class="mobile-mark" href="#components"><img src="assets/hudger-symbol-violet.svg" alt="Hudger"></a>
         <div class="crumb h-row"><a href="#components">UI Kit</a>${hudger.icon("chevron-right", 14)}<strong>Components</strong></div>
         ${component_path()}
-        <button data-action="search" aria-label="Search the kit">${hudger.icon("search", 17)}<span>Search the kit…</span><kbd>⌘ K</kbd></button>
+        <button data-action="search" aria-label="Search the kit" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-controls="finder">${hudger.icon("search", 17)}<span>Jump to…</span><kbd>⌘ K</kbd></button>
         <span class="divider"></span>
         <a href="https://github.com/hffmnnj/hudger-ui-kit" target="_blank" rel="noopener" class="h-btn h-ghost h-square" title="GitHub" aria-label="GitHub repository">${hudger.icon("github-logo", 20)}</a>
         <button class="h-btn h-square h-ghost" data-action="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
@@ -218,10 +218,7 @@ priv fn document() -> str {
                 ${catalog()}
             </main>
         </div>
-        <dialog class="h-dialog" id="finder" aria-label="Find a component">
-            <div class="h-row">${hudger.icon("search")}<input type="search" aria-label="Search" placeholder="Find components, templates, and more…">${hudger.icon_button("Close search", "x", "close-search")}</div>
-            <div class="results"></div>
-        </dialog>
+        ${hudger.command_menu("finder", "Search the kit", [], "Search components, pages or actions…")}
         <dialog class="h-dialog" id="source" aria-label="Template source">
             <div class="spread"><h3>Blood source</h3>${hudger.icon_button("Close source", "x", "close-source")}</div>
             <div class="code-block"><pre><code></code></pre>${hudger.icon_button("Copy code", "copy", "copy-code", .Outline)}</div>

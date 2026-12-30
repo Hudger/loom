@@ -11,7 +11,9 @@ import { initBloom } from './bloom.js'
 import { initStorm } from './storm.js'
 import { initMasonry } from './masonry.js'
 import { initCare } from './care.js'
-import { initCatalog, componentSearch, showComponent } from './catalog.js'
+import { initCatalog, restoreCatalog, showComponent } from './catalog.js'
+import { initCommands } from './command.js'
+import { initFinder } from './finder.js'
 import { initFields } from './fields.js'
 import { initPlots } from './plot.js'
 import { initClayLab } from './clay_lab.js'
@@ -21,8 +23,6 @@ const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
 const nav = all('#rail nav a')
 const templates = all('[data-template]')
-const finder = $('#finder')
-const search = $('#finder input')
 const source = $('#source')
 const menu = matchMedia('(max-width:980px)')
 let current = 'dispatch'
@@ -103,52 +103,10 @@ function route() {
   showComponent()
 }
 
-function results() {
-  const query = search.value.toLowerCase().trim()
-  const matches = $('.results')
-  matches.replaceChildren()
-  componentSearch(query, matches, () => finder.close())
-  if (query)
-    for (const site of all('.study-link')) {
-      const heading = site.querySelector('h2')
-      if (!site.closest('section').textContent.toLowerCase().includes(query)) continue
-      const link = document.createElement('a')
-      link.href = site.href
-      link.textContent = heading.textContent
-      link.appendChild(document.createElement('small')).textContent = 'Site studio ↗'
-      matches.append(link)
-    }
-  for (const a of nav) {
-    const page = document.querySelector(`[data-page="${a.hash.slice(1)}"]`)
-    const headings = page ? [...page.querySelectorAll('h2:not(.spec h2)')].map((e) => e.textContent) : []
-    const label = a.textContent
-    const sub = a.hash !== '#studio' && headings.find((h) => h.toLowerCase().includes(query))
-    if (!label.toLowerCase().includes(query) && !sub) continue
-    const result = a.cloneNode(true)
-    result.removeAttribute('aria-current')
-    result.className = ''
-    if (query && sub) result.appendChild(document.createElement('small')).textContent = sub
-    result.onclick = () => {
-      finder.close()
-      if (query && sub)
-        requestAnimationFrame(() => {
-          const h = [...page.querySelectorAll('h2')].find((el) => el.textContent === sub)
-          h?.scrollIntoView({ block: 'center' })
-        })
-    }
-    matches.append(result)
-  }
-  if (!matches.children.length)
-    matches.appendChild(document.createElement('p')).textContent = 'No matches. Try “forms” or “charts”.'
-}
-
 function openSearch() {
   if ($('dialog[open]')) return
   if (document.body.classList.contains('open')) toggleRail(false)
-  search.value = ''
-  results()
-  finder.showModal()
-  search.focus()
+  finder.open()
 }
 
 async function showSource() {
@@ -168,19 +126,8 @@ async function showSource() {
   }
 }
 
-search.oninput = results
-finder.onkeydown = (e) => {
-  const links = all('#finder a')
-  const index = links.indexOf(document.activeElement)
-  if (e.key === 'Enter' && index < 0 && document.activeElement === search) links[0]?.click()
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault()
-    if (e.key === 'ArrowDown') (links[index + 1] || search).focus()
-    else (index < 0 ? links.at(-1) : links[index - 1] || search)?.focus()
-  }
-}
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+  if (!e.isComposing && !e.altKey && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     openSearch()
   }
@@ -194,7 +141,7 @@ document.addEventListener('click', (e) => {
     tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   if (e.target.closest('#rail a') && document.body.classList.contains('open')) toggleRail(false)
-  if (e.target.matches('dialog') && (e.target === finder || e.target === source)) {
+  if (e.target === source) {
     const bounds = e.target.getBoundingClientRect()
     if (
       e.clientX < bounds.left ||
@@ -237,9 +184,6 @@ document.addEventListener('click', (e) => {
     case 'search':
       openSearch()
       break
-    case 'close-search':
-      finder.close()
-      break
     case 'close-source':
       source.close()
       break
@@ -263,12 +207,19 @@ document.addEventListener('click', (e) => {
 
 selectDemo(current)
 initCatalog(nav)
+const finder = initFinder(nav)
+const jobs = initCommands($('#job-actions'), {
+  select(item) {
+    $('[data-job-choice]').textContent = `Selected: ${item.title} · ${item.key}`
+  },
+})
+$('[data-job-commands]').onclick = () => jobs.open()
 initFields(document)
 initPlots(document)
 window.addEventListener('hashchange', () => {
   sourceRequest?.abort()
   route()
-  $('main').focus({ preventScroll: true })
+  if (!restoreCatalog()) $('main').focus({ preventScroll: true })
 })
 route()
 initMotion()

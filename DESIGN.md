@@ -102,6 +102,8 @@ Use Recoleta Regular (400) for page titles and major headings. Reserve Medium (5
 
 Align navigation icons on a common axis. Open the active collection and keep the other groups collapsible. Leave the van illustration on the template overview. Use a single ruled sheet for connected work instead of stacking panels. On narrow screens switch the catalog filters to a select and let controls wrap before truncating a name or value.
 
+Use `--space-1` through `--space-6` on a 4px grid for controls and rows. Reserve `--space-8` and `--space-12` for separating sections. Use `--float-shadow` for elevated search and dialogs, never as a standing border for every card. In command menus, keep keyboard focus in the field while moving the active result. Return focus on cancel and restore the selected card on return.
+
 ## Elevation & Depth
 
 A hairline separates the work from its surroundings. Reserve stronger shadow for floating surfaces.
@@ -134,7 +136,7 @@ Use local assets. Name icon-only actions. Don't rely on dragging or color alone.
 
 ## Behaviors
 
-Use quiet motion on intent. Short moves settle within 240ms; Kineticons play on focus or hover. Respect reduced motion. Keep undo near the last change.
+Use `--snap` (100ms) for press feedback, `--fast` (150ms) for local color changes and `--move` (230ms) for moving a surface. Settle with `--ease` and dismiss with `--ease-exit`. Reserve `--reveal` (360ms) for an occasional chart or illustration, never a delay before interaction. Kineticons play on focus or hover. Respect reduced motion. Keep undo near the last change.
 
 ## Surfaces
 
