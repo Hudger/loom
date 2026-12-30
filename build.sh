@@ -4,6 +4,7 @@ set -euo pipefail
 mkdir -p out dist/assets
 blood build showroom.main -o out/showroom
 out/showroom
+bun showroom/web-sources.mjs
 blood build bridge.total --target wasm32-unknown --emit cdylib -o dist/assets/hudger.wasm
 blood build browser.bw_call --target wasm32-unknown-unknown --emit cdylib --opt z --lto full -o dist/assets/apps.wasm
 bun hudger/assets.mjs out/showroom.html dist out/sites.txt

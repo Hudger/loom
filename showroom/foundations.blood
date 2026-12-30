@@ -6,7 +6,21 @@ pub fn code_block(snippet: str) -> str {
     """
 }
 
-pub fn spec(title: str, description: str, demo: str, snippet: str) -> str {
+pub fn spec(title: str, description: str, demo: str, snippet: str, view: str = "", file: str = "pieces") -> str {
+    let model = if file == "pipeline" { "<a href='assets/sales-model.blood' download>Sales model</a>" } else { "" }
+    let wiring = if view.is_empty() { "" } else {
+        """
+        <div class="view-source" data-web-view="${hudger.attr(view)}">
+            <div class="spread">
+                <strong>Blood Web view</strong>
+                $model
+                <a class="h-btn h-ghost h-sm" href="assets/${hudger.attr(file)}-app.blood" download>${hudger.icon("download", 16)}Full source</a>
+            </div>
+            <div class="code-block"><pre><samp data-source="${hudger.attr(file)}"></samp></pre>${hudger.icon_button("Copy view", "copy", "copy-code", .Outline)}</div>
+            <p class="h-muted">Uses the <a href="#integrations">Blood Web</a> runtime. The top snippet renders this example through <code>apps</code>. Adapt the view and its messages to your own model.</p>
+        </div>
+        """
+    }
     """
     <section class="spec">
         <h2>${hudger.text(title)}</h2><p class="h-muted">${hudger.text(description)}</p>
@@ -23,7 +37,7 @@ pub fn spec(title: str, description: str, demo: str, snippet: str) -> str {
               </div>
             </div>
             <div class="sample">$demo</div>
-            <div hidden>${code_block(snippet)}</div>
+            <div hidden>${code_block(snippet)}$wiring</div>
         </div>
     </section>
     """

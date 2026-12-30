@@ -10,9 +10,11 @@ Start in the [component library](http://localhost:4418/#components). Filter by c
 
 1. Bookmark examples in the order you need them. Try a [split intro](http://localhost:4418/#promo/split-intro), a [price table](http://localhost:4418/#promo/tier-pricing), then [FAQ](http://localhost:4418/#promo/faq-group).
 2. Open **Saved** and choose **Copy Blood**. This copies the visible selection as one `components()` function. The kit remembers routes, not customer data. Search within Saved to copy just part of your selection.
-3. Paste it into a Blood namespace with a `hudger` dependency. Give your fields unique IDs and swap in your own images, text and destinations. Use [stack, split, bento and other layout functions](http://localhost:4418/#layout) around your rendered parts. Finish with the asset pass below.
+3. Paste it into a Blood namespace with a `hudger` dependency. Calls to `apps.` also need the [Blood Web setup](BLOOD-WEB.md#reuse-a-component). Give your fields unique IDs and swap in your own images, text and destinations. Use [stack, split, bento and other layout functions](http://localhost:4418/#layout) around your rendered parts. Finish with the asset pass below.
 
-The snippets are minimal starting points. They don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
+Plain snippets don't register event handlers or include the surrounding demonstration. For connected examples like the plant catalog, use the whole collection to see how the pieces affect one another.
+
+For interactive Blood Web examples, browse [14 controls](http://localhost:4418/#web-controls) or try a [sales pipeline, dispatch inbox and crew day sheet](http://localhost:4418/#crm). The Blood tab includes the view function and a link to its full module. The examples use fictional records and independent, in-memory state. Changes last until reload.
 
 ### Data and input components
 
@@ -105,4 +107,4 @@ Register `initGallery()` from `assets/gallery.js` after the DOM is ready for seg
 - Fontsource Latin variable fonts: Gabarito, Manrope and JetBrains Mono. Studio also uses Literata, Archivo and Schibsted Grotesk. The build copies their licenses next to the WOFF2 files.
 - The Hudger Loop SVGs, custom foothills illustration and sample imagery are project assets.
 - `bun run check` runs Blood check, lint, tests and the Bun asset tests. Blood lint reports advisory `swappable_str_params` notes on positional text arguments. `bun run build` compiles the native and Wasm targets and fails for unknown icon names or variants.
-- `bun run verify` includes both steps, checks assets, IDs, the pinned runtime, the interactive ABI and Studio source downloads, exercises the pricing Wasm exports, and compiles the visible component snippets in a fresh workspace without Blood Web.
+- `bun run verify` includes both steps, checks assets, IDs, the pinned runtime, the interactive ABI and source downloads, exercises the pricing Wasm exports, and renders the plain snippets in a fresh workspace without Blood Web. It then checks the interactive snippets and a mixed selection with the framework installed.

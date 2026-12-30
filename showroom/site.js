@@ -247,7 +247,7 @@ document.addEventListener('click', (e) => {
       if (btn.closest('.tools')) showSource()
       break
     case 'copy-code':
-      copy(btn.closest('.code-block').querySelector('code').textContent)
+      copy(btn.closest('.code-block').querySelector('code, samp').textContent.trim())
       break
   }
 })

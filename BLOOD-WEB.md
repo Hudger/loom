@@ -27,12 +27,18 @@ bun run preview
 - [Web controls](hudger_web/controls.blood): use these inside `web.View` rather than injecting interactive markup with `Html.trusted`. A button that only has a string `data-action` is not a typed event handler.
 - [Tests](apps/fairway_tests.blood): test messages, review transitions and initial markup without opening a browser. Use the live comparison to test event wiring.
 
-## Add a screen
+## Reuse a component
+
+Open [Crew counter](http://localhost:4418/#web-controls/crew-counter) and choose **Blood**. `apps.piece(.Counter)` embeds a complete, independently hydrated demo. To use just the control, take the `hudger_web.counter` call from [the view](apps/pieces.blood) and pass your own count, limits and messages. For a larger example, [the pipeline](apps/pipeline.blood) uses [a separate opportunity model](apps/sales.blood). The full module downloads include the views and state, not a standalone workspace.
+
+For the demos, use this workspace with `Dep { name: "apps" }` in your page package. In another workspace include `hudger`, `hudger_web`, `apps`, `browser` and the matching `runtime/` assets. Use the same `web` pin in packages that call it directly. Follow `build.sh` for the browser target, asset pass and photo files. `hudger_web/icons.txt` lists the icons used by the interactive views, including ones that first appear after a click. Update that list when adding new glyphs. A plain consumer does not need any of these Web dependencies.
+
+## Add a component
 
 1. Put pricing, permissions-independent business rules and unit tests in `hudger/`. Add any reusable CSS next to the Blood functions. For a normal consumer, `hudger` alone is sufficient. The verification command renders the catalog snippets in a separate workspace with only that package.
 2. In `apps/`, define a `web.Wire` state type and message enum. Keep the handler and drawing function free of host access. Register the resulting `web.Part` in `browser/entry.blood`. Names must be unique within the `apps` namespace.
 3. Give the part an initial render via `web.render_html` and `v.island`. Serve the Wasm from the same URL you pass as `src`. Include `runtime/blood-boot.min.js` as a module. The framework attaches events to the rendered elements. Keep the supplied CSS and script URLs local.
-4. Add a Studio composition under `showroom/` and a matching entry in `showroom/studio.blood`. Use `framework: true` for the default Blood Web controller. Keep app-specific styling in `showroom/studio/`.
+4. Add a `spec` to the appropriate group, following [the component examples](showroom/crm.blood). Pass the name of the real top-level view function and its Blood module so [the source pass](showroom/web-sources.mjs) can include them. The showroom loads the framework on the first visit to a section with an island.
 5. Build and verify. Check keyboard operation, narrow screens, text overflow, reduced motion, stale data, independent instances and reload behavior.
 
 ## Upgrades and production

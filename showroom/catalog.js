@@ -3,6 +3,7 @@ import { componentRoute, composition, matches, normalize } from './component-ind
 
 const $ = (selector) => document.querySelector(selector)
 const families = {
+  CRM: ['crm', 'web-controls'],
   Controls: ['buttons', 'navigation', 'feedback', 'overlays'],
   Forms: ['forms', 'fields'],
   Data: ['data', 'charts', 'insights'],
@@ -14,6 +15,7 @@ const featured = [
   'charts/metrics-sparklines',
   'charts/column-chart',
   'media/before-and-after',
+  'web-controls/opportunity-card',
   'buttons/button-variants',
   'insights/contribution-donut',
   'promo/split-intro',
@@ -39,7 +41,8 @@ function describe(spec, nav) {
   const code = spec.querySelector('.code-block code').textContent.trim()
   const description = spec.querySelector('p').textContent
   const category = Object.keys(families).find((k) => families[k].includes(group)) || 'More'
-  const functions = [...code.matchAll(/\b(?:hudger(?:_web)?|apps)\.\w+/g)].map((m) => m[0])
+  const example = spec.querySelector('.view-source samp')?.textContent || ''
+  const functions = [...`${code} ${example}`.matchAll(/\b(?:hudger(?:_web)?|apps)\.\w+/g)].map((m) => m[0])
   const text = normalize([title, label, category, ...functions, description].join(' '))
   const rank = featured.indexOf(route.slice(1))
   spec.dataset.route = route
@@ -116,7 +119,7 @@ function makePreviews() {
       }
     }
     const compact = route.endsWith('/metrics-sparklines') || route.endsWith('/specimen-card')
-    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights'].includes(group)
+    const wide = ['masonry', 'snow', 'promo', 'layout', 'garden', 'insights', 'crm'].includes(group)
     frame.style.setProperty('--width', (compact ? 326 : wide ? 710 : 490) + 'px')
     frame.append(sample)
     root.append(frame)
