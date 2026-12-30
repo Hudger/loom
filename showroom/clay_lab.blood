@@ -1,0 +1,141 @@
+namespace showroom
+
+priv fn clay_thumb(slug: str, name: str, variant: str, kind: str, blurb: str) -> str {
+    let pressed = if slug == "plant" { "true" } else { "false" }
+    "<button type='button' class='clay-thumb' data-clay-piece data-slug='$slug' data-name='${hudger.attr(name)}' data-variant='$variant' data-kind='$kind' data-blurb='${hudger.attr(blurb)}' aria-pressed='$pressed'><img src='assets/clay/$slug.png' alt='' width='256' height='256' loading='lazy' decoding='async'><span>$name</span></button>"
+}
+
+priv fn clay_seg(name: str, label: str, first: str, second: str, third: str = "") -> str {
+    let first_label = if first == "white" { "White" } else if first == "ink" { "Ink" } else { first }
+    let second_label = if second == "white" { "White" } else if second == "ink" { "Ink" } else { second }
+    let third_opt = if third.is_empty() { "" } else { "<label class='h-seg-opt'><input type='radio' name='$name' value='checker'><span class='clay-segtext'>$third</span></label>" }
+    "<fieldset class='clay-fieldset'><legend class='clay-label'>$label</legend><div class='h-seg' role='radiogroup' aria-label='${hudger.attr(label)}'><label class='h-seg-opt is-on'><input type='radio' name='$name' value='$first' checked><span class='clay-segtext'>$first_label</span></label><label class='h-seg-opt'><input type='radio' name='$name' value='$second'><span class='clay-segtext'>$second_label</span></label>$third_opt</div></fieldset>"
+}
+
+priv fn clay_lab() -> str {
+    let thumbs: str = ""
+    thumbs.push(clay_thumb("plant", "Plant", "Plant", "icon", "A potted plant with three sage leaves and a honey-yellow bud. The piece the family grew from."))
+    thumbs.push(clay_thumb("calendar", "Calendar", "Calendar", "icon", "A violet-topped calendar with a green check, for the day the job is booked."))
+    thumbs.push(clay_thumb("truck", "Truck", "Truck", "icon", "A violet pickup carrying a potted plant, ready for the next stop."))
+    thumbs.push(clay_thumb("coins", "Coins", "Coins", "icon", "A honey-yellow coin with a raised star, backed by violet coins."))
+    thumbs.push(clay_thumb("map", "Map", "Map", "icon", "A folded sage map with a violet pin marking the destination."))
+    thumbs.push(clay_thumb("mail", "Mail", "Mail", "icon", "A cream envelope sealed in violet with a honey-yellow dot."))
+    thumbs.push(clay_thumb("weather", "Weather", "Weather", "icon", "A honey sun behind a cream cloud, with violet rain below."))
+    thumbs.push(clay_thumb("tools", "Tools", "Tools", "icon", "A violet tote with a trowel and a sage sprout, packed for bed work."))
+    thumbs.push(clay_thumb("garden", "Garden", "Garden", "art", "A cottage, a curved stone path and a wheelbarrow on a little island of grass."))
+    let subjects: str = ""
+    for i in 0..9 {
+        let n = i + 1
+        let hidden = if i > 0 { " hidden" } else { "" }
+        let value = if i == 0 { "A potted plant with three sage leaves and a honey-yellow bud" } else { "" }
+        subjects.push("<div data-clay-row$hidden>${hudger.text_input("clay-subject-$n", "Subject $n", "One subject, one line: shape, color, one telling detail", value, "1 to 360 characters, on a single line.", "", "text", i == 0)}</div>")
+    }
+    """
+    <section class="clay-lab" data-clay-lab aria-label="Clay workshop">
+        <div class="clay-strip" role="group" aria-label="Choose a clay piece" data-clay-strip>
+            $thumbs
+        </div>
+        <div class="clay-hero-grid">
+            <div class="clay-card">
+                <div class="clay-stage" data-clay-stage data-surface="white">
+                    <img data-clay-hero src="assets/clay/plant.png" alt="Plant clay icon" loading="lazy" width="1024" height="1024">
+                    <span class="clay-badge" data-clay-format>PNG still</span>
+                </div>
+                <div class="clay-controls">
+                    <fieldset class="clay-fieldset"><legend class="clay-label">Still or loop</legend><div class="h-seg" role="radiogroup" aria-label="Still or loop">
+                        <label class="h-seg-opt is-on"><input type="radio" name="clay-format" value="still" checked><span class="clay-segtext">${hudger.icon("image", 16)}Still</span></label>
+                        <label class="h-seg-opt"><input type="radio" name="clay-format" value="loop"><span class="clay-segtext">${hudger.icon("play", 16)}Loop</span></label>
+                    </div></fieldset>
+                    ${clay_seg("clay-surface", "Stage", "white", "ink", "Checker")}
+                </div>
+                <p class="clay-motion-note" data-clay-motion-note hidden>Your system prefers reduced motion. A loop plays only when you choose it here; choose Still to stop it.</p>
+            </div>
+            <div class="clay-card">
+                <p class="clay-eyebrow">Soft matte clay · transparent PNG and GIF</p>
+                <h2 class="clay-name" data-clay-name>Plant</h2>
+                <p class="clay-blurb" data-clay-blurb aria-live="polite">A potted plant with three sage leaves and a honey-yellow bud. The piece the family grew from.</p>
+                <p class="clay-kindnote" data-clay-kindnote hidden>Use this larger scene in a welcome banner or a seasonal offer.</p>
+                <div class="clay-code"><pre><code data-clay-call>${hudger.text(r#"hudger.clay(.Plant, "Plant", size: 112, animated: false)"#)}</code></pre></div>
+                <div class="clay-actions">
+                    <button type="button" class="h-btn h-primary" data-clay-copy-call>${hudger.icon("copy", 17)}Copy Blood call</button>
+                    <a class="h-btn h-outline" data-clay-download href="assets/clay/plant.png" download="plant.png">${hudger.icon("download", 17)}<span data-clay-download-label>Download PNG</span></a>
+                </div>
+                <ul class="clay-guidance">
+                    <li>Switch the backdrop to check the transparent edges.</li>
+                    <li>Use motion on request. The Blood component keeps the still for people who prefer reduced motion.</li>
+                </ul>
+                <a class="clay-examples" href="#illustrations">See the reusable clay examples ${hudger.icon("arrow-right", 16)}</a>
+            </div>
+        </div>
+        <div class="clay-card clay-prepare">
+            <h2 class="clay-prepare-title">Prepare a new piece</h2>
+            <div class="clay-explain">
+                ${hudger.icon("info", 19)}
+                <p><strong>Prepare the recipe here, then ask OpenCode to make the image.</strong> Give the JSON to an agent with the <code>hudger-clay</code> skill. Only generation uses your ChatGPT subscription. This page never needs your credentials.</p>
+            </div>
+            <form class="clay-form" data-clay-recipe novalidate>
+                <div class="clay-grid2">
+                    <fieldset class="clay-fieldset"><legend class="clay-label">What are you making?</legend>
+                        <div class="h-seg" role="radiogroup" aria-label="Recipe kind and count">
+                            <label class="h-seg-opt is-on"><input type="radio" name="clay-kind" value="icon-1" checked><span class="clay-segtext">1 icon</span></label>
+                            <label class="h-seg-opt"><input type="radio" name="clay-kind" value="icon-4"><span class="clay-segtext">4 icons</span></label>
+                            <label class="h-seg-opt"><input type="radio" name="clay-kind" value="icon-9"><span class="clay-segtext">9 icons</span></label>
+                            <label class="h-seg-opt"><input type="radio" name="clay-kind" value="art-1"><span class="clay-segtext">1 illustration</span></label>
+                        </div>
+                        <p class="h-hint">A set becomes one contact sheet, one icon per cell. An illustration is a single connected piece.</p>
+                    </fieldset>
+                    <fieldset class="clay-fieldset"><legend class="clay-label">Start from a preset</legend>
+                        <div class="clay-presets">
+                            <button type="button" class="h-btn h-outline h-sm" data-clay-preset="crew">Crew set · 4 icons</button>
+                            <button type="button" class="h-btn h-outline h-sm" data-clay-preset="nine">Full set · 9 icons</button>
+                            <button type="button" class="h-btn h-outline h-sm" data-clay-preset="garden">Garden · illustration</button>
+                        </div>
+                        <p class="h-hint">Presets fill the subjects below. Edit any line until it describes your piece.</p>
+                    </fieldset>
+                </div>
+                <fieldset class="clay-fieldset"><legend class="clay-label">Subjects</legend>
+                    <div class="clay-subjects">$subjects</div>
+                </fieldset>
+                <div class="clay-grid2">
+                    ${hudger.select_input("clay-motion", "Motion", ["Float gently", "Sway", "Pop", "None"], 0, "How the finished loop moves.")}
+                    ${hudger.text_input("clay-size", "Size in pixels", "512", "512", "One image, from 64 to 2048 pixels per side.", "", "number")}
+                </div>
+                <div class="clay-grid2">
+                    <fieldset class="clay-fieldset"><legend class="clay-label">Background</legend>
+                        <div class="h-seg" role="radiogroup" aria-label="Recipe background">
+                            <label class="h-seg-opt is-on"><input type="radio" name="clay-bg" value="transparent" checked><span class="clay-segtext">Transparent</span></label>
+                            <label class="h-seg-opt"><input type="radio" name="clay-bg" value="color"><span class="clay-segtext">Solid color</span></label>
+                        </div>
+                    </fieldset>
+                    <div class="h-field clay-color-field">
+                        <label class="h-label" for="clay-bg-color">Background color</label>
+                        <div class="clay-color-row">
+                            <input class="h-input clay-color" type="color" id="clay-bg-color" value="#7342f4" disabled>
+                            <span class="clay-hex" data-clay-hex>#7342F4</span>
+                        </div>
+                        <p class="h-hint">Used only with a solid background.</p>
+                    </div>
+                </div>
+                <p class="clay-error" data-clay-error role="status" hidden></p>
+                <div class="clay-outputs">
+                    <div>
+                        <h3 class="clay-output-title">Recipe JSON</h3>
+                        <p class="clay-output-note">Give this to your agent with the hudger-clay skill.</p>
+                        <pre class="clay-output" tabindex="0" aria-label="Recipe JSON"><code data-clay-json></code></pre>
+                    </div>
+                    <div>
+                        <h3 class="clay-output-title">Prompt</h3>
+                        <p class="clay-output-note">The exact words <code>artPrompt()</code> builds. Its pink backdrop is how the cutout is made; your background choice above applies to the finished piece.</p>
+                        <pre class="clay-output" tabindex="0" aria-label="Image prompt"><code data-clay-prompt></code></pre>
+                    </div>
+                </div>
+                <div class="clay-actions">
+                    <button type="button" class="h-btn h-primary" data-clay-copy-json>${hudger.icon("copy", 17)}Copy recipe JSON</button>
+                    <button type="button" class="h-btn h-outline" data-clay-copy-prompt>${hudger.icon("file-code", 17)}Copy prompt</button>
+                    <button type="button" class="h-btn h-outline" data-clay-save-json>${hudger.icon("download", 17)}Save recipe.json</button>
+                </div>
+            </form>
+        </div>
+    </section>
+    """
+}

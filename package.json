@@ -2,8 +2,10 @@
   "name": "hudger-showroom",
   "private": true,
   "scripts": {
+    "clay": "bun clay/cli.mjs",
+    "test:clay": "python3 -B clay/test_finish.py",
     "build": "bash build.sh",
-    "check": "blood check && blood lint && blood test && bun test ./hudger/assets.test.mjs",
+    "check": "blood check && blood lint && blood test && bun test ./hudger/assets.test.mjs ./clay/recipe.test.mjs",
     "verify": "bun run check && bun run build && bun showroom/verify.mjs",
     "preview": "caddy file-server --listen 0.0.0.0:4418 --root dist"
   },

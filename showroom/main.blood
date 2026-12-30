@@ -24,10 +24,12 @@ priv fn rail() -> str {
             <h3>Workflows</h3>
             ${link("crm", "CRM widgets", "kanban")}
             ${link("web-controls", "Web controls", "blocks")}
+            ${link("clay", "Clay workshop", "shapes")}
             <h3>Foundations</h3>
             ${link("colors", "Colors & brand", "palette")}
             ${link("typography", "Typography", "type")}
             ${link("icons", "Icons", "shapes")}
+            ${link("illustrations", "Illustrations", "flower-2")}
             ${link("motion", "Motion", "orbit")}
             <h3>Controls</h3>
             ${link("buttons", "Buttons", "mouse-pointer")}
@@ -142,6 +144,8 @@ priv fn page(slug: str, title: str, desc: str, body: str) -> str {
 priv fn catalog() -> str {
     """
     ${component_index()}
+    ${page("clay", "Clay workshop", "Choose an illustration or prepare a new one with OpenCode.", clay_lab())}
+    ${page("illustrations", "Illustrations", "Give a single message room to stand out. Download the artwork or design your own in the <a href='#clay'>clay workshop</a>.", illustration_examples())}
     ${page("crm", "CRM widgets", "Interactive Blood Web components with local sample data. Open one to work with it independently.", crm_examples())}
     ${page("web-controls", "Web controls", "Small Blood Web views with typed messages. Each example has its own state. Open Blood to copy the view or download the complete module.", piece_examples())}
     ${page("layout", "Layout", "Combine rendered components with responsive rows, columns and frames. Escape customer text before passing it as child markup.", layout_examples())}

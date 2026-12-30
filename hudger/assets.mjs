@@ -93,7 +93,7 @@ if (import.meta.main) {
   const kit = await Promise.all(files.map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
   const masks = `:root{--hudger-dither:url("data:image/svg+xml,${encodeURIComponent(ditherTile())}")}`
   await write('kit.css', [css, masks, ...kit].join('\n'))
-  for (const file of new Bun.Glob('assets/*.svg').scanSync(import.meta.dir)) {
+  for (const file of new Bun.Glob('assets/**/*.{svg,png,gif}').scanSync(import.meta.dir)) {
     await Bun.write(`${out}/${file}`, Bun.file(`${import.meta.dir}/${file}`))
   }
   for (const file of new Bun.Glob('*.js').scanSync(import.meta.dir)) {

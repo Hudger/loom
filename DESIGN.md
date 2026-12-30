@@ -117,6 +117,12 @@ Lead with the component library. Present each piece out of context first, with a
 
 Data displays follow [DitherUI’s chart direction](https://ditherui.dev/docs/components/chart). Draw a crisp edge over ordered pixels for continuous trends, use stripes against solid ink for comparison, and use fine ticks for goals and status history. Keep text outside masks. Preserve units, zero baselines and a readable value for every mark, including when motion is off. Never texture a label or the entire application canvas.
 
+## Illustration
+
+Use [Hudger Clay](clay/README.md) where one friendly object helps someone understand a state or remember a service. A calendar can confirm a visit, a truck can introduce dispatch, and a miniature garden can carry a welcome banner. Pick one focal point. Keep Kineticons for navigation, dense tables, row actions and small buttons. Never make someone decode an image to understand a status.
+
+Use the same matte texture, upper-left light and violet, oat, sage and honey palette on both themes. Place the transparent image directly on its surface. Start with a still. Keep the loop optional and honor reduced motion.
+
 ## Do's and Don'ts
 
 Use local assets. Name icon-only actions. Don't rely on dragging or color alone. Never imply a demo sent a message or charged a card.
