@@ -94,7 +94,7 @@ total, bounded fraction and plain-text label. Never send credentials to the kit.
   set. Construct `com.hudger.loom.Loom(activity, profileJsonObject)` per
   activity. Pass configuration changes to `configure` and `systemBars`.
   `screen` owns the insets, scroll area and adaptive destinations. Use `button`,
-  `field`, `date`, `search`, `selector`, `choice`, `selection`, `counter`,
+  `formDialog`, `field`, `date`, `search`, `selector`, `choice`, `selection`, `counter`,
   `segments`, `record`, `progress`, `empty`, `notice` and `badge`. Update
   controlled values from the model. Run `sh native/check-android.sh` with a
   JDK and `ANDROID_SDK_ROOT` pointing at SDK 36.

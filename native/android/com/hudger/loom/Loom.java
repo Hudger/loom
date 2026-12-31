@@ -1,5 +1,7 @@
 package com.hudger.loom;
 
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -49,6 +51,8 @@ public final class Loom {
     private final int searchThreshold, cell;
     private final int[] plate = new int[16];
     private boolean night;
+    private DatePickerDialog calendar;
+    private EditText dateField;
     // Repaint live controls (including an open form), without retaining old pages or drafts.
     private final WeakHashMap<View, Consumer<View>> painters = new WeakHashMap<>();
 
@@ -79,6 +83,13 @@ public final class Loom {
         if (next == night) return;
         night = next;
         painters.forEach((view, paint) -> paint.accept(view));
+        // The framework calendar resolves its colors only at creation.
+        if (calendar != null && calendar.isShowing()) {
+            DatePicker current = calendar.getDatePicker();
+            EditText field = dateField;
+            calendar.dismiss();
+            showDate(field, current.getYear(), current.getMonth(), current.getDayOfMonth());
+        }
     }
 
     private void bind(View view, Consumer<View> paint) {
@@ -297,6 +308,41 @@ public final class Loom {
         return form;
     }
 
+    /** Keep the native IME, buttons and scroll position when switching palettes mid-edit. */
+    public AlertDialog formDialog(String title, LinearLayout form, String cancel, String submit) {
+        return dialog(title, form, cancel, submit, null);
+    }
+
+    public void confirm(String title, CharSequence message, String cancel, String submit,
+                        android.content.DialogInterface.OnClickListener accept) {
+        LinearLayout body = form();
+        body.addView(text(message.toString(), 16, Tone.INK));
+        dialog(title, body, cancel, submit, accept).show();
+    }
+
+    private AlertDialog dialog(String title, LinearLayout form, String cancel, String submit,
+                               android.content.DialogInterface.OnClickListener accept) {
+        TextView header = heading(title, 22);
+        header.setPadding(dp(24), dp(20), dp(24), dp(8));
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(form);
+        AlertDialog dialog = new AlertDialog.Builder(context, dialogTheme())
+            .setCustomTitle(header).setView(scroll)
+            .setNegativeButton(cancel, null).setPositiveButton(submit, accept).create();
+        dialog.create();
+        bind(dialog.getWindow().getDecorView(), v -> {
+            Drawable background = v.getBackground();
+            if (background != null) background.mutate().setTint(rgb("raised"));
+        });
+        for (int id : new int[]{AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
+            Button b = dialog.getButton(id);
+            b.setAllCaps(false);
+            b.setMinHeight(dp(target));
+            bind(b, v -> ((Button) v).setTextColor(enabled(rgb("accentText"))));
+        }
+        return dialog;
+    }
+
     private void attach(LinearLayout parent, EditText edit, String label) {
         edit.setId(View.generateViewId());
         edit.setSaveEnabled(false);
@@ -338,13 +384,26 @@ public final class Loom {
         edit.setOnClickListener(v -> {
             java.time.LocalDate day = edit.length() == 0 ? java.time.LocalDate.now()
                 : java.time.LocalDate.parse(edit.getText().toString());
-            android.app.DatePickerDialog picker = new android.app.DatePickerDialog(context, dialogTheme(),
-                (view, y, m, d) -> edit.setText(java.time.LocalDate.of(y, m + 1, d).toString()),
-                day.getYear(), day.getMonthValue() - 1, day.getDayOfMonth());
-            picker.setButton(android.app.AlertDialog.BUTTON_NEUTRAL, "Clear", (d, w) -> edit.setText(""));
-            picker.show();
+            showDate(edit, day.getYear(), day.getMonthValue() - 1, day.getDayOfMonth());
         });
         return edit;
+    }
+
+    private void showDate(EditText edit, int year, int month, int day) {
+        Context themed = new ContextThemeWrapper(context,
+            night ? android.R.style.Theme_Material : android.R.style.Theme_Material_Light);
+        DatePickerDialog picker = new DatePickerDialog(themed,
+            (view, y, m, d) -> edit.setText(java.time.LocalDate.of(y, m + 1, d).toString()), year, month, day);
+        picker.setButton(AlertDialog.BUTTON_NEUTRAL, "Clear", (d, w) -> edit.setText(""));
+        picker.setOnDismissListener(d -> {
+            if (calendar == picker) {
+                calendar = null;
+                dateField = null;
+            }
+        });
+        calendar = picker;
+        dateField = edit;
+        picker.show();
     }
 
     public EditText search(LinearLayout parent, String hint, String query, Consumer<String> change) {
@@ -546,7 +605,13 @@ public final class Loom {
             Button item = tab(tabs[i], i, selected, select);
             item.setTextSize(13);
             strip.addView(item, new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, 1));
-            if (i == selected) item.post(() -> bottom.scrollTo(Math.max(0, item.getRight() - bottom.getWidth()), 0));
+            if (i == selected) {
+                bottom.addOnLayoutChangeListener((view, left, top, right, end, oldLeft, oldTop, oldRight, oldEnd) -> {
+                    if (view.getWidth() > 0) {
+                        bottom.scrollTo(Math.max(0, item.getRight() - view.getWidth()), 0);
+                    }
+                });
+            }
         }
         rail.addView(list);
         bottom.setFillViewport(true);
