@@ -1,8 +1,6 @@
 <!-- readme:header:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-clay-dark.webp">
-  <img src="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-clay-light.webp" alt="Clay: Original clay artwork and a recipe workshop." width="1280">
-</picture>
+![Clay: Original clay artwork and a recipe workshop.](../docs/readme/loom-clay-light.webp#gh-light-mode-only)
+![Clay: Original clay artwork and a recipe workshop.](../docs/readme/loom-clay-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Hudger Clay

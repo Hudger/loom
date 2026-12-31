@@ -1,8 +1,6 @@
 <!-- readme:header:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-canvas-dark.webp">
-  <img src="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-canvas-light.webp" alt="Canvas: Agent-proposed UI, rendered as validated data." width="1280">
-</picture>
+![Canvas: Agent-proposed UI, rendered as validated data.](../docs/readme/loom-canvas-light.webp#gh-light-mode-only)
+![Canvas: Agent-proposed UI, rendered as validated data.](../docs/readme/loom-canvas-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Hudger Canvas

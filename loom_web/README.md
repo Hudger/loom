@@ -1,8 +1,6 @@
 <!-- readme:header:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-web-dark.webp">
-  <img src="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-web-light.webp" alt="Blood Web: Typed screens for Blood Web applications." width="1280">
-</picture>
+![Blood Web: Typed screens for Blood Web applications.](../docs/readme/loom-web-light.webp#gh-light-mode-only)
+![Blood Web: Typed screens for Blood Web applications.](../docs/readme/loom-web-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Building Hudger screens in Blood

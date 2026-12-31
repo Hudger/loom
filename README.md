@@ -1,8 +1,6 @@
 <!-- readme:header:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-dark.webp">
-  <img src="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-light.webp" alt="Loom: Build field service software in Blood." width="1280">
-</picture>
+![Loom: Build field service software in Blood.](docs/readme/loom-light.webp#gh-light-mode-only)
+![Loom: Build field service software in Blood.](docs/readme/loom-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Loom
