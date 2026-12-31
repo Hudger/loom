@@ -1,6 +1,6 @@
 <!-- readme:header:start -->
-![Components: Plain HTML components and shared assets.](../docs/readme/loom-components-light.webp#gh-light-mode-only)
-![Components: Plain HTML components and shared assets.](../docs/readme/loom-components-dark.webp#gh-dark-mode-only)
+[![Components: Plain HTML components and shared assets.](../docs/readme/loom-components-light.webp)](../docs/readme/loom-components-light.webp#gh-light-mode-only)
+[![Components: Plain HTML components and shared assets.](../docs/readme/loom-components-dark.webp)](../docs/readme/loom-components-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Loom components

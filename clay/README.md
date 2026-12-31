@@ -1,6 +1,6 @@
 <!-- readme:header:start -->
-![Clay: Original clay artwork and a recipe workshop.](../docs/readme/loom-clay-light.webp#gh-light-mode-only)
-![Clay: Original clay artwork and a recipe workshop.](../docs/readme/loom-clay-dark.webp#gh-dark-mode-only)
+[![Clay: Original clay artwork and a recipe workshop.](../docs/readme/loom-clay-light.webp)](../docs/readme/loom-clay-light.webp#gh-light-mode-only)
+[![Clay: Original clay artwork and a recipe workshop.](../docs/readme/loom-clay-dark.webp)](../docs/readme/loom-clay-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Hudger Clay
