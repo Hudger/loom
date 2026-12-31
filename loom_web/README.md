@@ -1,3 +1,10 @@
+<!-- readme:header:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-web-dark.webp">
+  <img src="../docs/readme/loom-web-light.webp" alt="LOOM · BLOOD WEB: Typed screens for Blood Web applications." width="1280">
+</picture>
+<!-- readme:header:end -->
+
 # Building Hudger screens in Blood
 
 **Choose Blood Web for an interactive application.** Plain Blood remains a first-class option for server-rendered components, documents and other browser stacks. The [same quote](http://localhost:4418/#integrations) runs both ways.

@@ -1,3 +1,10 @@
+<!-- readme:header:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-canvas-dark.webp">
+  <img src="../docs/readme/loom-canvas-light.webp" alt="LOOM · CANVAS: Agent-proposed UI, rendered as validated data." width="1280">
+</picture>
+<!-- readme:header:end -->
+
 # Hudger Canvas
 
 [Open the editor](http://localhost:4418/#generative) · [Example documents](examples/) · [Component catalog](http://localhost:4418/assets/canvas-catalog.json) · [JSON Schema](http://localhost:4418/assets/canvas.schema.json)

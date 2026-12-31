@@ -1,3 +1,10 @@
+<!-- readme:header:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-components-dark.webp">
+  <img src="../docs/readme/loom-components-light.webp" alt="LOOM · COMPONENTS: Plain HTML components and shared assets." width="1280">
+</picture>
+<!-- readme:header:end -->
+
 # Loom components
 
 Use the core `loom` package for plain HTML. For typed interactive screens, see the [Blood Web guide](../loom_web/README.md). Run commands from the [workspace root](../README.md).

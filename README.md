@@ -1,7 +1,9 @@
+<!-- readme:header:start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="loom/assets/hudger-horizontal-reverse.svg">
-  <img src="loom/assets/hudger-horizontal-primary.svg" width="176" alt="Hudger">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/loom-dark.webp">
+  <img src="docs/readme/loom-light.webp" alt="HUDGER · LOOM: Build field service software in Blood." width="1280">
 </picture>
+<!-- readme:header:end -->
 
 # Loom
 
@@ -33,7 +35,7 @@ The preview listens on `0.0.0.0:4418`. Use `HUDGER_BIND=127.0.0.1 bun run previe
 | Browse the CRM workflows and landing pages | [Showroom guide](showroom/README.md) |
 | Render a validated JSON scene | [Canvas](canvas/README.md), [renderer](loom_canvas/) and [examples](canvas/examples/) |
 | Use existing artwork or generate a PNG and GIF | [Hudger Clay](clay/README.md) |
-| Work with an agent | [Loom](.agents/skills/loom/SKILL.md), [generative UI](.agents/skills/hudger-generative-ui/SKILL.md) or [Clay](.agents/skills/hudger-clay/SKILL.md) |
+| Work with an agent | [Loom](https://github.com/Hudger/workspace/blob/main/skills/loom/SKILL.md), [generative UI](https://github.com/Hudger/workspace/blob/main/skills/hudger-generative-ui/SKILL.md) or [Clay](https://github.com/Hudger/workspace/blob/main/skills/hudger-clay/SKILL.md) |
 
 The showroom uses sample data. It does not book jobs, process payments or send customer messages. See the [CRM landing page](http://localhost:4418/flex.html) for a working example.
 
