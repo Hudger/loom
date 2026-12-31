@@ -1,3 +1,10 @@
+<!-- readme:header:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-runtime-dark.webp">
+  <img src="../docs/readme/loom-runtime-light.webp" alt="Runtime: Browser bundles for Blood Web islands." width="1280">
+</picture>
+<!-- readme:header:end -->
+
 # Blood Web runtime
 
 These three browser bundles and the license are copied unmodified from

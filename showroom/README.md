@@ -1,3 +1,10 @@
+<!-- readme:header:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-showroom-dark.webp">
+  <img src="../docs/readme/loom-showroom-light.webp" alt="Showroom: Working examples for every Loom component." width="1280">
+</picture>
+<!-- readme:header:end -->
+
 # Showroom
 
 [Build and run the kit](../README.md#run-the-showroom) before opening the local links.
@@ -60,13 +67,13 @@ Use one controller per composition. Pass the container to `initMasonry(root, was
 
 ## Work with an agent
 
-The [three bundled skills](../.agents/skills/) cover application code, runtime documents and artwork. Run examples and checks from the repository root. If your app lives in a different checkout, keep the kit available alongside it and point the agent to these guides in the kit.
+The [three shared workspace skills](https://github.com/Hudger/workspace/tree/main/skills) cover application code, runtime documents and artwork. Run examples and checks from the repository root. If your app lives in a different checkout, keep the kit available alongside it and point the agent to these guides.
 
 | Skill | Example request |
 | --- | --- |
-| [`loom`](../.agents/skills/loom/SKILL.md) | Build a crew availability filter in Blood Web. Include an empty state and a keyboard-accessible reset. |
-| [`hudger-generative-ui`](../.agents/skills/hudger-generative-ui/SKILL.md) | Return a validated Canvas scene: six of eight visits booked for tomorrow. Only allow `review_route`. |
-| [`hudger-clay`](../.agents/skills/hudger-clay/SKILL.md) | Prepare a recipe for a lilac measuring tape with a transparent sway loop. Do not generate yet. |
+| [`loom`](https://github.com/Hudger/workspace/blob/main/skills/loom/SKILL.md) | Build a crew availability filter in Blood Web. Include an empty state and a keyboard-accessible reset. |
+| [`hudger-generative-ui`](https://github.com/Hudger/workspace/blob/main/skills/hudger-generative-ui/SKILL.md) | Return a validated Canvas scene: six of eight visits booked for tomorrow. Only allow `review_route`. |
+| [`hudger-clay`](https://github.com/Hudger/workspace/blob/main/skills/hudger-clay/SKILL.md) | Prepare a recipe for a lilac measuring tape with a transparent sway loop. Do not generate yet. |
 
 The [quick start](http://localhost:4418/#start) includes prompts you can copy. Make new artwork in the [Clay workshop](http://localhost:4418/#clay) or [from the command line](../clay/README.md#make-a-new-one). Only generation uses your ChatGPT subscription.
 
