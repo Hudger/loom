@@ -99,8 +99,7 @@ total, bounded fraction and plain-text label. Never send credentials to the kit.
   controlled values from the model. Run `sh native/check-android.sh` with a
   JDK and `ANDROID_SDK_ROOT` pointing at SDK 36.
 
-See the [app hosts](https://github.com/Hudger/hudger-app/tree/feat/hudger-workspace/mobile)
-for ABI calls, builds and account flows. The headless suite renders Blood
+Your app supplies the host, account flows and platform builds. The headless suite renders Blood
 controls under six profiles, not six OS runtimes. SDK compilation, linking,
 launch, signing and accessibility testing on devices are separate checks.
 HTML templates, DOM enhancements and browser exports stay in their web packages;

@@ -21,8 +21,8 @@ From the [workspace root](../README.md):
 ```sh
 bun install --frozen-lockfile
 blood pkg fetch
-bun run verify
-bun run preview
+bun run build
+caddy file-server --listen 127.0.0.1:4418 --root dist
 ```
 
 [Blood Web Fairway](http://localhost:4418/fairway.html) and [plain Fairway](http://localhost:4418/fairway-plain.html) present the same service plan. The page shell and `loom.care_total` are shared. The screen starts at $224. Raise the lawn to 6,000 sq ft, pick every other week and enable bed weeding. Both should reach $152 for two visits. Review, edit and reset. No data leaves your browser.
