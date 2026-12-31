@@ -1,0 +1,94 @@
+namespace loom_ui
+
+@derive(Copy)
+priv struct Demo {
+    platform: loom_native.Platform
+    dark: bool
+    changed: u64 = 0
+    selected: u64 = 0
+}
+
+@derive(Copy, Eq)
+priv enum Event { Decrease, Increase, Pick { ix: u64 }, Change }
+
+priv fn form(s: Demo, mut v: ui.View<Event>) {
+    let t = Theme { platform: s.platform, dark: s.dark }
+    v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+        counter(mut v, t, loom.care_counter(loom.CARE_MIN), .Decrease, .Increase)
+        segmented(mut v, t, "filter", ["Active", "Archived"], s.selected) { i => .Pick { ix: i } }
+        text_input(mut v, t, Field { key: "site", label: "Property", hint: "Street" }, "",
+            loom.FieldHelp { required: true, error: "Enter an address" }) { move _value => .Change }
+        progress_bar(mut v, t, "meter", loom_native.progress(2, 5, "visits"), 180.0)
+        empty_state(mut v, t, "empty", "No matching sites", "Try another name.")
+    }
+}
+
+priv fn choices(s: Demo, mut v: ui.View<Event>) {
+    let t = Theme { platform: s.platform }
+    let rows: Vec<Choice> = []
+    for i in 0..10 {
+        rows.push(Choice { id: i + 20, label: "Garden", detail: "$i Elm Street" })
+    }
+    v.col("root", ui.Box {}) { mut v =>
+        picker(mut v, t, Picker { key: "sites", label: "Search sites", selected: s.selected },
+            rows, " 7 ELM ", |move _text| .Change, |id| .Pick { ix: id })
+        start_times(mut v, t, "shift", loom.Shift { busy: 1, work: 18, travel: 1 }, .None) { slot =>
+            .Pick { ix: slot.to_u64() }
+        }
+        bar_chart(mut v, t, "bars", "Jobs", [loom.Bar { label: "Wed", value: 0 },
+            loom.Bar { label: "Thu", value: 6 }], " visits", 160.0)
+    }
+}
+
+test "filtered choices keep source IDs and exclude occupied shift starts" {
+    let s = Demo { platform: .Linux, dark: false }
+    let scene = ui.Scene.open<Event>(128, 480.0, 640.0)
+    let window = ui.Window.headless(.Light)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, choices)
+    let sites = ui.key("root").child("sites")
+    let slot = ui.key("root").child("shift")
+    assert scene.slab.shown.find(sites.child("choice-20")).is_none()
+    assert scene.slab.shown.find(slot.child("start-0")).is_none()
+    assert scene.slab.shown.find(slot.child("start-1")).is_some()
+    scene.input_with(mut s, .Focus { id: sites.child("choice-27") }, choices, react)
+    scene.input_with(mut s, .Key { key: .Space }, choices, react)
+    assert s.selected == 27
+}
+
+priv fn react(mut s: Demo, move event: Event, move cmds: ui.Cmds<Event>) -> ui.Cmds<Event> {
+    match event {
+        .Decrease => s.changed += 100
+        .Increase => s.changed += 1
+        .Pick { ix } => s.selected = ix
+        .Change => s.changed += 10
+    }
+    cmds
+}
+
+test "a disabled step has no activation route; live steps and filters dispatch by keyboard on every profile" {
+    let platforms: Vec<loom_native.Platform> = [.Ios, .Ipados, .Android, .Macos, .Windows, .Linux]
+    for platform in platforms {
+        let s = Demo { platform, dark: platform is .Android || platform is .Windows }
+        let scene = ui.Scene.open<Event>(128, 360.0, 640.0)
+        let window = ui.Window.headless(if s.dark { .Dark } else { .Light })
+        let _ = scene.step_with(s, mut window, ui.OutlineText {}, form)
+        let root = ui.key("root")
+        let area = root.child("area")
+        let more = area.child("more")
+        assert scene.a11y.speak(more).contains("Increase lawn size")
+        assert scene.a11y.speak(root.child("site").child("field")).contains("Property")
+        let .Some(i) = scene.slab.shown.find(more) else { assert false; return }
+        let bounds = scene.slab.shown.presented[i]
+        let min_size = loom_native.target_height(platform).to_f32()
+        assert bounds.h >= min_size && bounds.w >= min_size
+        scene.input_with(mut s, .Focus { id: area.child("less") }, form, react)
+        scene.input_with(mut s, .Key { key: .Space }, form, react)
+        assert s.changed == 0
+        scene.input_with(mut s, .Focus { id: more }, form, react)
+        scene.input_with(mut s, .Key { key: .Space }, form, react)
+        assert s.changed == 1
+        scene.input_with(mut s, .Focus { id: root.child("filter").child("option-1") }, form, react)
+        scene.input_with(mut s, .Key { key: .Space }, form, react)
+        assert s.selected == 1
+    }
+}

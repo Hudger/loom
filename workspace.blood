@@ -1,6 +1,7 @@
 Workspace {
     members: [
         "loom", "loom_web", "loom_canvas",
+        "native/core", "native/ui", "native/gallery",
         "apps", "showroom", "wasm/*",
         "canvas", "clay",
     ]

@@ -30,6 +30,7 @@ The preview listens on `0.0.0.0:4418`. Use `HUDGER_BIND=127.0.0.1 bun run previe
 | --- | --- |
 | Render HTML without a framework | [Core components and asset setup](loom/README.md) |
 | Add state, forms and typed messages | [Blood Web integration](loom_web/README.md) and [working screens](apps/) |
+| Build native apps for iOS, iPadOS, Android, macOS, Windows or Linux | [Native kit and build guide](native/guide.md) and [Fairway gallery](native/gallery/main.blood) |
 | Browse the CRM workflows and landing pages | [Showroom guide](showroom/README.md) |
 | Render a validated JSON scene | [Canvas](canvas/README.md), [renderer](loom_canvas/) and [examples](canvas/examples/) |
 | Use existing artwork or generate a PNG and GIF | [Hudger Clay](clay/README.md) |
@@ -43,6 +44,7 @@ The showroom uses sample data. It does not book jobs, process payments or send c
 | --- | --- |
 | `bun run check` | Check and lint Blood, then run native and browser-module unit tests. |
 | `bun run build` | Build the showroom in `dist/` and native tools in `out/`. |
+| `bun run build:native` | Build the interactive Blood UI gallery in `out/`. See the [host requirements](native/guide.md). |
 | `bun run verify` | Run checks and builds, test Clay offline, validate assets and render the component examples and Canvas scenes. |
 | `bun run test:clay` | Build and test only Clay, without contacting OpenAI. |
 

@@ -146,6 +146,13 @@ Use `--snap` (100ms) for press feedback, `--fast` (150ms) for local color change
 
 Light and dark, touch and pointer. Printed estimates omit the shell. Use a flat ground and a single illustrated brand moment.
 
+For [native clients](native/guide.md), use the same ink and spacing through
+`loom_native.profile`. Keep primary controls at least 44 pt on iPhone and
+iPad, 48 dp on Android and 40 pt on desktop. Adapt navigation to the window,
+not the device name. Preserve stable selection IDs, focus, scroll position
+and drafts across layout changes. Use system text scaling and secure fields.
+Give progress an exact spoken reading and keep the print plate on the mark.
+
 The Studio deliberately changes type, spacing and composition. Afterlight gives the entire opening view to the lighting control and a pair of matched photos. Understory uses botanical plates, seasonal navigation and Literata. Drystack pairs expanded Archivo with a scaled elevation and a high-contrast job ticket. Frontline uses condensed Archivo, a timed map and a route list that works without the map. Keep each site's styling local. The showroom around them stays recognizably Hudger.
 
 ## Decisions

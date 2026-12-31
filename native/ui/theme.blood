@@ -1,0 +1,59 @@
+namespace loom_ui
+
+/// A value, not a global. Set the host explicitly when drawing on a touch surface.
+@derive(Copy)
+pub struct Theme {
+    pub platform: loom_native.Platform
+    pub dark: bool = false
+    pub face: u8 = ui.FACE_REGULAR
+}
+
+pub fn desktop(dark: bool, face: u8 = ui.FACE_REGULAR) -> Theme {
+    let platform: loom_native.Platform = match std.os.target() {
+        .MacOs => .Macos
+        .Windows => .Windows
+        _ => .Linux
+    }
+    Theme { platform, dark, face }
+}
+
+pub fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
+
+pub fn tone(t: Theme, role: loom.Tone) -> ui.Color {
+    let c = loom_native.palette(t.dark)
+    rgb(match role {
+        .Neutral => c.muted
+        .Violet => c.accentText
+        .Red => c.red
+        .Green => c.green
+        .Amber => c.amber
+        .Blue => c.blue
+        .Rose => c.rose
+    })
+}
+
+pub fn text_style<M>(mut v: ui.View<M>, size: f32, face: u8, color: ui.Color, align: ui.TextAlign = .Left) -> ui.StyleId {
+    v.style(ui.Style { font: ui.Font.aligned(size, face, align), color: .Some(color) })
+}
+
+pub fn panel_style<M>(mut v: ui.View<M>, t: Theme, pad: ui.Insets, raised: bool = false) -> ui.StyleId {
+    let c = loom_native.palette(t.dark)
+    v.style(ui.Style {
+        bg: .Some(rgb(if raised { c.raised } else { c.surface }))
+        border: .Some(rgb(c.line)), border_w: 1.0, radius: 12.0, pad
+    })
+}
+
+pub fn divider<M>(mut v: ui.View<M>, t: Theme, key: str) {
+    let st = v.style(ui.Style { bg: .Some(rgb(loom_native.palette(t.dark).line)) })
+    v.rect(key, ui.Box { h: .Fixed { pt: 1.0 }, style: st })
+}
+
+/// Keep the same child keys across the breakpoint so drafts and focus survive a resize.
+pub fn adaptive_row<M>(mut v: ui.View<M>, key: str, stack: bool, gap: f32, body: |mut ui.View<M>| -> ()) {
+    if stack {
+        v.col(key, ui.Box { gap }) { mut v => body(mut v) }
+    } else {
+        v.row(key, ui.Box { gap, align: .End }) { mut v => body(mut v) }
+    }
+}

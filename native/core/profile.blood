@@ -1,0 +1,140 @@
+namespace loom_native
+
+/// Logical points on Apple and desktop; density-independent pixels on Android.
+@derive(Copy, Eq)
+pub enum Platform { Ios, Ipados, Android, Macos, Windows, Linux }
+
+pub const SEARCH_THRESHOLD: u64 = 10
+
+@derive(std.Json)
+pub struct Palette {
+    pub bg: u32
+    pub surface: u32
+    pub raised: u32
+    pub soft: u32
+    pub hover: u32
+    pub ink: u32
+    pub muted: u32
+    pub line: u32
+    pub edge: u32
+    pub fieldEdge: u32
+    pub accent: u32 = 0x7342F4
+    pub accentHover: u32 = 0x6030DC
+    pub accentPress: u32 = 0x4F25BE
+    pub accentText: u32
+    pub onAccent: u32 = 0xFFFFFF
+    pub red: u32
+    pub green: u32
+    pub amber: u32
+    pub blue: u32
+    pub rose: u32
+    pub focus: u32
+}
+
+pub fn palette(dark: bool) -> Palette {
+    if dark {
+        Palette {
+            bg: 0, surface: 0x0B0B0B, raised: 0x141414, soft: 0x171717, hover: 0x202020,
+            ink: 0xF8F8F8, muted: 0xABABAB, line: 0x2B2B2B, edge: 0x464646, fieldEdge: 0x707070,
+            accentText: 0xBEA8FF, red: 0xFF9CAB, green: 0x7CE2B5, amber: 0xFFC47F,
+            blue: 0x8ECAFF, rose: 0xFFA4CE, focus: 0xE5E5E5,
+        }
+    } else {
+        Palette {
+            bg: 0xFFFFFF, surface: 0xFFFFFF, raised: 0xFFFFFF, soft: 0xF6F6F5, hover: 0xEFEFED,
+            ink: 0x18161D, muted: 0x62606A, line: 0xE4E3E1, edge: 0xC8C7C5, fieldEdge: 0x85838A,
+            accentText: 0x6131DC, red: 0xB82842, green: 0x06704E, amber: 0x904814,
+            blue: 0x225DA4, rose: 0xB02F71, focus: 0x6131DC,
+        }
+    }
+}
+
+@derive(Copy, std.Json)
+pub struct Control {
+    pub height: u32
+    pub padX: u32
+    pub padY: u32
+    pub fontSize: u32
+    pub radius: u32 = 7
+}
+
+/// A small, data-only interface to system widgets. No callback or HTML crosses the bridge.
+@derive(std.Json)
+pub struct Profile {
+    pub light: Palette
+    pub dark: Palette
+    pub primary: Control
+    pub quiet: Control
+    pub ghost: Control
+    pub field: Control
+    pub target: u32
+    pub readingWidth: u32
+    pub railWidth: u32 = 240
+    pub splitWidth: u32 = 840
+    pub searchThreshold: u64 = SEARCH_THRESHOLD
+    pub radius: u32 = 7
+    pub smallRadius: u32 = 4
+    pub panelRadius: u32 = 12
+    pub cell: u32 = 2
+    pub plate: Vec<u8>
+}
+
+pub fn target_height(platform: Platform) -> u32 {
+    match platform {
+        .Ios | .Ipados => 44
+        .Android => 48
+        .Macos | .Windows | .Linux => 40
+    }
+}
+
+@derive(Copy, Eq)
+pub enum Role { Primary, Quiet, Ghost, Field }
+
+pub fn control(platform: Platform, role: Role) -> Control {
+    let target = target_height(platform)
+    let desktop = target == 40
+    match role {
+        .Primary => Control { height: target, padX: 16, padY: 8, fontSize: if desktop { 14 } else { 16 } }
+        .Quiet => Control { height: target, padX: 12, padY: 6, fontSize: if desktop { 13 } else { 15 } }
+        .Ghost => Control { height: if desktop { 32 } else { target }, padX: 10, padY: 6, fontSize: if desktop { 13 } else { 14 } }
+        .Field => Control { height: target, padX: 12, padY: 8, fontSize: if desktop { 15 } else { 16 } }
+    }
+}
+
+pub fn profile(platform: Platform) -> Profile {
+    let target = target_height(platform)
+    let desktop = target == 40
+    let width: u32 = if desktop { 820 } else if platform is .Android { 680 } else { 640 }
+    Profile {
+        light: palette(false), dark: palette(true), target, readingWidth: width,
+        primary: control(platform, .Primary), quiet: control(platform, .Quiet)
+        ghost: control(platform, .Ghost), field: control(platform, .Field)
+        plate: [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+    }
+}
+
+@derive(std.Json)
+pub struct Progress {
+    pub value: u64
+    pub total: u64
+    pub fraction: f64
+    pub label: str
+}
+
+/// Keep exact values in the label. A missing denominator must never draw a filled mark.
+pub fn progress(value: u64, total: u64, unit: str) -> Progress {
+    let at = std.num.min(value, total)
+    let fraction = if total == 0 { 0.0 } else { at.to_f64() / total.to_f64() }
+    let label = if unit.is_empty() { "$at of $total" } else { "$at of $total $unit" }
+    Progress { value: at, total, fraction, label }
+}
+
+@derive(Copy, Eq)
+pub enum Navigation { Tabs, Rail, Split }
+
+/// Use the usable window width, not the physical device size, for multi-window hosts.
+pub fn navigation(p: Profile, width: f32, detail: bool) -> Navigation {
+    if width < p.splitWidth.to_f32() { return .Tabs }
+    if detail && width >= (p.railWidth + 320 + 400).to_f32() { return .Split }
+    .Rail
+}

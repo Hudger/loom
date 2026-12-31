@@ -1,0 +1,88 @@
+namespace loom_ui
+
+pub fn badge<M>(mut v: ui.View<M>, t: Theme, key: str, label: str, kind: loom.Tone = .Neutral) {
+    let fg = tone(t, kind)
+    let style = v.style(ui.Style {
+        bg: .Some(fg.with_alpha(0.09)), radius: 4.0, pad: ui.Insets.xy(7.0, 3.0)
+    })
+    let text = text_style(mut v, 12.0, ui.FACE_SEMIBOLD, fg)
+    v.row(key, ui.Box { w: .Hug, style }) { mut v => v.text("label", label, text) }
+}
+
+pub fn notice<M: Clone>(mut v: ui.View<M>, t: Theme, key: str, kind: loom.Tone, message: str,
+    dismiss: Option<M> = .None) {
+    let c = loom_native.palette(t.dark)
+    let fg = tone(t, kind)
+    let style = v.style(ui.Style {
+        bg: .Some(ui.Color.over_srgb(rgb(c.surface), fg, 0.06))
+        border: .Some(ui.Color.over_srgb(rgb(c.line), fg, 0.36))
+        border_w: 1.0, radius: 12.0, pad: ui.Insets.xy(16.0, 12.0)
+    })
+    let symbol = text_style(mut v, 15.0, ui.FACE_BOLD, fg)
+    let body = text_style(mut v, 14.0, t.face, rgb(c.ink))
+    v.row(key, ui.Box { style, gap: 10.0, align: .Center }) { mut v =>
+        v.text("symbol", if kind is .Red || kind is .Amber { "!" } else { "i" }, symbol)
+        v.text_box("message", message, .Fill, .Hug, body)
+        v.describe_live_polite()
+        if dismiss is .Some(msg) {
+            button(mut v, t, "dismiss", "Dismiss", Button { kind: .Ghost }, msg.clone())
+        }
+    }
+}
+
+pub fn empty_state<M>(mut v: ui.View<M>, t: Theme, key: str, title: str, message: str,
+    face: u8 = ui.FACE_SEMIBOLD) {
+    let c = loom_native.palette(t.dark)
+    let heading = text_style(mut v, 26.0, face, rgb(c.ink), .Center)
+    let copy = text_style(mut v, 15.0, t.face, rgb(c.muted), .Center)
+    v.col(key, ui.Box { align: .Center, gap: 10.0, pad: ui.Insets.xy(24.0, 16.0) }) { mut v =>
+        v.text_box("title", title, .Fill, .Hug, heading)
+        v.describe_heading()
+        v.text_box("body", message, .Fill, .Hug, copy)
+    }
+}
+
+/// A labeled, full-row destination. IDs belong to the caller and need not be display names.
+pub fn record<M>(mut v: ui.View<M>, t: Theme, key: str, name: str, detail: str, move msg: M) {
+    let c = loom_native.palette(t.dark)
+    let id = v.scope_id().child(key)
+    let style = v.style(ui.Style {
+        hover_bg: .Some(rgb(c.hover)), pressed_bg: .Some(rgb(c.soft)), focus_for: id
+        pad: ui.Insets.xy(10.0, 8.0)
+    })
+    let name_st = text_style(mut v, 15.0, ui.FACE_SEMIBOLD, rgb(c.ink))
+    let detail_st = text_style(mut v, 13.0, t.face, rgb(c.muted))
+    v.row(key, ui.Box { style, min_h: 52.0, align: .Center, gap: 12.0 }) { mut v =>
+        v.col("body", ui.Box { gap: 3.0 }) { mut v =>
+            v.text_box("name", name, .Fill, .Hug, name_st)
+            if !detail.is_empty() { v.text_box("detail", detail, .Fill, .Hug, detail_st) }
+        }
+        v.text("open", "›", detail_st)
+        v.decorative()
+    }
+    v.on_click(move msg)
+}
+
+pub fn progress_bar<M>(mut v: ui.View<M>, t: Theme, key: str, item: loom_native.Progress, width: f32) {
+    if !(width > 0.0 && width <= 16384.0) { return }
+    let p = loom_native.profile(t.platform)
+    let c = loom_native.palette(t.dark)
+    let cell = p.cell.to_f32()
+    let ink = rgb(c.accent)
+    let track = rgb(c.fieldEdge)
+    let filled = width * item.fraction.to_f32()
+    v.canvas_static(key, ui.Size { w: width, h: cell * 5.0 }) { mut canvas =>
+        for y in 0..5 {
+            for x in 0..(width / cell).to_u64() {
+                if p.plate[(y % 4) * 4 + x % 4].to_u64() > y * 3 + 3 { continue }
+                let left = x.to_f32() * cell
+                let mid = (y.to_f32() + 0.5) * cell
+                let color = if left + cell * 0.5 <= filled { ink } else { track }
+                canvas.line(ui.canvas.Pt.new(left, mid), ui.canvas.Pt.new(left + cell, mid),
+                    ui.canvas.StrokeStyle { width: cell, ink: color })
+            }
+        }
+    }
+    v.describe_label(item.label)
+    v.describe_range(item.fraction.to_f32(), 0.0, 1.0)
+}
