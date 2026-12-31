@@ -1,6 +1,6 @@
 <!-- readme:header:start -->
-![Runtime: Browser bundles for Blood Web islands.](../docs/readme/loom-runtime-light.webp#gh-light-mode-only)
-![Runtime: Browser bundles for Blood Web islands.](../docs/readme/loom-runtime-dark.webp#gh-dark-mode-only)
+[![Runtime: Browser bundles for Blood Web islands.](../docs/readme/loom-runtime-light.webp)](../docs/readme/loom-runtime-light.webp#gh-light-mode-only)
+[![Runtime: Browser bundles for Blood Web islands.](../docs/readme/loom-runtime-dark.webp)](../docs/readme/loom-runtime-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Blood Web runtime

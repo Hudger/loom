@@ -1,6 +1,6 @@
 <!-- readme:header:start -->
-![Showroom: Working examples for every Loom component.](../docs/readme/loom-showroom-light.webp#gh-light-mode-only)
-![Showroom: Working examples for every Loom component.](../docs/readme/loom-showroom-dark.webp#gh-dark-mode-only)
+[![Showroom: Working examples for every Loom component.](../docs/readme/loom-showroom-light.webp)](../docs/readme/loom-showroom-light.webp#gh-light-mode-only)
+[![Showroom: Working examples for every Loom component.](../docs/readme/loom-showroom-dark.webp)](../docs/readme/loom-showroom-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Showroom
