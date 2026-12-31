@@ -1,6 +1,5 @@
 <!-- readme:header:start -->
-[![Canvas: Agent-proposed UI, rendered as validated data.](../docs/readme/loom-canvas-light.webp)](../docs/readme/loom-canvas-light.webp#gh-light-mode-only)
-[![Canvas: Agent-proposed UI, rendered as validated data.](../docs/readme/loom-canvas-dark.webp)](../docs/readme/loom-canvas-dark.webp#gh-dark-mode-only)
+[![Canvas: Agent-proposed UI, rendered as validated data.](../docs/readme/loom-canvas.webp)](../docs/readme/loom-canvas.webp)
 <!-- readme:header:end -->
 
 # Hudger Canvas
