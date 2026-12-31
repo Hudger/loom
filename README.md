@@ -1,6 +1,5 @@
 <!-- readme:header:start -->
-[![Loom: Build field service software in Blood.](docs/readme/loom-light.webp)](docs/readme/loom-light.webp#gh-light-mode-only)
-[![Loom: Build field service software in Blood.](docs/readme/loom-dark.webp)](docs/readme/loom-dark.webp#gh-dark-mode-only)
+[![Loom: Build field service software in Blood.](docs/readme/loom.webp)](docs/readme/loom.webp)
 <!-- readme:header:end -->
 
 # Loom

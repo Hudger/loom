@@ -1,6 +1,5 @@
 <!-- readme:header:start -->
-[![Blood Web: Typed screens for Blood Web applications.](../docs/readme/loom-web-light.webp)](../docs/readme/loom-web-light.webp#gh-light-mode-only)
-[![Blood Web: Typed screens for Blood Web applications.](../docs/readme/loom-web-dark.webp)](../docs/readme/loom-web-dark.webp#gh-dark-mode-only)
+[![Blood Web: Typed screens for Blood Web applications.](../docs/readme/loom-web.webp)](../docs/readme/loom-web.webp)
 <!-- readme:header:end -->
 
 # Building Hudger screens in Blood
