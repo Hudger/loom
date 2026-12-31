@@ -1,7 +1,7 @@
 <!-- readme:header:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-canvas-dark.webp">
-  <img src="../docs/readme/loom-canvas-light.webp" alt="LOOM · CANVAS: Agent-proposed UI, rendered as validated data." width="1280">
+  <img src="../docs/readme/loom-canvas-light.webp" alt="Canvas: Agent-proposed UI, rendered as validated data." width="1280">
 </picture>
 <!-- readme:header:end -->
 

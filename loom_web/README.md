@@ -1,7 +1,7 @@
 <!-- readme:header:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-web-dark.webp">
-  <img src="../docs/readme/loom-web-light.webp" alt="LOOM · BLOOD WEB: Typed screens for Blood Web applications." width="1280">
+  <img src="../docs/readme/loom-web-light.webp" alt="Blood Web: Typed screens for Blood Web applications." width="1280">
 </picture>
 <!-- readme:header:end -->
 

@@ -1,7 +1,7 @@
 <!-- readme:header:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-showroom-dark.webp">
-  <img src="../docs/readme/loom-showroom-light.webp" alt="LOOM · SHOWROOM: Working examples for every Loom component." width="1280">
+  <img src="../docs/readme/loom-showroom-light.webp" alt="Showroom: Working examples for every Loom component." width="1280">
 </picture>
 <!-- readme:header:end -->
 

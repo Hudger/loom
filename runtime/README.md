@@ -1,7 +1,7 @@
 <!-- readme:header:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-runtime-dark.webp">
-  <img src="../docs/readme/loom-runtime-light.webp" alt="LOOM · RUNTIME: Browser bundles for Blood Web islands." width="1280">
+  <img src="../docs/readme/loom-runtime-light.webp" alt="Runtime: Browser bundles for Blood Web islands." width="1280">
 </picture>
 <!-- readme:header:end -->
 

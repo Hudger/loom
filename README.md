@@ -1,7 +1,7 @@
 <!-- readme:header:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/loom-dark.webp">
-  <img src="docs/readme/loom-light.webp" alt="HUDGER · LOOM: Build field service software in Blood." width="1280">
+  <img src="docs/readme/loom-light.webp" alt="Loom: Build field service software in Blood." width="1280">
 </picture>
 <!-- readme:header:end -->
 

@@ -1,7 +1,7 @@
 <!-- readme:header:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/loom-clay-dark.webp">
-  <img src="../docs/readme/loom-clay-light.webp" alt="LOOM · CLAY: Original clay artwork and a recipe workshop." width="1280">
+  <img src="../docs/readme/loom-clay-light.webp" alt="Clay: Original clay artwork and a recipe workshop." width="1280">
 </picture>
 <!-- readme:header:end -->
 
