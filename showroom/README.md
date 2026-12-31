@@ -1,8 +1,6 @@
 <!-- readme:header:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-showroom-dark.webp">
-  <img src="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-showroom-light.webp" alt="Showroom: Working examples for every Loom component." width="1280">
-</picture>
+![Showroom: Working examples for every Loom component.](../docs/readme/loom-showroom-light.webp#gh-light-mode-only)
+![Showroom: Working examples for every Loom component.](../docs/readme/loom-showroom-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Showroom

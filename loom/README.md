@@ -1,8 +1,6 @@
 <!-- readme:header:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-components-dark.webp">
-  <img src="https://github.com/Hudger/loom/raw/HEAD/docs/readme/loom-components-light.webp" alt="Components: Plain HTML components and shared assets." width="1280">
-</picture>
+![Components: Plain HTML components and shared assets.](../docs/readme/loom-components-light.webp#gh-light-mode-only)
+![Components: Plain HTML components and shared assets.](../docs/readme/loom-components-dark.webp#gh-dark-mode-only)
 <!-- readme:header:end -->
 
 # Loom components
