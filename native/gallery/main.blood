@@ -1,0 +1,84 @@
+namespace gallery
+
+@derive(Copy)
+priv struct State {
+    dark: bool = false
+    plan: loom.CarePlan = loom.CarePlan {}
+    reviewed: bool = false
+}
+
+@derive(Copy, Eq)
+priv enum Msg { Theme, Less, More, Weekly, Alternate, Edge, Beds, Review, Reset }
+
+priv fn update(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Theme => s.dark = !s.dark
+        .Review => s.reviewed = !s.reviewed
+        .Reset => s = State { dark: s.dark }
+        .Less => s.plan.area = loom.bounded_area(s.plan.area - 1)
+        .More => s.plan.area = loom.bounded_area(s.plan.area + 1)
+        .Weekly => s.plan.weekly = true
+        .Alternate => s.plan.weekly = false
+        .Edge => s.plan.edging = !s.plan.edging
+        .Beds => s.plan.beds = !s.plan.beds
+    }
+}
+
+priv fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = loom_ui.desktop(s.dark)
+    let c = loom_native.palette(t.dark)
+    let narrow = v.width() < 460.0
+    let bg = v.style(ui.Style { bg: .Some(loom_ui.rgb(c.bg)) })
+    let title = loom_ui.text_style(mut v, 28.0, ui.FACE_SEMIBOLD, loom_ui.rgb(c.ink))
+    let body = loom_ui.text_style(mut v, 15.0, t.face, loom_ui.rgb(c.muted))
+    let heading = loom_ui.text_style(mut v, 14.0, ui.FACE_SEMIBOLD, loom_ui.rgb(c.ink))
+    let total = loom.care_total(s.plan)
+    v.scroll("window", ui.Box { h: .Fill, style: bg }) { mut v =>
+        v.col("center", ui.Box { align: .Center, pad: ui.Insets.all(if narrow { 16.0 } else { 32.0 }) }) { mut v =>
+            v.col("plan", ui.Box { max_w: 560.0, gap: 16.0 }) { mut v =>
+                v.row("toolbar", ui.Box { align: .Center, justify: .SpaceBetween }) { mut v =>
+                    loom_ui.badge(mut v, t, "mode", if s.reviewed { "Plan preview" } else { "Fairway" }, .Green)
+                    loom_ui.button(mut v, t, "theme", if s.dark { "Light mode" } else { "Dark mode" },
+                        loom_ui.Button { kind: .Outline, small: true }, .Theme)
+                }
+                v.text("title", "Lawn care plan", title)
+                v.describe_heading()
+                if s.reviewed {
+                    loom_ui.record(mut v, t, "area", loom.care_area(s.plan.area),
+                        if s.plan.weekly { "Weekly" } else { "Every other week" }, .Review)
+                    if s.plan.edging { v.text("edge", "Edge paths", body) }
+                    if s.plan.beds { v.text("beds", "Weed beds", body) }
+                    loom_ui.notice(mut v, t, "preview", .Violet, "Preview only. No visits have been booked.")
+                } else {
+                    v.text("size", "Lawn size", heading)
+                    loom_ui.counter(mut v, t, loom.care_counter(s.plan.area), .Less, .More)
+                    v.text("schedule", "Visit schedule", heading)
+                    loom_ui.adaptive_row(mut v, "visits", narrow, 12.0) { mut v =>
+                        loom_ui.choice(mut v, t, loom.care_option(.Weekly, s.plan.weekly), .Weekly)
+                        loom_ui.choice(mut v, t, loom.care_option(.Alternate, !s.plan.weekly), .Alternate)
+                    }
+                    v.text("extras", "Extras per visit", heading)
+                    loom_ui.adaptive_row(mut v, "options", narrow, 12.0) { mut v =>
+                        loom_ui.choice(mut v, t, loom.care_option(.Edges, s.plan.edging), .Edge)
+                        loom_ui.choice(mut v, t, loom.care_option(.Beds, s.plan.beds), .Beds)
+                    }
+                }
+                loom_ui.divider(mut v, t, "rule")
+                v.text("cycle", "${loom.care_price(total.cycle)} every four weeks", title)
+                v.describe_live_polite()
+                v.text("terms", loom.care_terms(total), body)
+                v.row("footer", ui.Box { gap: 12.0 }) { mut v =>
+                    loom_ui.button(mut v, t, "review", if s.reviewed { "Edit plan" } else { "Review plan" },
+                        loom_ui.Button { width: .Fill }, .Review)
+                    loom_ui.button(mut v, t, "reset", "Reset", loom_ui.Button { kind: .Outline }, .Reset)
+                }
+            }
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Loom · Fairway", 660.0, 740.0, State {}, draw, update)
+    }
+}

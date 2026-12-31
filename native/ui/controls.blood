@@ -1,0 +1,171 @@
+namespace loom_ui
+
+@derive(Copy)
+pub struct Button {
+    pub kind: loom.Variant = .Primary
+    pub width: ui.Sizing = .Hug
+    pub height: f32 = 0.0
+    pub align: ui.TextAlign = .Center
+    pub disabled: bool = false
+    pub small: bool = false
+}
+
+/// Only enabled actions install a message route. Height overrides cannot shrink a touch target.
+pub fn button<M>(mut v: ui.View<M>, t: Theme, key: str, label: str, spec: Button, move msg: M) {
+    let c = loom_native.palette(t.dark)
+    let role: loom_native.Role = if spec.small || spec.kind is .Ghost { .Ghost }
+        else if spec.kind is .Primary { .Primary } else { .Quiet }
+    let m = loom_native.control(t.platform, role)
+    let h = if spec.height > 0.0 {
+        std.num.max(loom_native.control(t.platform, .Ghost).height.to_f32(), spec.height)
+    } else { m.height.to_f32() }
+    let primary = spec.kind is .Primary
+    let outline = spec.kind is .Outline
+    let color = match spec.kind {
+        .Primary => c.onAccent
+        .Danger => c.red
+        .Outline => c.ink
+        .Soft => c.accentText
+        .Ghost => c.muted
+    }
+    let bg = match spec.kind {
+        .Primary => rgb(c.accent)
+        .Outline => rgb(c.surface)
+        .Soft | .Danger => rgb(c.soft)
+        .Ghost => ui.Color.clear()
+    }
+    let font = ui.Font.aligned(m.fontSize.to_f32(), ui.FACE_SEMIBOLD, spec.align)
+    let id = v.scope_id().child(key)
+    let base = ui.Style {
+        font, bg: .Some(bg), color: .Some(rgb(color)), radius: m.radius.to_f32()
+        pad: ui.Insets.xy(m.padX.to_f32(), m.padY.to_f32())
+        border_w: if outline { 1.0 } else { 0.0 }, border: .Some(rgb(c.edge))
+    }
+    if spec.disabled {
+        let _ = move msg
+        let style = v.style(ui.Style { opacity: 0.52, ..base })
+        let text = v.style(ui.Style { font, color: .Some(rgb(color)) })
+        v.row(key, ui.Box { style, w: spec.width, h: .Fixed { pt: h }, align: .Center, justify: .Center }) { mut v =>
+            v.text_box("label", label, .Hug, .Hug, text)
+        }
+        v.describe_label(label)
+        v.describe(ui.DISABLED, "")
+        return
+    }
+    let style = v.style(ui.Style {
+        hover_bg: .Some(rgb(if primary { c.accentHover } else { c.hover }))
+        pressed_bg: .Some(rgb(if primary { c.accentPress } else { c.soft }))
+        hover_color: .Some(rgb(if spec.kind is .Ghost { c.ink } else { color }))
+        focus_for: id, ..base
+    })
+    v.button_box(key, label, spec.width, .Fixed { pt: h }, style, move msg)
+}
+
+pub fn field_style<M>(mut v: ui.View<M>, t: Theme, id: ui.Id, invalid: bool = false) -> ui.StyleId {
+    let c = loom_native.palette(t.dark)
+    let m = loom_native.control(t.platform, .Field)
+    v.style(ui.Style {
+        bg: .Some(rgb(c.surface)), radius: m.radius.to_f32()
+        border_w: if invalid { 2.0 } else { 1.0 }
+        border: .Some(rgb(if invalid { c.red } else { c.fieldEdge }))
+        pad: ui.Insets.xy(m.padX.to_f32(), 0.0), color: .Some(rgb(c.ink))
+        font: ui.Font.sized(m.fontSize.to_f32(), t.face)
+        caret_ink: .Some(rgb(c.accentText)), focus_for: id
+    })
+}
+
+pub struct Field {
+    pub key: str
+    pub label: str
+    pub hint: str = ""
+}
+
+/// Controlled field for a custom form or an inline search. The caller owns the text.
+pub fn field<M>(mut v: ui.View<M>, t: Theme, spec: Field, value: str,
+    invalid: bool, send: |move str| -> M) {
+    let id = v.scope_id().child(spec.key)
+    let style = field_style(mut v, t, id, invalid)
+    let m = loom_native.control(t.platform, .Field)
+    v.field(spec.key, spec.hint, value, ui.FieldSpec { style, h: .Fixed { pt: m.height.to_f32() } }, send)
+    v.describe_label(spec.label)
+}
+
+pub fn text_input<M>(mut v: ui.View<M>, t: Theme, spec: Field, value: str,
+    help: loom.FieldHelp, send: |move str| -> M) {
+    let c = loom_native.palette(t.dark)
+    let title = text_style(mut v, 13.0, ui.FACE_SEMIBOLD, rgb(c.ink))
+    let invalid = !help.error.is_empty()
+    let name = if help.required { "${spec.label} (required)" } else { spec.label.clone() }
+    v.col(spec.key, ui.Box { gap: 6.0 }) { mut v =>
+        v.text("title", name, title)
+        field(mut v, t, Field { key: "field", label: name.clone(), hint: spec.hint.clone() }, value, invalid, send)
+        let note = if invalid { help.error } else if !help.success.is_empty() { help.success } else { help.hint }
+        if !note.is_empty() {
+            let fg = if invalid { c.red } else if !help.success.is_empty() { c.green } else { c.muted }
+            let style = text_style(mut v, 13.0, t.face, rgb(fg))
+            v.text_box("note", note, .Fill, .Hug, style)
+            v.describe_live_polite()
+        }
+    }
+}
+
+pub fn counter<M: Clone>(mut v: ui.View<M>, t: Theme, item: loom.CountDisplay, less: M, more: M) {
+    let value = text_style(mut v, 15.0, ui.FACE_SEMIBOLD, rgb(loom_native.palette(t.dark).ink), .Center)
+    let target = loom_native.target_height(t.platform).to_f32()
+    let step = Button { kind: .Outline, width: .Fixed { pt: target } }
+    v.row(item.key, ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        button(mut v, t, "less", "−", Button { disabled: item.at_min, ..step }, less.clone())
+        v.describe_label("Decrease ${item.label}")
+        v.text_box("value", item.value, .Fill, .Hug, value)
+        v.describe_live_polite()
+        button(mut v, t, "more", "+", Button { disabled: item.at_max, ..step }, more.clone())
+        v.describe_label("Increase ${item.label}")
+    }
+}
+
+pub fn choice<M>(mut v: ui.View<M>, t: Theme, item: loom.PlanOption, move msg: M) {
+    let c = loom_native.palette(t.dark)
+    let id = v.scope_id().child(item.key)
+    let style = v.style(ui.Style {
+        bg: .Some(rgb(if item.selected { c.soft } else { c.surface }))
+        border: .Some(rgb(if item.selected { c.accentText } else { c.edge }))
+        border_w: if item.selected { 2.0 } else { 1.0 }
+        hover_bg: .Some(rgb(c.hover)), pressed_bg: .Some(rgb(c.soft))
+        radius: 7.0, pad: ui.Insets.xy(14.0, 10.0), focus_for: id
+    })
+    let ink = if item.selected { c.accentText } else { c.ink }
+    let title = text_style(mut v, 15.0, ui.FACE_SEMIBOLD, rgb(ink))
+    let note = text_style(mut v, 13.0, t.face, rgb(c.muted))
+    v.col(item.key, ui.Box { gap: 4.0, style, min_h: loom_native.target_height(t.platform).to_f32() }) { mut v =>
+        v.text_box("label", item.title, .Fill, .Hug, title)
+        if !item.note.is_empty() { v.text_box("note", item.note, .Fill, .Hug, note) }
+    }
+    v.on_click(move msg)
+    v.describe(if item.selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+}
+
+/// A selectable row for a sidebar, segmented filter, or a list of search results.
+pub fn option<M>(mut v: ui.View<M>, t: Theme, key: str, label: str, selected: bool, move msg: M) {
+    let c = loom_native.palette(t.dark)
+    let id = v.scope_id().child(key)
+    let m = loom_native.control(t.platform, .Ghost)
+    let style = v.style(ui.Style {
+        bg: .Some(if selected { rgb(c.soft) } else { ui.Color.clear() })
+        hover_bg: .Some(rgb(c.hover)), pressed_bg: .Some(rgb(c.soft)), radius: m.radius.to_f32()
+        color: .Some(rgb(if selected { c.accentText } else { c.muted }))
+        font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Left)
+        focus_for: id, pad: ui.Insets.xy(10.0, 0.0)
+    })
+    let title = if selected { "✓  $label" } else { label.clone() }
+    v.button_box(key, title, .Fill, .Fixed { pt: (m.height + 2).to_f32() }, style, move msg)
+    v.describe_label(label)
+    v.describe_radio(selected)
+}
+
+pub fn segmented<M>(mut v: ui.View<M>, t: Theme, key: str, labels: [str], selected: u64, send: |u64| -> M) {
+    v.row(key, ui.Box { gap: 4.0 }) { mut v =>
+        for i in 0..labels.len() {
+            option(mut v, t, "option-$i", labels[i], i == selected, send(i))
+        }
+    }
+}

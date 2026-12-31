@@ -1,0 +1,29 @@
+namespace loom_native
+
+test "each platform exports its touch targets and both schemes through the host wire format" {
+    let targets: Vec<Platform> = [.Android, .Ios, .Ipados, .Macos, .Windows, .Linux]
+    for target in targets {
+        let encoded = std.json.encode(profile(target))
+        let p = std.json.decode<Profile>(encoded)?
+        let minimum: u32 = match target { .Android => 48, .Ios | .Ipados => 44, _ => 32 }
+        assert p.field.height >= minimum && p.primary.height >= minimum
+        assert p.quiet.height >= minimum && p.ghost.height >= minimum
+        assert p.dark.bg == 0 && p.light.bg == 0xFFFFFF
+        assert p.dark.accentText != p.light.accentText
+        assert p.plate.len() == 16
+        for i in 0..16 { assert p.plate.contains(i.to_u8()) }
+        assert navigation(p, 390.0, true) is .Tabs
+        assert navigation(p, 850.0, true) is .Rail
+        assert navigation(p, 1024.0, true) is .Split
+        assert navigation(p, 1400.0, false) is .Rail
+    }
+}
+
+test "progress preserves exact counts, never draws past the target or divides by zero" {
+    let empty = progress(3, 0, "jobs")
+    assert empty.fraction == 0.0 && empty.value == 0
+    let partial = progress(1, 4, "jobs")
+    assert partial.label == "1 of 4 jobs" && partial.fraction == 0.25
+    assert progress(8, 4, "").label == "4 of 4"
+    assert progress(std.u64.MAX, 4, "").fraction == 1.0
+}

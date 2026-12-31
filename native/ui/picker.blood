@@ -1,0 +1,57 @@
+namespace loom_ui
+
+/// IDs, not display labels or filtered offsets, survive a sort or refresh.
+pub struct Choice {
+    pub id: u64
+    pub label: str
+    pub detail: str = ""
+}
+
+pub struct Picker {
+    pub key: str
+    pub label: str
+    pub selected: u64
+    pub hint: str = "Search"
+    pub empty: str = "No matches."
+}
+
+/// The list of eligible rows belongs to the application. Include an explicit row to clear a value.
+pub fn picker<M>(mut v: ui.View<M>, t: Theme, spec: Picker, items: Vec<Choice>, query: str,
+    search: |move str| -> M, pick: |u64| -> M) {
+    let style = panel_style(mut v, t, ui.Insets.all(8.0), true)
+    let searchable = items.len() >= loom_native.SEARCH_THRESHOLD
+    let q = if searchable { std.text.ascii_lower_str(query.trim()) } else { "" }
+    v.col(spec.key, ui.Box { gap: 4.0, style }) { mut v =>
+        if searchable {
+            field(mut v, t, Field { key: "search", label: spec.label.clone(), hint: spec.hint.clone() },
+                query, false, search)
+        }
+        let shown: u64 = 0
+        for row in items {
+            if !q.is_empty() && !std.text.ascii_lower_str(row.label).contains(q)
+                && !std.text.ascii_lower_str(row.detail).contains(q) { continue }
+            let name = if row.detail.is_empty() { row.label.clone() } else { "${row.label} · ${row.detail}" }
+            option(mut v, t, "choice-${row.id}", name, row.id == spec.selected, pick(row.id))
+            shown += 1
+        }
+        if shown == 0 {
+            let msg = text_style(mut v, 14.0, t.face, tone(t, .Neutral))
+            v.text_box("empty", spec.empty, .Fill, .Hug, msg)
+            v.describe_live_polite()
+        }
+    }
+}
+
+/// Half-hour choices use the same fit calculation and clock labels as the web planner.
+pub fn start_times<M>(mut v: ui.View<M>, t: Theme, key: str, shift: loom.Shift,
+    selected: Option<u32>, send: |u32| -> M) {
+    let starts = loom.shift_starts(shift)
+    v.col(key, ui.Box { gap: 4.0 }) { mut v =>
+        if starts.is_empty() {
+            empty_state(mut v, t, "full", "No openings", "Try another shift or a shorter visit.")
+        }
+        for slot in starts {
+            option(mut v, t, "start-$slot", loom.shift_time(slot), selected == .Some(slot), send(slot))
+        }
+    }
+}

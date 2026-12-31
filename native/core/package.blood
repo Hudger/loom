@@ -1,0 +1,4 @@
+Package {
+    name: "loom_native"
+    caps: []
+}
