@@ -381,6 +381,7 @@ public final class Loom {
         edit.setHint(hint);
         edit.setKeyListener(null);
         edit.setFocusable(true);
+        edit.setFocusableInTouchMode(false);
         edit.setOnClickListener(v -> {
             java.time.LocalDate day = edit.length() == 0 ? java.time.LocalDate.now()
                 : java.time.LocalDate.parse(edit.getText().toString());
@@ -441,7 +442,8 @@ public final class Loom {
         if (options.size() < searchThreshold) {
             edit.setKeyListener(null);
             edit.setFocusable(true);
-            edit.setFocusableInTouchMode(true);
+            edit.setFocusableInTouchMode(false);
+            edit.setSelectAllOnFocus(false);
         }
         edit.setOnClickListener(v -> edit.showDropDown());
         edit.setOnFocusChangeListener((v, focused) -> {
