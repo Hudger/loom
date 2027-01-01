@@ -1,6 +1,6 @@
 // The document owns the desktop preference. Narrow screens use the full
 // navigation inside the host's drawer without overwriting that preference.
-export function initSidebar(rail, { scope = document.documentElement, storageKey } = {}) {
+export function initSidebar(rail, { scope = document.documentElement, storageKey, island } = {}) {
   const narrow = matchMedia('(max-width: 980px)')
   const full = rail.querySelector('.h-sidebar-full')
   const icons = rail.querySelector('.h-sidebar-icons')
@@ -20,6 +20,7 @@ export function initSidebar(rail, { scope = document.documentElement, storageKey
   const on = (el, type, handler) => el.addEventListener(type, handler, { signal: controller.signal })
   const paintKey = storageKey && `${storageKey}.ink`
   let pending = null
+  if (island && storageKey) bindIsland(island, `${storageKey}.island`, controller.signal)
 
   // Only move paint. Blood (or the host router) supplies aria-current,
   // including when a destination was opened outside the navigation.
@@ -330,4 +331,72 @@ export function initSidebar(rail, { scope = document.documentElement, storageKey
       }
     },
   }
+}
+
+// Return a paint offset, never a new selection. An interrupted or delayed
+// handoff, or a different row after text reflow, should not move the plate.
+export function islandOffset(saved, now, current, boxes) {
+  if (!Array.isArray(saved) || saved.length !== 4 || !saved.every(Number.isSafeInteger)) return 0
+  const [stamp, count, from, to] = saved
+  const age = now - stamp
+  if (age < 0 || age > 1500 || count !== boxes.length || to !== current || from === to) return 0
+  const start = boxes[from], end = boxes[to]
+  if (!start?.width || !end?.width || Math.abs(start.y - end.y) > 1) return 0
+  return start.x - end.x
+}
+
+// An optional paint handoff between server-rendered pages. Do not intercept
+// navigation or infer a destination: the new document owns aria-current.
+function bindIsland(island, key, signal) {
+  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)')
+  const tabs = [...island.querySelectorAll('.h-island-tab')]
+  const current = tabs.findIndex(tab => tab.hasAttribute('aria-current'))
+  let pending
+  let sizing
+  function clear() {
+    sizing?.disconnect()
+    island.removeAttribute('data-island-glide')
+    island.style.removeProperty('--island-from')
+  }
+  window.addEventListener('click', event => {
+    pending = null
+    if (!motion.matches || current < 0 || !island.offsetWidth || event.defaultPrevented ||
+        event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const link = event.target.closest?.('a')
+    const to = tabs.indexOf(link)
+    if (to < 0 || to === current || link.origin !== location.origin || link.target ||
+        link.hasAttribute('download') || link.href === location.href) return
+    pending = { to, event, time: Date.now() }
+  }, { signal })
+  window.addEventListener('pagehide', () => {
+    clear()
+    const flight = pending
+    pending = null
+    if (!flight || flight.event.defaultPrevented || !motion.matches || Date.now() - flight.time > 5000) return
+    try {
+      sessionStorage.setItem(key, JSON.stringify([Date.now(), tabs.length, current, flight.to]))
+    } catch { /* Storage is optional. */ }
+  }, { signal })
+  let saved
+  try {
+    saved = sessionStorage.getItem(key)
+    sessionStorage.removeItem(key)
+    if (!saved || !motion.matches || current < 0 || !island.offsetWidth) return
+    saved = JSON.parse(saved)
+  } catch { return }
+  const boxes = tabs.map(tab => tab.querySelector('.h-island-symbol')?.getBoundingClientRect())
+  const offset = islandOffset(saved, Date.now(), current, boxes)
+  if (!offset) return
+  island.style.setProperty('--island-from', `${offset}px`)
+  island.setAttribute('data-island-glide', '')
+  const effects = island.getAnimations({ subtree: true }).filter(a => a.animationName === 'h-island-glide')
+  Promise.allSettled(effects.map(a => a.finished)).then(clear)
+  // A mobile browser may send an initial resize before painting, even
+  // when nothing moved. Cancel only if the capsule actually reflows.
+  const { offsetWidth, offsetHeight } = island
+  sizing = new ResizeObserver(() => {
+    if (island.offsetWidth !== offsetWidth || island.offsetHeight !== offsetHeight) clear()
+  })
+  sizing.observe(island)
+  signal.addEventListener('abort', clear, { once: true })
 }

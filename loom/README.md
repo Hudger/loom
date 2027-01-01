@@ -110,7 +110,7 @@ The controller sets `data-sidebar-compact` on the document root (or a supplied `
 
 ## Floating phone navigation
 
-Place `island_navigation` last in the scrolling column, outside any clipped panel. Hide the wide sidebar at the same breakpoint where you show the island. Supply three to five short, visible labels. Pass the current section from the server. There is no controller or hydration step.
+Place `island_navigation` last in the scrolling column, outside any clipped panel. Hide the wide sidebar at the same breakpoint where you show the island. Supply three to five short, visible labels. Pass the current section from the server. The links and selection work without JavaScript.
 
 ```blood
 loom.island_navigation("Main", [
@@ -120,7 +120,18 @@ loom.island_navigation("Main", [
 ])
 ```
 
-The shelf reserves the capsule's height plus safe-area insets. On touch screens, focusing a text input returns the shelf to normal flow. Test the last row, keyboard and larger text on your narrowest screen. The kit asset pass includes `sidebar.css`, `island.css` and `sidebar.js`. If you assemble your own CSS, include both styles after the base, controls and layout styles. Run the usual Kineticons pass for each glyph, including `chevron-down` and `panel-close` for the sidebar. See [native navigation](../native/guide.md#navigation) for the matching app controls.
+For optional motion between server-rendered pages, pass the visible island's `nav` element along with the sidebar. Use the same storage key and destination order on every page.
+
+```js
+initSidebar(document.querySelector('.h-sidebar'), {
+  storageKey: 'workspace.sidebar',
+  island: document.querySelector('.h-island'),
+})
+```
+
+Only the ink moves, and only when the selected link on the new page matches the tap or key press. The next page reads and clears a session entry with numeric positions and a timestamp. It ignores entries older than 1.5 seconds. With reduced motion, unavailable storage or a move between rows, selection switches in place.
+
+The shelf reserves the capsule's height plus safe-area insets. Larger text can put five destinations in rows of three and two. On touch screens, focusing a text input returns the shelf to normal flow. Test the last row, keyboard and larger text on your narrowest screen. The kit asset pass includes `sidebar.css`, `island.css` and `sidebar.js`. If you assemble your own CSS, include both styles after the base, controls and layout styles. Run the usual Kineticons pass for each glyph, including `chevron-down` and `panel-close` for the sidebar. See [native navigation](../native/guide.md#navigation) for the matching app controls.
 
 ## Assets and licenses
 
