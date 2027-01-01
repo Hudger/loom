@@ -7,6 +7,7 @@ priv struct SideTest {
     folded: bool = false
     signouts: u64 = 0
     header: bool = false
+    dense: bool = false
 }
 
 @derive(Eq, Show, Copy)
@@ -40,13 +41,22 @@ priv fn side_draw(s: SideTest, mut v: ui.View<SideTestMsg>) {
                     }, SideTestMsg.Home)
                     sidebar_group(mut v, t, SidebarGroup {
                         key: "grp", label: "Sales", glyph: side_glyph("t"), chevron: side_glyph("l"),
-                        open: s.open, active: false
+                        open: s.open, active: false, dense: s.dense
                     }, items, s.folded, SideTestMsg.Toggle, |key| .Select { ix: if key == "beta" { 1u64 } else { 0u64 } })
                     sidebar_primary(mut v, t, SidebarPrimary {
                         key: "tail", label: "Tail", glyph: side_glyph("p"),
                         selected: s.selected == 98, folded: s.folded
                     }, SideTestMsg.Home)
                 }
+            }
+            if s.dense {
+                sidebar_footer(mut v, t, "foot", SidebarPrimary {
+                    key: "account", label: "Account", glyph: side_glyph("p"), folded: s.folded,
+                    selected: s.selected == 99,
+                }, "a.very.long.name.for.the.workspace@example.test", SidebarAction {
+                    key: "signout", label: "Sign out", glyph: side_glyph("q"),
+                }, SideTestMsg.Home, SideTestMsg.SignOut)
+                return
             }
             v.col("foot", ui.Box {
                 gap: SIDEBAR_GAP
@@ -196,6 +206,58 @@ test "expanded sidebar rows match the shared geometry and keep stable keys" {
     assert w.a11y.speak(beta).contains("Beta") && !w.a11y.speak(beta).contains("selected")
     assert w.a11y.speak(fold).contains("Collapse sidebar") && w.a11y.speak(fold).contains("expanded")
     assert w.a11y.speak(signout).contains("Sign out")
+}
+
+test "dense sidebar rows keep their moving ink and branch junctions centered" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 480.0)
+    let win = ui.Window.headless(.Light)
+    w.prefer(.Instant)
+    let s = SideTest { dense: true, selected: 1 }
+    side_tick(mut w, mut s, mut win, 1)
+    let nav = side_nav()
+    let group = nav.child("grp")
+    let item = nav.child("beta")
+    let motion_layer = group.child("motion")
+    let .Some(trigger) = w.rect_of(group) else { assert false; return }
+    let .Some(row) = w.rect_of(item) else { assert false; return }
+    let .Some(tick) = w.rect_of(item.child("tick_layer").child("tick")) else { assert false; return }
+    let .Some(paint) = w.rect_of(motion_layer.child("ink_layer").child("ink_plate")) else { assert false; return }
+    let .Some(hover) = w.rect_of(motion_layer.child("hover_layer").child("hover_plate")) else { assert false; return }
+    assert trigger.h == 36.0 && row.h == 36.0 && side_near(row.y, trigger.y + 76.0)
+    assert side_near(tick.y + 0.5, row.y + 18.0)
+    assert side_near(paint.y, row.y) && paint.h == row.h && hover.h == row.h
+    assert w.a11y.speak(item).contains("selected")
+    ui.dispatch_with(mut w, mut s, .Fold, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 2)
+    let .Some(folded) = w.rect_of(group) else { assert false; return }
+    assert folded.h == 40.0 && w.rect_of(item).is_none()
+}
+
+test "sidebar footer fits long identities without shrinking or merging the two actions" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 480.0)
+    let win = ui.Window.headless(.Light)
+    w.prefer(.Instant)
+    let s = SideTest { dense: true }
+    side_tick(mut w, mut s, mut win, 1)
+    let foot = side_panel_id().child("foot")
+    let account = foot.child("account")
+    let detail = account.child("face").child("identity").child("detail")
+    let signout = foot.child("trailing").child("signout")
+    let .Some(link) = w.rect_of(account) else { assert false; return }
+    let .Some(caption) = w.rect_of(detail) else { assert false; return }
+    let .Some(button) = w.rect_of(signout) else { assert false; return }
+    assert link.h == 48.0 && button.w == 40.0 && button.h == 40.0
+    assert button.x >= link.x + link.w + 2.0 && button.x + button.w <= 232.0
+    assert caption.h <= 18.0 && caption.y + caption.h <= link.y + link.h
+    assert w.a11y.speak(account).contains("a.very.long.name.for.the.workspace@example.test")
+    assert w.a11y.speak(signout).contains("Sign out")
+    ui.dispatch_with(mut w, mut s, .Fold, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 2)
+    let .Some(rail_link) = w.rect_of(account) else { assert false; return }
+    let .Some(rail_action) = w.rect_of(signout) else { assert false; return }
+    assert rail_link.w == 48.0 && rail_link.h == 40.0 && rail_action.y > rail_link.y + rail_link.h
+    assert w.rect_of(detail).is_none()
+    assert w.a11y.speak(account).contains("Account") && w.a11y.speak(signout).contains("Sign out")
 }
 
 test "the header fold control keeps a full named target without a second label" {

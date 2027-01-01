@@ -91,7 +91,16 @@ Blood profile as the palette. Use short labels and three to five destinations.
   the active group on a route change. Use `sidebar_fold_toggle` for the
   64-point rail. For a header button pass a panel-open or panel-close
   glyph and a final `.Header` argument. In folded mode, handle a group toggle
-  by unfolding and opening that group. See [the render tests](ui/sidebar_tests.blood).
+  by unfolding and opening that group.
+  For short desktop windows, `SidebarGroup { dense: true, ... }` uses
+  36-point rows in the expanded sidebar. The folded rail keeps its
+  40-point targets. To keep Account and Sign out visible below the scroll
+  area, call `sidebar_footer(mut v, t, "foot", account, email, signout,
+  openMsg, signOutMsg)` directly inside the panel. Pass a `SidebarPrimary`
+  with the panel's `folded` value and a `SidebarAction` with a glyph.
+  The footer trims only the displayed email, not its accessible value.
+  Without a glyph the action gets its own labeled row. See
+  [the render tests](ui/sidebar_tests.blood).
 - **Narrow Blood UI windows:** replace the sidebar with
   `loom_ui.island_navigation(mut v, t, "island", items, |key| route(key))`.
   Pass a slice of `loom_ui.IslandItem { key, label, glyph, selected }` and
