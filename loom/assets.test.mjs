@@ -1,6 +1,26 @@
 import { expect, test } from 'bun:test'
 import { chartMasks, inlineIcons, islandIcons, withDropdowns } from './assets.mjs'
 import { searchable } from './select.js'
+import { islandOffset } from './sidebar.js'
+
+test('the phone ink follows measured symbols, including right-to-left layouts', () => {
+  const row = [12, 83.5, 155].map(x => ({ x, y: 4, width: 42 }))
+  expect(islandOffset([1000, 3, 0, 1], 1050, 1, row)).toBe(-71.5)
+  expect(islandOffset([1000, 3, 0, 1], 1050, 1, row.toReversed())).toBe(71.5)
+  expect(islandOffset([1000, 3, 2, 0], 2500, 0, row)).toBe(143)
+})
+
+test('a stale or mismatched handoff never sends ink across a label or to a different page', () => {
+  const row = [12, 110, 208, 61, 159].map((x, i) => ({ x, y: i < 3 ? 4 : 76, width: 42 }))
+  const offset = saved => islandOffset(saved, 2000, 1, row)
+  expect(offset([1000, 5, 2, 1])).toBe(98)
+  for (const saved of [
+    null, {}, [1000, 5, 2], [1000, 5, 2, '1'], [1000, 5, 2.5, 1], [1000, 5, -1, 1],
+    [499, 5, 2, 1], [2001, 5, 2, 1], [1000, 4, 2, 1], [1000, 5, 2, 0], [1000, 5, 4, 1],
+  ]) expect(offset(saved)).toBe(0)
+  row[2].width = 0
+  expect(offset([1000, 5, 2, 1])).toBe(0)
+})
 
 test('load dropdown behavior once for real controls, not fragments or code samples', () => {
   const controls = '<select></select><select></select>'

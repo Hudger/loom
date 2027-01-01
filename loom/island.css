@@ -13,8 +13,10 @@
   pointer-events: none;
 }
 .h-island {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  container: h-island / inline-size;
+  font-size: clamp(.66rem, 3vw, .74rem);
   align-items: stretch;
   width: min(100%, 464px);
   margin: 0 auto;
@@ -27,6 +29,7 @@
   isolation: isolate;
 }
 .h-island-tab {
+  flex: 1 0 48px;
   display: grid;
   grid-template: 28px auto / minmax(0, 1fr);
   place-items: center;
@@ -39,10 +42,21 @@
   text-align: center;
   text-decoration: none;
   color: var(--muted);
-  font: 580 clamp(.66rem, 3vw, .74rem)/1.25 var(--font);
+  font: 580 1em/1.25 var(--font);
   letter-spacing: -.012em;
   transition: color var(--fast);
   -webkit-tap-highlight-color: transparent;
+}
+/* Reserve roughly 4.4em per short label. Reflow the tabs as a group
+   instead of breaking up words or stranding the fifth tab on its own. */
+@container h-island (13.2em <= width < 22em) {
+  .h-island:has(> :nth-child(5)) > .h-island-tab { flex-basis: 33%; }
+}
+@container h-island (width < 17.6em) {
+  .h-island:has(> :last-child:nth-child(4)) > .h-island-tab { flex-basis: 49%; }
+}
+@container h-island (width < 13.2em) {
+  .h-island > .h-island-tab { flex-basis: 49%; }
 }
 .h-island-tab:focus-visible {
   outline: 2px solid var(--focus);
@@ -60,7 +74,9 @@
   height: 28px;
   border-radius: 20px;
   color: var(--side-text, var(--ink));
-  transition: background-color var(--fast), color var(--fast), scale var(--fast) var(--ease);
+  /* The selected background replaces a moving pseudo-element in one
+     frame. Fading it in here would flash a blank plate after each glide. */
+  transition: scale var(--fast) var(--ease);
 }
 .h-island-symbol :is([data-wicon], svg) {
   --wicon-size: 20px;
@@ -70,11 +86,45 @@
 }
 @media (hover: hover) {
   .h-island-tab:hover { color: var(--ink); }
-  .h-island-tab:hover .h-island-symbol { background: var(--hover); }
+  .h-island-tab:where(:hover:not([aria-current])) .h-island-symbol {
+    background: var(--hover);
+    transition: background-color var(--fast), scale var(--fast) var(--ease);
+  }
 }
 .h-island-tab[aria-current] { color: var(--ink); font-weight: 740; }
 .h-island-tab[aria-current] .h-island-symbol { background: var(--ink); color: var(--raised); }
 .h-island-tab:active .h-island-symbol { scale: .91; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* Move only the plate. The icons flip against the passing ink, while
+     their positions, labels and real links stay exactly where they are. */
+  .h-island[data-island-glide] .h-island-tab .h-island-symbol {
+    position: relative;
+    scale: none;
+    color: white;
+    background: transparent;
+    transition: none;
+  }
+  .h-island[data-island-glide] .h-island-symbol :is([data-wicon], svg) {
+    mix-blend-mode: difference;
+  }
+  .h-island[data-island-glide] [aria-current] .h-island-symbol::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--ink);
+    animation: h-island-glide 175ms cubic-bezier(.23,.5,.4,1);
+  }
+  @keyframes h-island-glide {
+    from { transform: translateX(var(--island-from)); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-island-tab, .h-island-tab .h-island-symbol { transition: none; }
+  .h-island-tab:active .h-island-symbol { scale: none; }
+}
 /* Keep the island reachable at the end of the form without floating it
    above a touch keyboard. No viewport observer or keyboard height guess. */
 @media (pointer: coarse) {
