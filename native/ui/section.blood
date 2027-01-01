@@ -1,0 +1,119 @@
+namespace loom_ui
+
+/// Nested navigation below the island. Use a track for sections and a rule for pages
+/// within the current section. Selection is controlled by the host.
+@derive(Copy, Eq)
+pub enum SectionStyle { Track, Rule }
+
+/// Measure both faces before wrapping. Long names can borrow room from short ones;
+/// switching the selected item never changes the column count or the control IDs.
+priv fn section_widths(minima: [f32], width: f32) -> Vec<f32> {
+    let count = minima.len()
+    while count > 1 {
+        let sizes: Vec<f32> = []
+        for _ in 0..count { sizes.push(0.0) }
+        for i in 0..minima.len() {
+            let j = i % count
+            sizes[j] = std.num.max(sizes[j], minima[i])
+        }
+        let free = width
+        for size in sizes { free -= size }
+        if free >= 0.0 {
+            let extra = free / count.to_f32()
+            for i in 0..count { sizes[i] += extra }
+            return sizes
+        }
+        count = (count + 1) / 2
+    }
+    [width]
+}
+
+priv fn section_marker<M>(mut v: ui.View<M>, t: Theme, kind: SectionStyle, widths: [f32],
+    index: u64, minima: [f32], height: f32) {
+    let c = loom_native.palette(t.dark)
+    let col = index % widths.len()
+    let row = index / widths.len()
+    let bar = kind is .Track
+    let h = if bar { height } else { 2.0 }
+    // Interpolate between the current cells, never last frame's pixel positions.
+    let position = v.spring("lane-${widths.len()}-$row", col.to_f32(), SIDEBAR_ITEM_TOKEN)
+    let first = row * widths.len()
+    let last = std.num.min(minima.len() - first, widths.len()) - 1
+    let slot = std.num.min(last.to_f32(), std.num.max(0.0, position))
+    let a = slot.to_u64()
+    let b = std.num.min(a + 1, last)
+    let mix = slot - a.to_f32()
+    let x = 0.0
+    for i in 0..a { x += widths[i] }
+    let cell = widths[a] + (widths[b] - widths[a]) * mix
+    let span = if bar { cell } else { minima[first + a] + (minima[first + b] - minima[first + a]) * mix - 6.0 }
+    let left = x + widths[a] * mix + (cell - span) * 0.5
+    let top = (row + 1).to_f32() * height - h
+    let fill = if bar { if t.dark { c.edge } else { c.raised } } else { c.ink }
+    let tile = v.style(ui.Style {
+        bg: .Some(rgb(fill)), radius: if bar { 6.0 } else { 1.0 }
+        shadow_blur: if bar { 3.0 } else { 0.0 }, shadow_dy: 1.0, shadow_alpha: if bar { 0.10 } else { 0.0 }
+    })
+    v.row("motion", ui.Box { pad: ui.Insets { left, top, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.rect("mark", ui.Box { w: .Fixed { pt: span }, h: .Fixed { pt: h }, style: tile })
+    }
+    v.decorative()
+}
+
+/// A compact page switcher in a full reading column. Supply the width after host
+/// padding and two to five short labels. An out-of-range index clears selection.
+pub fn section_links<M>(mut v: ui.View<M>, t: Theme, key: str, kind: SectionStyle,
+    width: f32, labels: [str], selected: u64, send: |u64| -> M) {
+    if labels.len() == 0 || !(width > 0.0) { return }
+    let c = loom_native.palette(t.dark)
+    let track = kind is .Track
+    let inset = if track { 3.0 } else { 0.0 }
+    let room = std.num.max(1.0, width - inset * 2.0)
+    let height = loom_native.target_height(t.platform).to_f32()
+    let small = !track && width < 340.0
+    let size = if small { 12.0f32 } else { 13.0f32 }
+    let medium = ui.Font.aligned(size, ui.FACE_MEDIUM, .Center)
+    let bold = ui.Font.aligned(size, ui.FACE_SEMIBOLD, .Center)
+    let sizes: Vec<f32> = []
+    for i in 0..labels.len() {
+        let text = std.num.max(v.measure_text(labels[i], medium), v.measure_text(labels[i], bold))
+        sizes.push(std.num.max(std.num.max(44.0, height), text + if small { 7.0 } else { 8.0 }))
+    }
+    let widths = section_widths(sizes, room)
+    let cols: Vec<ui.GridTrack> = []
+    for w in widths { cols.push(.Fixed { pt: w }) }
+    let surface = v.style(ui.Style {
+        bg: if track { .Some(rgb(c.soft)) } else { .None }, radius: 9.0
+    })
+    v.stack(key, ui.Box { style: surface, pad: ui.Insets.all(inset) }) { mut v =>
+        let vertical = widths.len() == 1
+        if !vertical && selected < labels.len() {
+            section_marker(mut v, t, kind, widths, selected, sizes, height)
+        }
+        v.grid("items", ui.Box {}, cols) { mut v =>
+            for i in 0..labels.len() {
+                let name = "option-$i"
+                let id = v.scope_id().child(name)
+                let current = i == selected
+                let text = v.style(ui.Style {
+                    font: if current { bold } else { medium }
+                    color: .Some(rgb(if current || v.is_hovered(id) { c.ink } else { c.muted }))
+                })
+                let item = v.style(ui.Style {
+                    focus_for: id, radius: 6.0
+                    bg: if vertical && current { .Some(rgb(c.hover)) } else { .None }
+                    hover_bg: if current { .None } else { .Some(rgb(c.hover)) }
+                })
+                v.col(name, ui.Box {
+                    style: item, min_h: height, align: .Center, justify: .Center,
+                    pad: ui.Insets.xy(2.0, 2.0)
+                }) { mut v =>
+                    v.text_box("label", labels[i], .Fill, .Hug, text)
+                }
+                v.on_click(send(i))
+                v.describe_label(labels[i])
+                v.describe_radio(current)
+            }
+        }
+    }
+}

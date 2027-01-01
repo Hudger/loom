@@ -81,8 +81,10 @@ pub fn island_navigation<M>(
             // destination is selected before the ink arrives underneath it.
             let plate_x = match sel {
                 .Some(ix) => {
-                    let x = (ix.to_f32() + 0.5) * item_w - plate_w * 0.5
-                    v.spring("plate_x", std.num.max(x, 0.0), SIDEBAR_ITEM_TOKEN)
+                    // Animate the slot, not its previous absolute screen coordinate.
+                    let position = v.spring("slot-$count", ix.to_f32(), SIDEBAR_ITEM_TOKEN)
+                    let slot = std.num.min((count - 1).to_f32(), std.num.max(0.0, position))
+                    std.num.max((slot + 0.5) * item_w - plate_w * 0.5, 0.0)
                 }
                 .None => -plate_w,
             }

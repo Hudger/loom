@@ -62,6 +62,14 @@ loom_ui.button(mut v, t, "review", "Review plan", loom_ui.Button { width: .Fill 
   `segmented` emits the selected index. For a narrow page switcher use
   `adaptive_segments(mut v, t, key, width, labels, selected, send)` with
   the column width **after** padding. Wrapped rows keep the same indices.
+  For a compact section bar such as Work, use
+  `section_links(mut v, t, "work", .Track, width, ["Requests", "Jobs", "Schedule", "Invoices"], index, send)`.
+  Use `.Rule` one level down for the active section's pages. Both take
+  the full column width after host padding. Short labels give space to long
+  ones before a row wraps. Controls keep their `items.option-N` keys on
+  resize. Supply the selected index from the current page, or an index
+  outside the list for no selection. The label stays still while the mark
+  moves. See [the keyboard and motion examples](ui/section_tests.blood).
   `picker` takes distinct stable IDs,
   searches labels and details from ten eligible options, and emits the ID even
   after filtering. Supply an explicit clear row where appropriate.

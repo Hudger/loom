@@ -1,0 +1,167 @@
+namespace loom_ui
+
+@derive(Copy)
+priv struct SectionDemo {
+    active: u64 = 0
+    dark: bool = false
+    picks: u64 = 0
+    kind: SectionStyle = .Track
+}
+
+@derive(Copy, Eq)
+priv enum SectionEvent { Choose { index: u64 } }
+
+priv fn section_demo(s: SectionDemo, mut v: ui.View<SectionEvent>) {
+    let t = Theme { platform: .Linux, dark: s.dark }
+    let width = v.width() - 32.0
+    v.col("main", ui.Box { pad: ui.Insets.all(16.0) }) { mut v =>
+        section_links(mut v, t, "tabs", s.kind, width, ["Requests", "Jobs", "Schedule", "Invoices"], s.active,
+            |index| .Choose { index })
+    }
+}
+
+priv fn section_react(mut s: SectionDemo, move msg: SectionEvent, move cmds: ui.Cmds<SectionEvent>) -> ui.Cmds<SectionEvent> {
+    match msg { .Choose { index } => { s.active = index; s.picks += 1 } }
+    cmds
+}
+
+priv fn section_draw(mut w: ui.Scene<SectionEvent>, mut s: SectionDemo, mut win: ui.Window, at: u64) {
+    w.input_with(mut s, .Tick { now_ns: at * 1_000_000u64 }, section_demo, section_react)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, section_demo)
+}
+
+priv fn section_box(w: ui.Scene<SectionEvent>, id: ui.Id) -> ui.Rect {
+    let .Some(box) = w.rect_of(id) else { assert false; return ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 } }
+    box
+}
+
+test "section links share space and keep labels intact at 320 with one selection" {
+    let tabs = ui.key("main").child("tabs")
+    let items = tabs.child("items")
+    for dark in [false, true] {
+        for kind in [SectionStyle.Track, SectionStyle.Rule] {
+            let s = SectionDemo { dark, kind, active: 2 }
+            let w = ui.Scene.open<SectionEvent>(128, 320.0, 200.0)
+            let win = ui.Window.headless(if dark { .Dark } else { .Light })
+            section_draw(mut w, mut s, mut win, 1)
+            let group = section_box(w, tabs)
+            let height = loom_native.target_height(.Linux).to_f32()
+            assert group.x == 16.0 && group.w == 288.0
+            assert group.h == height + if kind is .Track { 6.0 } else { 0.0 }
+            let x = group.x
+            for i in 0..4u64 {
+                let id = items.child("option-$i")
+                let button = section_box(w, id)
+                let text = section_box(w, id.child("label"))
+                assert button.x >= x - 0.01 && button.w >= 44.0 && button.h == height
+                assert text.h <= 23.0 && text.x >= button.x && text.x + text.w <= button.x + button.w + 0.01
+                assert w.a11y.speak(id).contains(", checked") == (i == 2)
+                x = button.x + button.w
+            }
+            assert x <= 304.1
+            let selected = section_box(w, items.child("option-2"))
+            let marker = section_box(w, tabs.child("motion").child("mark"))
+            assert (marker.x + 0.5 * marker.w - selected.x - 0.5 * selected.w).abs() < 0.1
+            if kind is .Track { assert marker.w == selected.w && marker.h == selected.h }
+            else { assert marker.w <= selected.w && marker.h == 2.0 && marker.y == selected.y + selected.h - 2.0 }
+        }
+    }
+}
+
+priv fn section_pages(s: SectionDemo, mut v: ui.View<SectionEvent>) {
+    let t = Theme { platform: .Linux, dark: s.dark }
+    let width = v.width() - 32.0
+    v.col("main", ui.Box { pad: ui.Insets.all(16.0) }) { mut v =>
+        section_links(mut v, t, "schedule", .Rule, width, ["Visits", "Week board", "Checklists", "Timesheets"],
+            s.active, |index| .Choose { index })
+    }
+}
+
+test "section links keep four schedule page names and full targets on one compact row" {
+    let items = ui.key("main").child("schedule").child("items")
+    let w = ui.Scene.open<SectionEvent>(128, 320.0, 200.0)
+    let win = ui.Window.headless(.Light)
+    for i in 0..4u64 {
+        let s = SectionDemo { active: i }
+        w.invalidate()
+        let _ = w.step_with(s, mut win, ui.OutlineText {}, section_pages)
+        let item = items.child("option-$i")
+        let rect = section_box(w, item)
+        let label = section_box(w, item.child("label"))
+        assert rect.y == 16.0 && rect.h == 40.0 && rect.w >= 44.0
+        assert label.h < 23.0 && label.x >= rect.x && label.x + label.w <= 304.1
+    }
+}
+
+test "section links slide behind stable targets and snap with reduced motion" {
+    let root = ui.key("main").child("tabs")
+    let mark = root.child("motion").child("mark")
+    let items = root.child("items")
+    for reduced in [false, true] {
+        let s = SectionDemo {}
+        let w = ui.Scene.open<SectionEvent>(128, 390.0, 200.0)
+        let win = ui.Window.headless(.Light)
+        if reduced { w.prefer(.Reduced) }
+        section_draw(mut w, mut s, mut win, 1)
+        let start = section_box(w, mark)
+        let last = items.child("option-3")
+        let end = section_box(w, last)
+        w.input_with(mut s, .Move { x: end.x + 8.0, y: end.y + 8.0 }, section_demo, section_react)
+        w.input_with(mut s, .Down { x: end.x + 8.0, y: end.y + 8.0 }, section_demo, section_react)
+        w.input_with(mut s, .Up { x: end.x + 8.0, y: end.y + 8.0 }, section_demo, section_react)
+        assert s.active == 3 && s.picks == 1
+        section_draw(mut w, mut s, mut win, 20)
+        let mid = section_box(w, mark)
+        assert w.a11y.speak(last).contains("Invoices") && w.a11y.speak(last).contains(", checked")
+        assert section_box(w, last).x == end.x && section_box(w, last).w == end.w
+        if reduced { assert (mid.x - end.x).abs() < 0.1 }
+        else { assert mid.x > start.x && mid.x < end.x }
+        section_draw(mut w, mut s, mut win, 500)
+        assert (section_box(w, mark).x - end.x).abs() < 0.1
+    }
+}
+
+test "section links reflow without changing keyboard focus or inventing a selection" {
+    let root = ui.key("main").child("tabs")
+    let items = root.child("items")
+    let last = items.child("option-3")
+    let s = SectionDemo { active: 10 }
+    let w = ui.Scene.open<SectionEvent>(128, 320.0, 340.0)
+    let win = ui.Window.headless(.Light)
+    section_draw(mut w, mut s, mut win, 1)
+    assert w.rect_of(root.child("motion")).is_none()
+    w.input_with(mut s, .Focus { id: last }, section_demo, section_react)
+    w.input_with(mut s, .Resize { width: 204.0, height: 340.0 }, section_demo, section_react)
+    section_draw(mut w, mut s, mut win, 2)
+    let first = section_box(w, items.child("option-0"))
+    let end = section_box(w, last)
+    assert end.y >= first.y + first.h && end.x > first.x && end.x + end.w <= 188.0
+    w.input_with(mut s, .Key { key: .Space }, section_demo, section_react)
+    assert s.active == 3 && s.picks == 1
+    section_draw(mut w, mut s, mut win, 20)
+    let mark = section_box(w, root.child("motion").child("mark"))
+    assert (mark.y - end.y).abs() < 0.1 && (mark.x - end.x).abs() < 0.1
+    w.input_with(mut s, .Resize { width: 120.0, height: 340.0 }, section_demo, section_react)
+    section_draw(mut w, mut s, mut win, 50)
+    assert section_box(w, last).y > section_box(w, items.child("option-2")).y
+    assert w.a11y.speak(last).contains(", checked")
+}
+
+test "section links keep a moving marker under the controls when a wide window narrows" {
+    let root = ui.key("main").child("tabs")
+    let s = SectionDemo { active: 3 }
+    let w = ui.Scene.open<SectionEvent>(128, 800.0, 250.0)
+    let win = ui.Window.headless(.Light)
+    section_draw(mut w, mut s, mut win, 1)
+    ui.dispatch_with(mut w, mut s, .Choose { index: 2 }, section_demo, section_react)
+    section_draw(mut w, mut s, mut win, 20)
+    w.input_with(mut s, .Resize { width: 320.0, height: 250.0 }, section_demo, section_react)
+    section_draw(mut w, mut s, mut win, 22)
+    let mark = root.child("motion").child("mark")
+    let box = section_box(w, mark)
+    assert box.x >= 19.0 && box.w >= 44.0 && box.x + box.w <= 301.1
+    section_draw(mut w, mut s, mut win, 600)
+    let end = section_box(w, root.child("items").child("option-2"))
+    let tile = section_box(w, mark)
+    assert (tile.x - end.x).abs() < 0.1 && (tile.w - end.w).abs() < 0.1
+}
