@@ -1,0 +1,21 @@
+namespace loom
+
+test "island keeps one explicit current page, routed links and visible labels without hydration" {
+    let html = island_navigation("Client's work",[
+        IslandTab { label: "Overview", href: "/", glyph: "clipboard-list" },
+        IslandTab { label: "Jobs & visits", href: "/jobs?me=1&q=East", glyph: "calendar", current: true },
+        IslandTab { label: "<Account>", href: "/account", glyph: "user-round", current: true },
+    ])
+    assert html.contains("h-island-shelf") && html.contains("aria-label='Client&#39;s work'")
+    assert html.contains("href='/jobs?me=1&amp;q=East' aria-current='page'")
+    assert html.contains("Jobs &amp; visits") && html.contains("&lt;Account&gt;")
+    assert html.split("aria-current='page'").len() == 2
+    assert html.split("class='h-island-symbol' aria-hidden='true'").len() == 4
+    assert html.contains("data-ki='calendar'") && !html.contains("<script")
+}
+
+test "island never invents a current page or an empty navigation" {
+    assert island_navigation("Main",[]).is_empty()
+    let html = island_navigation("Profile",[IslandTab { label: "Directory", href: "/people", glyph: "users" }])
+    assert !html.contains("aria-current")
+}

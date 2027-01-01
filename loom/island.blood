@@ -1,0 +1,33 @@
+namespace loom
+
+/// A top-level mobile destination. Hosts supply the same authorized routes
+/// and current-page match they use in the wider workspace.
+pub struct IslandTab {
+    pub href: str
+    pub label: str
+    pub glyph: str
+    pub current: bool = false
+}
+
+/// Place last in the scrolling column. The transparent shelf reserves the
+/// actual dock height, including wrapped labels and the home-indicator inset.
+pub fn island_navigation(label: str, items: Vec<IslandTab>) -> str {
+    if items.is_empty() { return "" }
+    let links = ""
+    let marked = false
+    for item in items {
+        let here = if item.current && !marked { " aria-current='page'" } else { "" }
+        marked = marked || item.current
+        links.push("""
+          <a class='h-island-tab' href='${attr(item.href)}'$here>
+            <span class='h-island-symbol' aria-hidden='true'>${icon(item.glyph,20)}</span>
+            <span class='h-island-name'>${text(item.label)}</span>
+          </a>
+          """)
+    }
+    """
+    <div class='h-island-shelf'>
+      <nav class='h-island' aria-label='${attr(label)}'>$links</nav>
+    </div>
+    """
+}

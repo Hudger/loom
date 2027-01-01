@@ -11,7 +11,7 @@
     "test:workshop": "bun test ./clay/tests/",
     "build": "bash build.sh",
     "build:native": "blood build gallery.main -o out/loom-native",
-    "check": "blood check && blood lint && blood test && bun test ./loom/assets.test.mjs ./loom/pickers.test.mjs",
+    "check": "blood check && blood lint && blood test && bun test ./loom/assets.test.mjs ./loom/pickers.test.mjs && bun native/navigation-icons.mjs --check",
     "verify": "bun run check && bun run build && bun run build:native && bun run test:workshop && bun showroom/verify.mjs && bun canvas/verify.mjs",
     "preview": "bash clay/workshop/preview.sh",
     "preview:static": "caddy file-server --listen 0.0.0.0:4418 --root dist"

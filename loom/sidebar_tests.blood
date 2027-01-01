@@ -1,0 +1,42 @@
+namespace loom
+
+test "sidebar renders an open current branch even before the controller runs" {
+    let link = sidebar_link("/visits?team=3&week=2","Week & schedule","calendar", true)
+    let html = sidebar_navigation("acme","Crew",sidebar_link("/","Overview","list"),[
+        SidebarGroup { title: "Field work", glyph: "briefcase-business", links: link },
+        SidebarGroup { title: "Directory", glyph: "building", links: sidebar_link("/sites","Sites","map-pin") },
+    ])
+    let full = html.split("class=\"h-sidebar-icons\"")[0]
+    assert full.contains("<details open>")
+    assert full.contains("<details>")
+    assert full.contains("data-ki='briefcase-business'")
+    assert full.contains("class=\"h-sidebar-branch\"")
+    assert full.contains("aria-label='Week &amp; schedule'")
+    assert full.contains("href='/visits?team=3&amp;week=2'")
+    assert full.split("aria-current='page'").len() == 2
+    assert html.split("aria-current='page'").len() == 3
+    assert html.contains("popovertarget=\"acme-flyout-0\"")
+    assert html.contains("aria-controls=\"acme-full\"")
+    assert html.contains("class='h-sidebar-foot'")
+    assert !html.contains("class='h-sidebar-head'")
+}
+
+test "sidebar does not mistake escaped label content for a selected destination" {
+    let links = sidebar_link("/a","<a aria-current='page'>","check")
+    let html = sidebar_navigation("docs","Kit","",[
+        SidebarGroup { title: "<a>Sales", glyph: "tag", links },
+    ])
+    assert !html.contains("<details open>") && html.contains("&lt;a&gt;Sales")
+    assert !html.contains("<a aria-current='page'>")
+}
+
+test "sidebar head retains a single fold button and an independent drawer control" {
+    let brand = sidebar_brand("/","A & B","/day.svg","/night.svg")
+    let html = sidebar_navigation("kit","Loom",sidebar_link("#a","A","check"),[],brand,icon_button("Close menu","x","close-menu"))
+    assert html.contains("class='h-sidebar-head'") && !html.contains("h-sidebar-foot")
+    assert html.split("aria-label=\"Collapse sidebar\"").len() == 2
+    assert html.contains("class='h-sidebar-close'") && html.contains("close-menu")
+    assert html.contains("aria-label='A &amp; B'")
+    assert html.contains("h-sidebar-word") && html.contains("h-sidebar-mark")
+    assert html.contains("src='/day.svg'") && html.contains("src='/night.svg'")
+}

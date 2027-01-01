@@ -1,0 +1,524 @@
+namespace loom_ui
+
+@derive(Copy)
+priv struct SideTest {
+    open: bool = true
+    selected: u64 = 0
+    folded: bool = false
+    signouts: u64 = 0
+    header: bool = false
+}
+
+@derive(Eq, Show, Copy)
+priv enum SideTestMsg { Toggle, Fold, Home, Select { ix: u64 }, SignOut }
+
+priv fn side_glyph(text: str) -> SidebarGlyph {
+    SidebarGlyph { text: text.clone(), face: ui.FACE_REGULAR, size: 15.0 }
+}
+
+priv fn side_draw(s: SideTest, mut v: ui.View<SideTestMsg>) {
+    let t = Theme { platform: .Linux, dark: false }
+    let items: [SidebarItem] = [
+        SidebarItem { key: "alpha", label: "Alpha", selected: s.selected == 0 },
+        SidebarItem { key: "beta", label: "Beta", selected: s.selected == 1 },
+    ]
+    v.row("root", ui.Box.fill(), |mut v| {
+        sidebar_panel(mut v, t, "side", s.folded) { mut v =>
+            v.row("brand_wrap", ui.Box { h: .Fixed { pt: 56.0 }, pad: ui.Insets { left: 24.0, top: 0.0, right: 0.0, bottom: 0.0 }, align: .Center }, |mut v| {
+                let b = text_style(mut v, 20.0, ui.FACE_SEMIBOLD, sidebar_ink(t))
+                v.text("brand", "Hudger", b)
+                if s.header {
+                    v.spacer("push", .Fill, .Hug)
+                    sidebar_fold_toggle(mut v, t, "fold", s.folded, side_glyph("p"), SideTestMsg.Fold, .Header)
+                }
+            })
+            v.scroll("index", ui.Box.fill()) { mut v =>
+                sidebar_nav(mut v, "nav") { mut v =>
+                    sidebar_primary(mut v, t, SidebarPrimary {
+                        key: "home", label: "Overview", glyph: side_glyph("t"),
+                        selected: s.selected == 99, folded: s.folded
+                    }, SideTestMsg.Home)
+                    sidebar_group(mut v, t, SidebarGroup {
+                        key: "grp", label: "Sales", glyph: side_glyph("t"), chevron: side_glyph("l"),
+                        open: s.open, active: false
+                    }, items, s.folded, SideTestMsg.Toggle, |key| .Select { ix: if key == "beta" { 1u64 } else { 0u64 } })
+                    sidebar_primary(mut v, t, SidebarPrimary {
+                        key: "tail", label: "Tail", glyph: side_glyph("p"),
+                        selected: s.selected == 98, folded: s.folded
+                    }, SideTestMsg.Home)
+                }
+            }
+            v.col("foot", ui.Box {
+                gap: SIDEBAR_GAP
+                pad: ui.Insets { left: 8.0, top: 0.0, right: 8.0, bottom: 8.0 }
+            }) { mut v =>
+                if !s.header {
+                    sidebar_fold_toggle(mut v, t, "fold", s.folded, side_glyph("l"), SideTestMsg.Fold)
+                }
+                sidebar_action(mut v, t, SidebarAction { key: "signout", label: "Sign out" }, s.folded, SideTestMsg.SignOut)
+            }
+        }
+    })
+}
+
+priv fn side_on(mut s: SideTest, move msg: SideTestMsg, move cmds: ui.Cmds<SideTestMsg>) -> ui.Cmds<SideTestMsg> {
+    match msg {
+        .Toggle => {
+            if s.folded {
+                s.folded = false
+                s.open = true
+            } else {
+                s.open = !s.open
+            }
+        }
+        .Fold => s.folded = !s.folded
+        .Home => s.selected = 99
+        .Select { ix } => s.selected = ix
+        .SignOut => s.signouts += 1u64
+    }
+    move cmds
+}
+
+priv fn side_tick(mut w: ui.Scene<SideTestMsg>, mut s: SideTest, mut win: ui.Window, at_ms: u64) {
+    w.input_with(mut s, .Tick { now_ns: at_ms * 1_000_000u64 }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+}
+
+priv fn side_nav() -> ui.Id { ui.key("root").child("side").child("index").child("nav") }
+priv fn side_panel_id() -> ui.Id { ui.key("root").child("side") }
+
+priv fn side_y(w: ui.Scene<SideTestMsg>, id: ui.Id) -> f32 {
+    match w.rect_of(id) {
+        .Some(r) => r.y,
+        .None => -1.0,
+    }
+}
+
+priv fn side_w(w: ui.Scene<SideTestMsg>, id: ui.Id) -> f32 {
+    match w.rect_of(id) {
+        .Some(r) => r.w,
+        .None => -1.0,
+    }
+}
+
+priv fn side_alpha(w: ui.Scene<SideTestMsg>, id: ui.Id) -> f32 {
+    match w.slab.shown.find(id) {
+        .Some(ix) => w.slab.shown.alpha[ix],
+        .None => -1.0,
+    }
+}
+
+priv fn side_bg(w: ui.Scene<SideTestMsg>, id: ui.Id) -> Option<ui.Color> {
+    match w.slab.shown.find(id) {
+        .Some(ix) => w.slab.shown.style[ix].bg,
+        .None => .None,
+    }
+}
+
+priv fn side_decl_rot(w: ui.Scene<SideTestMsg>, id: ui.Id) -> f32 {
+    let ix = 0u64
+    while ix < w.slab.v.decl.id.len() && w.slab.v.decl.id[ix] != id { ix += 1u64 }
+    if ix >= w.slab.v.decl.id.len() { return 0.0 }
+    let sid = w.slab.v.decl.style[ix]
+    w.slab.v.decl.styles[sid.to_u64()].rotation
+}
+
+priv fn side_near(a: f32, b: f32) -> bool { (a - b).abs() < 0.01 }
+
+priv fn side_ring(fb: ui.engine.FrameBuffers, at: ui.Rect) -> bool {
+    for q in fb.quads {
+        let r = std.simd.f32x4.to_array(q.rect)
+        let bd = std.simd.f16x4.to_array(q.border)
+        if side_near(r[0u64], at.x - 3.5) && side_near(r[1u64], at.y - 3.5)
+            && side_near(r[2u64], at.w + 7.0) && side_near(r[3u64], at.h + 7.0)
+            && side_near(bd[0u64].to_f32(), 1.5) {
+            return true
+        }
+    }
+    false
+}
+
+test "expanded sidebar rows match the shared geometry and keep stable keys" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest {}
+    side_tick(mut w, mut s, mut win, 1)
+    let side = side_panel_id()
+    let nav = side_nav()
+    let home = nav.child("home")
+    let grp = nav.child("grp")
+    let alpha = nav.child("alpha")
+    let beta = nav.child("beta")
+    let tail = nav.child("tail")
+    let fold = side.child("foot").child("fold")
+    let signout = side.child("foot").child("signout")
+
+    let .Some(rs) = w.rect_of(side) else { assert false; return }
+    assert side_near(rs.w, 240.0) && side_near(rs.h, 520.0)
+    let .Some(rh) = w.rect_of(home) else { assert false; return }
+    let .Some(rg) = w.rect_of(grp) else { assert false; return }
+    let .Some(ra) = w.rect_of(alpha) else { assert false; return }
+    let .Some(rb) = w.rect_of(beta) else { assert false; return }
+    let .Some(rt) = w.rect_of(tail) else { assert false; return }
+    assert side_near(rh.x, 8.0) && side_near(rh.w, 224.0) && side_near(rh.h, 40.0)
+    assert side_near(rg.x, 8.0) && side_near(rg.w, 224.0) && side_near(rg.h, 40.0)
+    assert side_near(ra.x, 8.0) && side_near(ra.w, 224.0) && side_near(ra.h, 40.0)
+    assert side_near(rb.y, ra.y + 42.0)
+    assert side_near(rt.y, rg.y + 42.0 + 2u64.to_f32() * 42.0)
+
+    let .Some(rgl) = w.rect_of(grp.child("face").child("label")) else { assert false; return }
+    let .Some(ral) = w.rect_of(alpha.child("hit").child("content").child("label")) else { assert false; return }
+    assert side_near(rgl.x, 48.0) && side_near(ral.x, 48.0)
+    let .Some(rbranch) = w.rect_of(alpha.child("branch_layer").child("branch")) else { assert false; return }
+    let .Some(rtick) = w.rect_of(alpha.child("tick_layer").child("tick")) else { assert false; return }
+    assert side_near(rbranch.x, 28.0) && side_near(rbranch.y, ra.y + 6.0) && side_near(rbranch.h, 36.0)
+    assert side_near(rtick.x, 28.0) && side_near(rtick.y, ra.y + 19.5) && side_near(rtick.w, 8.0) && side_near(rtick.h, 1.0)
+    let .Some(rbbranch) = w.rect_of(beta.child("branch_layer").child("branch")) else { assert false; return }
+    assert side_near(rbbranch.y, rb.y) && side_near(rbbranch.h, 34.0)
+
+    let ink = grp.child("motion").child("ink_layer").child("ink_plate")
+    let hover = grp.child("motion").child("hover_layer").child("hover_plate")
+    let .Some(ri) = w.rect_of(ink) else { assert false; return }
+    let .Some(rhov) = w.rect_of(hover) else { assert false; return }
+    assert side_near(ri.x, 40.0) && side_near(ri.w, 192.0) && side_near(ri.h, 40.0) && side_near(ri.y, ra.y)
+    assert side_near(rhov.x, 40.0) && side_near(rhov.w, 192.0) && side_near(rhov.h, 40.0)
+
+    let .Some(rf) = w.rect_of(fold) else { assert false; return }
+    let .Some(rfl) = w.rect_of(fold.child("face").child("label")) else { assert false; return }
+    let .Some(rso) = w.rect_of(signout) else { assert false; return }
+    assert side_near(rf.x, 8.0) && side_near(rf.w, 224.0) && side_near(rf.h, 40.0)
+    assert side_near(rfl.x, 48.0)
+    assert side_near(rso.x, 8.0) && side_near(rso.w, 224.0) && side_near(rso.h, 40.0)
+
+    assert w.a11y.speak(home).contains("Overview")
+    assert w.a11y.speak(grp).contains("Sales") && w.a11y.speak(grp).contains("expanded")
+    assert w.a11y.speak(alpha).contains("Alpha") && w.a11y.speak(alpha).contains("selected")
+    assert w.a11y.speak(beta).contains("Beta") && !w.a11y.speak(beta).contains("selected")
+    assert w.a11y.speak(fold).contains("Collapse sidebar") && w.a11y.speak(fold).contains("expanded")
+    assert w.a11y.speak(signout).contains("Sign out")
+}
+
+test "the header fold control keeps a full named target without a second label" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest { header: true }
+    side_tick(mut w, mut s, mut win, 1)
+    let side = side_panel_id()
+    let toggle = side.child("brand_wrap").child("fold")
+    let .Some(r) = w.rect_of(toggle) else { assert false; return }
+    assert side_near(r.w, 40.0) && side_near(r.h, 40.0)
+    assert w.a11y.speak(toggle).contains("Collapse sidebar")
+    assert w.slab.shown.find(toggle.child("face").child("label")).is_none()
+    assert w.slab.shown.find(side.child("foot").child("fold")).is_none()
+}
+
+test "the selected ink plate springs between fixed nested rows" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest {}
+    side_tick(mut w, mut s, mut win, 1)
+    let nav = side_nav()
+    let alpha = nav.child("alpha")
+    let beta = nav.child("beta")
+    let ink = nav.child("grp").child("motion").child("ink_layer").child("ink_plate")
+    let ya = side_y(w, alpha)
+    let yb = side_y(w, beta)
+    assert side_near(side_y(w, ink), ya)
+
+    ui.dispatch_with(mut w, mut s, .Select { ix: 1 }, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 20)
+    let mid = side_y(w, ink)
+    assert mid > ya && mid < yb
+    assert side_near(side_y(w, alpha), ya) && side_near(side_y(w, beta), yb)
+    side_tick(mut w, mut s, mut win, 500)
+    assert side_near(side_y(w, ink), yb)
+    assert side_near(side_y(w, alpha), ya) && side_near(side_y(w, beta), yb)
+    assert w.a11y.speak(beta).contains("selected") && !w.a11y.speak(alpha).contains("selected")
+}
+
+test "the group chevron turns and following rows slide while nested rows hide" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest {}
+    side_tick(mut w, mut s, mut win, 1)
+    let t = Theme { platform: .Linux, dark: false }
+    let nav = side_nav()
+    let grp = nav.child("grp")
+    let alpha = nav.child("alpha")
+    let beta = nav.child("beta")
+    let tail = nav.child("tail")
+    let chev = grp.child("face").child("chevron")
+    let open_tail_y = side_y(w, tail)
+    let closed_tail_y = side_y(w, grp) + 42.0
+    assert side_near(open_tail_y, closed_tail_y + 84.0)
+
+    ui.dispatch_with(mut w, mut s, .Toggle, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 2)
+    side_tick(mut w, mut s, mut win, 20)
+    assert w.slab.shown.find(alpha) is .None && w.slab.shown.find(beta) is .None
+    assert w.motion.has_track(chev, .Rotation)
+    let rot = w.motion.at(chev, .Rotation, 20_000_000u64).x
+    assert rot < 0.0 && rot > -90.0
+    let tail_mid = side_y(w, tail)
+    assert tail_mid < open_tail_y && tail_mid > closed_tail_y
+    side_tick(mut w, mut s, mut win, 500)
+    assert side_near(side_y(w, tail), closed_tail_y)
+    assert side_near(side_decl_rot(w, chev), -90.0)
+    assert w.a11y.speak(grp).contains("selected") && !w.a11y.speak(grp).contains("expanded")
+    assert side_bg(w, grp) == .Some(sidebar_tint(t))
+
+    ui.dispatch_with(mut w, mut s, .Toggle, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 520)
+    side_tick(mut w, mut s, mut win, 600)
+    assert side_y(w, tail) > closed_tail_y && side_y(w, tail) < open_tail_y
+    side_tick(mut w, mut s, mut win, 1200)
+    assert w.slab.shown.find(alpha) is .Some(_) && w.slab.shown.find(beta) is .Some(_)
+    assert side_near(side_y(w, tail), open_tail_y)
+    assert w.a11y.speak(grp).contains("expanded")
+    assert side_bg(w, grp) == .Some(ui.Color.clear())
+    let ink = grp.child("motion").child("ink_layer").child("ink_plate")
+    assert side_near(side_y(w, ink), side_y(w, alpha))
+}
+
+test "a closed active group tints only its parent while an inactive one stays clear" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    w.prefer(.Instant)
+    let s = SideTest {}
+    side_tick(mut w, mut s, mut win, 1)
+    let t = Theme { platform: .Linux, dark: false }
+    let nav = side_nav()
+    let grp = nav.child("grp")
+    let chev = grp.child("face").child("chevron")
+    assert side_bg(w, grp) == .Some(ui.Color.clear())
+    ui.dispatch_with(mut w, mut s, .Toggle, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert side_bg(w, grp) == .Some(sidebar_tint(t))
+    assert side_near(side_decl_rot(w, chev), -90.0)
+    assert w.a11y.speak(grp).contains("selected")
+
+    let s2 = SideTest { open: false, selected: 99 }
+    let w2 = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win2 = ui.Window.headless(.Light)
+    w2.prefer(.Instant)
+    side_tick(mut w2, mut s2, mut win2, 1)
+    assert side_bg(w2, grp) == .Some(ui.Color.clear())
+    assert !w2.a11y.speak(grp).contains("selected") && !w2.a11y.speak(grp).contains("expanded")
+}
+
+test "width folds on the 120ms curve to a compact 64pt rail and unfolds again" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest {}
+    side_tick(mut w, mut s, mut win, 1)
+    let side = side_panel_id()
+    let nav = side_nav()
+    let home = nav.child("home")
+    let grp = nav.child("grp")
+    let fold = side.child("foot").child("fold")
+    let signout = side.child("foot").child("signout")
+    let alpha = nav.child("alpha")
+    assert side_near(side_w(w, side), 240.0)
+
+    ui.dispatch_with(mut w, mut s, .Fold, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 2)
+    side_tick(mut w, mut s, mut win, 20)
+    let mid = side_w(w, side)
+    assert mid > 64.0 && mid < 240.0
+    side_tick(mut w, mut s, mut win, 500)
+    assert side_near(side_w(w, side), 64.0)
+    assert w.slab.shown.find(alpha) is .None
+    assert w.slab.shown.find(home.child("face").child("label")) is .None
+    assert w.slab.shown.find(grp.child("face").child("label")) is .None
+    assert w.slab.shown.find(grp.child("face").child("chevron")) is .None
+    let .Some(rh) = w.rect_of(home) else { assert false; return }
+    let .Some(rg) = w.rect_of(grp) else { assert false; return }
+    let .Some(rf) = w.rect_of(fold) else { assert false; return }
+    assert side_near(rh.x, 8.0) && side_near(rh.w, 48.0) && side_near(rg.w, 48.0) && side_near(rf.w, 48.0)
+    let .Some(rhb) = w.rect_of(home.child("face").child("glyph_box")) else { assert false; return }
+    assert side_near(rhb.x + rhb.w * 0.5, 32.0)
+    let .Some(rfb) = w.rect_of(fold.child("face").child("chevron")) else { assert false; return }
+    assert side_near(rfb.x + rfb.w * 0.5, 32.0)
+    let .Some(rso) = w.rect_of(signout.child("face").child("label")) else { assert false; return }
+    assert rso.x >= 8.0 && rso.x + rso.w <= 56.0
+    assert w.a11y.speak(home).contains("Overview")
+    assert w.a11y.speak(grp).contains("Sales")
+    assert w.a11y.speak(fold).contains("Expand sidebar") && !w.a11y.speak(fold).contains("expanded")
+    assert w.a11y.speak(signout).contains("Sign out")
+
+    ui.dispatch_with(mut w, mut s, .Fold, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 520)
+    side_tick(mut w, mut s, mut win, 540)
+    let back = side_w(w, side)
+    assert back > 64.0 && back < 240.0
+    side_tick(mut w, mut s, mut win, 1200)
+    assert side_near(side_w(w, side), 240.0)
+    assert w.slab.shown.find(alpha) is .Some(_)
+    assert w.slab.shown.find(home.child("face").child("label")) is .Some(_)
+    assert w.a11y.speak(fold).contains("Collapse sidebar") && w.a11y.speak(fold).contains("expanded")
+}
+
+test "reduced motion snaps the ink plate, chevron, sibling reflow, and width fold" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    w.prefer(.Reduced)
+    let s = SideTest {}
+    side_tick(mut w, mut s, mut win, 1)
+    let nav = side_nav()
+    let grp = nav.child("grp")
+    let alpha = nav.child("alpha")
+    let beta = nav.child("beta")
+    let tail = nav.child("tail")
+    let chev = grp.child("face").child("chevron")
+    let ink = grp.child("motion").child("ink_layer").child("ink_plate")
+
+    ui.dispatch_with(mut w, mut s, .Select { ix: 1 }, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 2)
+    assert side_near(side_y(w, ink), side_y(w, beta))
+
+    ui.dispatch_with(mut w, mut s, .Toggle, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 3)
+    assert w.slab.shown.find(alpha) is .None && w.slab.shown.find(beta) is .None
+    assert side_near(side_y(w, tail), side_y(w, grp) + 42.0)
+    assert !w.motion.has_track(chev, .Rotation)
+    assert side_near(side_decl_rot(w, chev), -90.0)
+
+    ui.dispatch_with(mut w, mut s, .Fold, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 4)
+    assert side_near(side_w(w, side_panel_id()), 64.0)
+}
+
+test "compact rail keeps one accessible control per destination and group click unfolds it" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest { folded: true, open: false, selected: 0 }
+    side_tick(mut w, mut s, mut win, 1)
+    let side = side_panel_id()
+    let nav = side_nav()
+    let home = nav.child("home")
+    let grp = nav.child("grp")
+    let fold = side.child("foot").child("fold")
+    let signout = side.child("foot").child("signout")
+    assert side_near(side_w(w, side), 64.0)
+    assert w.slab.shown.find(nav.child("alpha")) is .None
+    assert w.slab.shown.find(nav.child("beta")) is .None
+    assert w.slab.shown.find(home.child("face").child("label")) is .None
+    assert w.slab.shown.find(grp.child("face").child("label")) is .None
+    assert w.slab.shown.find(grp.child("face")) is .None
+    assert w.slab.shown.find(home.child("face").child("glyph_box")) is .Some(_)
+    assert w.slab.shown.find(grp.child("glyph_box")) is .Some(_)
+    assert w.a11y.speak(home).contains("Overview")
+    assert w.a11y.speak(grp).contains("Sales") && w.a11y.speak(grp).contains("selected")
+    assert w.a11y.speak(fold).contains("Expand sidebar")
+    assert w.a11y.speak(signout).contains("Sign out")
+
+    let .Some(rg) = w.rect_of(grp) else { assert false; return }
+    let x = rg.x + rg.w * 0.5
+    let y = rg.y + rg.h * 0.5
+    w.input_with(mut s, .Move { x: x, y: y }, side_draw, side_on)
+    w.input_with(mut s, .Down { x: x, y: y }, side_draw, side_on)
+    w.input_with(mut s, .Up { x: x, y: y }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert !s.folded && s.open
+    side_tick(mut w, mut s, mut win, 500)
+    assert side_near(side_w(w, side), 240.0)
+    assert w.slab.shown.find(nav.child("alpha")) is .Some(_)
+    assert w.slab.shown.find(grp.child("face").child("label")) is .Some(_)
+    assert w.a11y.speak(grp).contains("Sales") && w.a11y.speak(grp).contains("expanded")
+}
+
+test "hover plate follows unselected rows, fades on the selected row, and clears the hover ghost" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest {}
+    side_tick(mut w, mut s, mut win, 1)
+    let nav = side_nav()
+    let alpha = nav.child("alpha")
+    let beta = nav.child("beta")
+    let hover = nav.child("grp").child("motion").child("hover_layer").child("hover_plate")
+    let b_center = side_y(w, beta) + 20.0
+    let a_center = side_y(w, alpha) + 20.0
+
+    w.input_with(mut s, .Move { x: 100.0, y: b_center }, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 2)
+    side_tick(mut w, mut s, mut win, 20)
+    let mid_alpha = side_alpha(w, hover)
+    assert mid_alpha > 0.0 && mid_alpha < 1.0
+    let mid_y = side_y(w, hover)
+    assert mid_y >= side_y(w, alpha) && mid_y <= b_center + 20.0
+    side_tick(mut w, mut s, mut win, 700)
+    side_tick(mut w, mut s, mut win, 1000)
+    assert side_near(side_y(w, hover), side_y(w, beta))
+    assert side_alpha(w, hover) > 0.99
+
+    w.input_with(mut s, .Move { x: 100.0, y: a_center }, side_draw, side_on)
+    side_tick(mut w, mut s, mut win, 1002)
+    side_tick(mut w, mut s, mut win, 1600)
+    assert side_alpha(w, hover) < 0.01
+}
+
+test "keyboard focus rings and pointer clicks reach every sidebar control" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    w.prefer(.Instant)
+    let s = SideTest {}
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    let nav = side_nav()
+    let home = nav.child("home")
+    let grp = nav.child("grp")
+    let alpha = nav.child("alpha")
+    let beta = nav.child("beta")
+    let fold = ui.key("root").child("side").child("foot").child("fold")
+    let signout = ui.key("root").child("side").child("foot").child("signout")
+
+    w.input_with(mut s, .Key { key: .Tab }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert w.eph.focus == home && w.focus_visible()
+    let .Some(rhf) = w.rect_of(home.child("face")) else { assert false; return }
+    assert side_ring(win.core.fb, rhf)
+    w.input_with(mut s, .Key { key: .Tab }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert w.eph.focus == grp
+    let .Some(rg) = w.rect_of(grp) else { assert false; return }
+    assert side_ring(win.core.fb, rg)
+    w.input_with(mut s, .Key { key: .Tab }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert w.eph.focus == alpha
+    let .Some(ra) = w.rect_of(alpha.child("hit").child("content")) else { assert false; return }
+    assert side_ring(win.core.fb, ra)
+
+    let .Some(rb) = w.rect_of(beta) else { assert false; return }
+    w.input_with(mut s, .Move { x: rb.x + rb.w * 0.5, y: rb.y + rb.h * 0.5 }, side_draw, side_on)
+    w.input_with(mut s, .Down { x: rb.x + rb.w * 0.5, y: rb.y + rb.h * 0.5 }, side_draw, side_on)
+    w.input_with(mut s, .Up { x: rb.x + rb.w * 0.5, y: rb.y + rb.h * 0.5 }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert s.selected == 1
+    let .Some(rg2) = w.rect_of(grp) else { assert false; return }
+    w.input_with(mut s, .Down { x: rg2.x + rg2.w * 0.5, y: rg2.y + rg2.h * 0.5 }, side_draw, side_on)
+    w.input_with(mut s, .Up { x: rg2.x + rg2.w * 0.5, y: rg2.y + rg2.h * 0.5 }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert !s.open
+    let .Some(rso) = w.rect_of(signout) else { assert false; return }
+    w.input_with(mut s, .Move { x: rso.x + rso.w * 0.5, y: rso.y + rso.h * 0.5 }, side_draw, side_on)
+    w.input_with(mut s, .Down { x: rso.x + rso.w * 0.5, y: rso.y + rso.h * 0.5 }, side_draw, side_on)
+    w.input_with(mut s, .Up { x: rso.x + rso.w * 0.5, y: rso.y + rso.h * 0.5 }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert s.signouts == 1u64
+    let .Some(rf) = w.rect_of(fold) else { assert false; return }
+    w.input_with(mut s, .Move { x: rf.x + rf.w * 0.5, y: rf.y + rf.h * 0.5 }, side_draw, side_on)
+    w.input_with(mut s, .Down { x: rf.x + rf.w * 0.5, y: rf.y + rf.h * 0.5 }, side_draw, side_on)
+    w.input_with(mut s, .Up { x: rf.x + rf.w * 0.5, y: rf.y + rf.h * 0.5 }, side_draw, side_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, side_draw)
+    assert s.folded
+}
+
+test "canvas and paper tokens follow the shared light and dark palettes" {
+    let light = Theme { platform: .Linux, dark: false }
+    let dark = Theme { platform: .Linux, dark: true }
+    assert sidebar_canvas(light) == rgb(loom_native.palette(false).soft)
+    assert sidebar_canvas(dark) == rgb(loom_native.palette(true).surface)
+    assert sidebar_paper(light) == sidebar_canvas(light)
+    assert sidebar_paper(dark) == sidebar_canvas(dark)
+    assert sidebar_width(light, false) == 240.0
+    assert sidebar_width(light, true) == SIDEBAR_RAIL_WIDTH
+}

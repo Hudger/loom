@@ -1,14 +1,7 @@
 namespace showroom
 
-priv fn brand() -> str {
-    let logo = """
-    <img class="day-brand" src="assets/hudger-horizontal-primary.svg" alt="">
-    <img class="night-brand" src="assets/hudger-horizontal-reverse.svg" alt="">
-    """
-    "<a href='#components' class='brand' aria-label='Hudger home'><span>$logo</span><span>$logo</span></a>"
-}
-
 priv fn rail() -> str {
+    let brand = loom.sidebar_brand("#components","Hudger home","assets/hudger-horizontal-primary.svg","assets/hudger-horizontal-reverse.svg")
     let primary = """
             ${loom.sidebar_link("#components", "Components", "layout-grid")}
             ${loom.sidebar_link("#start", "Getting started", "book-open")}
@@ -65,8 +58,7 @@ priv fn rail() -> str {
     ]
     """
     <aside id="rail" class="h-sidebar">
-        <div class="h-row rail-head">${brand()}${loom.icon_button("Close menu", "x", "close-menu")}</div>
-        ${loom.sidebar_navigation("kit", "Loom", primary, groups)}
+        ${loom.sidebar_navigation("kit", "Loom", primary, groups, brand, loom.icon_button("Close menu", "x", "close-menu"))}
     </aside>
     """
 }

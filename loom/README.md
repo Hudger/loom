@@ -93,9 +93,11 @@ Use the [command menu](http://localhost:4418/#overlays/command-menu) for grouped
 
 ## Collapsible navigation
 
-Use **Collapse sidebar** at the bottom left to get a 64px rail. The first three icons are direct links. Select a group for its pages, or use the arrow keys and Escape. The desktop choice survives reloads without changing the phone drawer.
+Use **Collapse sidebar** beside the wordmark to get a 64px rail. Select a group for its pages, or use the arrow keys and Escape. The desktop choice survives reloads without changing the phone drawer.
 
-For another app, see [the showroom shell](../showroom/main.blood). Place `loom.sidebar_navigation(id, label, primary, groups)` inside a sized `aside.h-sidebar`. Use `loom.sidebar_link(href, label, glyph)` for the primary links and each `loom.SidebarGroup`'s `links`; supply application-owned destinations, not arbitrary markup or elements with IDs. The kit asset pass includes the CSS and controller. This is separate from `loom.sidebar`, the static two-column layout helper.
+For another app, see [the showroom shell](../showroom/main.blood). Place `loom.sidebar_navigation(id, label, primary, groups, brand, close)` inside a sized `aside.h-sidebar`. Use `loom.sidebar_link(href, label, glyph, current)` for the primary links and each `loom.SidebarGroup`'s `links`. Set `current` on the matching route in Blood, including detail pages. Its branch opens even if the group defaults to closed. Use only authorized destinations, not arbitrary markup or elements with IDs. This is separate from `loom.sidebar`, the static two-column layout helper.
+
+For an integrated header, pass `loom.sidebar_brand("/", "Home", "/day.svg", "/night.svg")` with the horizontal Loop assets. `close` is an optional, trusted drawer control. Omit both arguments to keep your own header and a footer toggle. Links, selection and disclosures work without scripts. The optional controller adds hover and selection travel, a compact rail and flyouts.
 
 ```js
 import { initSidebar } from './assets/sidebar.js'
@@ -104,7 +106,21 @@ sidebar.select('#jobs') // call on each route with the matching href
 // sidebar.destroy() when unmounting
 ```
 
-The controller sets `data-sidebar-compact` on the document root (or a supplied `scope`). Read the same key before first paint as in [theme.js](../showroom/theme.js). Keep the rail in the layout or match the fixed rail's width and breakpoint on the content as in [site.css](../showroom/site.css).
+The controller sets `data-sidebar-compact` on the document root (or a supplied `scope`). Read the same key before first paint as in [theme.js](../showroom/theme.js). Keep the rail in the layout or match the fixed rail's width and breakpoint on the content as in [site.css](../showroom/site.css). On server-rendered pages, skip `select`: the HTML owns the current link. A separate, short-lived session entry can carry an unfinished animation across a page load. It stores numeric positions, not routes, labels or record IDs.
+
+## Floating phone navigation
+
+Place `island_navigation` last in the scrolling column, outside any clipped panel. Hide the wide sidebar at the same breakpoint where you show the island. Supply three to five short, visible labels. Pass the current section from the server. There is no controller or hydration step.
+
+```blood
+loom.island_navigation("Main", [
+    loom.IslandTab { href: "/", label: "Overview", glyph: "clipboard-list" },
+    loom.IslandTab { href: "/jobs", label: "Jobs", glyph: "briefcase-business", current: true },
+    loom.IslandTab { href: "/account", label: "Account", glyph: "user-round" },
+])
+```
+
+The shelf reserves the capsule's height plus safe-area insets. On touch screens, focusing a text input returns the shelf to normal flow. Test the last row, keyboard and larger text on your narrowest screen. The kit asset pass includes `sidebar.css`, `island.css` and `sidebar.js`. If you assemble your own CSS, include both styles after the base, controls and layout styles. Run the usual Kineticons pass for each glyph, including `chevron-down` and `panel-close` for the sidebar. See [native navigation](../native/guide.md#navigation) for the matching app controls.
 
 ## Assets and licenses
 
