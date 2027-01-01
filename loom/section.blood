@@ -1,0 +1,25 @@
+namespace loom
+
+pub struct SectionLink {
+    pub href: str
+    pub label: str
+    pub current: bool = false
+}
+
+@derive(Copy)
+pub enum SectionStyle { Track, Rule }
+
+/// Links between pages, not a tablist of panels. The route supplies current.
+/// Use a track for the section and a rule for its nested pages.
+pub fn section_links(label: str, items: Vec<SectionLink>, style: SectionStyle = .Track) -> str {
+    if items.is_empty() { return "" }
+    let kind = if style is .Rule { "rule" } else { "track" }
+    let links = ""
+    let selected = false
+    for item in items {
+        let here = if item.current && !selected { " aria-current='true'" } else { "" }
+        selected = selected || item.current
+        links.push("<a href='${attr(item.href)}'$here>${text(item.label)}</a>")
+    }
+    "<nav class='h-section-links h-section-$kind' aria-label='${attr(label)}'>$links</nav>"
+}

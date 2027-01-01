@@ -63,6 +63,17 @@ pub fn forms() -> str {
 }
 
 pub fn navigation() -> str {
+    let sections = loom.section_links("Loom areas", [
+        loom.SectionLink { href: "#components", label: "Library" },
+        loom.SectionLink { href: "#navigation", label: "Controls", current: true },
+        loom.SectionLink { href: "#scheduling", label: "Schedule" },
+        loom.SectionLink { href: "#reports", label: "Reports" },
+    ])
+    let pages = loom.section_links("Controls", [
+        loom.SectionLink { href: "#forms", label: "Forms" },
+        loom.SectionLink { href: "#navigation", label: "Navigation", current: true },
+        loom.SectionLink { href: "#charts", label: "Charts" },
+    ], .Rule)
     let island = loom.island_navigation("Loom pages",[
         loom.IslandTab { href: "#components", label: "Library", glyph: "layout-grid" },
         loom.IslandTab { href: "#navigation", label: "Navigation", glyph: "navigation", current: true },
@@ -87,6 +98,7 @@ pub fn navigation() -> str {
     let faq = loom.accordion([loom.AccItem { title: "What if it rains?", body: "We slide mowing one day and text you by <strong>7 AM</strong>." }, loom.AccItem { title: "Do I need to be home?", body: "No. Leave the gate unlocked and we send <strong>before and after photos</strong>." }, loom.AccItem { title: "How do extras work?", body: "Reply to any quote text; extras join the <strong>next visit</strong>." }], 0)
     let out: str = ""
     out.push(spec("Floating island", "Keep the main destinations within reach. The current icon sits on ink; labels stay visible.", island, r##"loom.island_navigation("Main", [loom.IslandTab { href: "#components", label: "Library", glyph: "layout-grid" }, loom.IslandTab { href: "#navigation", label: "Navigation", glyph: "navigation", current: true }, loom.IslandTab { href: "#scheduling", label: "Schedule", glyph: "calendar" }])"##))
+    out.push(spec("Section links", "The raised link marks the area. The underline marks the page within it.", "<div class='ctl-col'>$sections$pages</div>", r##"loom.section_links("Controls", [loom.SectionLink { href: "#forms", label: "Forms" }, loom.SectionLink { href: "#navigation", label: "Navigation", current: true }], .Rule)"##))
     out.push(spec("Breadcrumbs", "Two levels deep; the current job renders as text, never a link.", crumb_demo, r#"loom.breadcrumbs([loom.Crumb { label: "Jobs", href: "/jobs" }])"#))
     out.push(spec("Pagination", "Twelve pages of customers; prev and next disable at the ends.", pager, r#"loom.pagination(3, 12)"#))
     out.push(spec("Tabs", "Plan, route and notes with arrow-key travel and true tab semantics.", job_tabs, r#"loom.tabs([loom.TabItem { id: "plan", label: "Plan", glyph: "calendar", body: "…" }], 0)"#))

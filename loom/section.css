@@ -1,0 +1,87 @@
+/* Page links sit above the content, separate from the bottom island.
+   Natural lengths share the row. A larger type scale can wrap the group. */
+.h-section-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  container: h-sections / inline-size;
+  font: 590 clamp(.75rem, 3.2vw, .875rem)/1.3 var(--font);
+  isolation: isolate;
+}
+.h-section-track {
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.h-section-links > a {
+  flex: 1 0 auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 4px;
+  border-radius: 7px;
+  color: var(--muted);
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: color var(--fast);
+  -webkit-tap-highlight-color: transparent;
+}
+.h-section-links > a[aria-current] {
+  color: var(--ink);
+  font-weight: 750;
+}
+.h-section-links > a::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+}
+.h-section-track > a[aria-current]::before {
+  background: var(--raised);
+  box-shadow: 0 1px 3px #18161d14, 0 1px 1px #18161d08;
+}
+.h-section-rule > a[aria-current]::before {
+  top: auto;
+  height: 2px;
+  background: currentColor;
+}
+.h-section-links > a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+/* Balance four links in pairs while they fit. At larger text sizes let
+   whole words choose the row before resorting to a mid-word break. */
+@container h-sections (12.5em <= width < 20.5em) {
+  .h-section-links:has(> :last-child:nth-child(4)) > a { flex-basis: 50%; }
+}
+@media (hover: hover) {
+  .h-section-links > a:hover { color: var(--ink); }
+  .h-section-track > a:not([aria-current]):hover::before { background: var(--hover); }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .h-section-links[data-section-glide] > a[aria-current]::before {
+    animation: h-section-glide 175ms cubic-bezier(.23,.5,.4,1);
+  }
+  @keyframes h-section-glide {
+    from { transform: translateX(var(--section-from)) scaleX(var(--section-scale)); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-section-links > a { transition: none; }
+}
+@media (forced-colors: active) {
+  .h-section-links > a[aria-current]::before { border: 2px solid Highlight; }
+}
+@media print {
+  .h-section-links { display: none; }
+}
