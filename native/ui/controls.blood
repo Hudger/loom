@@ -185,20 +185,12 @@ pub fn adaptive_segments<M>(
     while columns > 1 && (widest + 4.0) * columns.to_f32() > width + 4.0 {
         columns = (columns + 1) / 2
     }
-    if columns == labels.len() {
-        segmented(mut v, t, key, labels, selected, send)
-        return
-    }
-    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
-        let start = 0u64
-        while start < labels.len() {
-            let end = std.num.min(start + columns, labels.len())
-            v.row("row-$start", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
-                for i in start..end {
-                    option(mut v, t, "option-$i", labels[i], i == selected, send(i))
-                }
-            }
-            start = end
+    // A row wrapper would change the focused control's ID when the column count changes.
+    let tracks: Vec<ui.GridTrack> = []
+    for _ in 0..columns { tracks.push(.Fr { n: 1.0 }) }
+    v.grid(key, ui.Box { gap: 4.0 }, tracks) { mut v =>
+        for i in 0..labels.len() {
+            option(mut v, t, "option-$i", labels[i], i == selected, send(i))
         }
     }
 }

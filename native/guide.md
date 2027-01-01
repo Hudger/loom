@@ -61,7 +61,8 @@ loom_ui.button(mut v, t, "review", "Review plan", loom_ui.Button { width: .Fill 
 - **Selection:** `choice` and `counter` use the same inputs as `loom_web`.
   `segmented` emits the selected index. For a narrow page switcher use
   `adaptive_segments(mut v, t, key, width, labels, selected, send)` with
-  the column width **after** padding. Wrapped rows keep the same indices.
+  the column width **after** padding. Options keep their `option-N` keys
+  and keyboard focus even when the row count changes.
   For a compact section bar such as Work, use
   `section_links(mut v, t, "work", .Track, width, ["Requests", "Jobs", "Schedule", "Invoices"], index, send)`.
   Use `.Rule` one level down for the active section's pages. Both take

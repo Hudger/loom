@@ -147,6 +147,26 @@ test "section links reflow without changing keyboard focus or inventing a select
     assert w.a11y.speak(last).contains(", checked")
 }
 
+test "section links keep an active mark on the right wrapped row in both styles" {
+    for kind in [SectionStyle.Rule, SectionStyle.Track] {
+        let s = SectionDemo { active: 3, kind }
+        let w = ui.Scene.open<SectionEvent>(128, 640.0, 340.0)
+        let win = ui.Window.headless(.Light)
+        section_draw(mut w, mut s, mut win, 1)
+        let root = ui.key("main").child("tabs")
+        let items = root.child("items")
+        let last = items.child("option-3")
+        w.input_with(mut s, .Resize { width: 204.0, height: 340.0 }, section_demo, section_react)
+        section_draw(mut w, mut s, mut win, 2)
+        let start = section_box(w, items.child("option-0"))
+        let end = section_box(w, last)
+        let mark = section_box(w, root.child("motion").child("mark"))
+        assert end.y >= start.y + start.h && mark.y >= end.y && mark.y + mark.h <= end.y + end.h
+        assert mark.x >= end.x - 0.1 && mark.x + mark.w <= end.x + end.w + 0.1
+        assert w.a11y.speak(last).contains(", checked") && s.picks == 0
+    }
+}
+
 test "section links keep a moving marker under the controls when a wide window narrows" {
     let root = ui.key("main").child("tabs")
     let s = SectionDemo { active: 3 }
