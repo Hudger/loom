@@ -23,6 +23,33 @@ priv fn form(s: Demo, mut v: ui.View<Event>) {
     }
 }
 
+priv fn sections(s: Demo, mut v: ui.View<Event>) {
+    let width = v.width()
+    adaptive_segments(mut v, Theme { platform: s.platform }, "work", width,
+        ["Requests", "Jobs", "Schedule", "Invoices"], s.selected, |ix| .Pick { ix })
+}
+
+test "adaptive segments keep original action indices, selection and key order after wrapping" {
+    let s = Demo { platform: .Linux, dark: false }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.open<Event>(128, 288.0, 400.0)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, sections)
+    let root = ui.key("work")
+    let first = root.child("row-0").child("option-0")
+    let last = root.child("row-2").child("option-3")
+    let .Some(a) = scene.rect_of(first) else { assert false; return }
+    let .Some(b) = scene.rect_of(last) else { assert false; return }
+    assert b.y > a.y && b.x > a.x && a.w > 130.0 && b.x + b.w <= 288.0
+    scene.input_with(mut s, .Focus { id: last }, sections, react)
+    scene.input_with(mut s, .Key { key: .Space }, sections, react)
+    assert s.selected == 3
+    scene.input_with(mut s, .Resize { width: 640.0, height: 400.0 }, sections, react)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, sections)
+    assert scene.rect_of(last).is_none()
+    assert scene.a11y.speak(root.child("option-3")).contains("Invoices")
+    assert s.selected == 3
+}
+
 priv fn choices(s: Demo, mut v: ui.View<Event>) {
     let t = Theme { platform: s.platform }
     let rows: Vec<Choice> = []

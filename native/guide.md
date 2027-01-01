@@ -59,7 +59,10 @@ loom_ui.button(mut v, t, "review", "Review plan", loom_ui.Button { width: .Fill 
   Keep values and validation in your reducer. Use `field_style` to integrate a
   host-managed editor, not a plain field for passwords.
 - **Selection:** `choice` and `counter` use the same inputs as `loom_web`.
-  `segmented` emits the selected index. `picker` takes distinct stable IDs,
+  `segmented` emits the selected index. For a narrow page switcher use
+  `adaptive_segments(mut v, t, key, width, labels, selected, send)` with
+  the column width **after** padding. Wrapped rows keep the same indices.
+  `picker` takes distinct stable IDs,
   searches labels and details from ten eligible options, and emits the ID even
   after filtering. Supply an explicit clear row where appropriate.
   `start_times` uses `loom.Shift` including travel. A choice is not a reservation.
@@ -87,8 +90,18 @@ Blood profile as the palette. Use short labels and three to five destinations.
   Set `selected` on the route, supply glyphs from your icon font, and open
   the active group on a route change. Use `sidebar_fold_toggle` for the
   64-point rail. For a header button pass a panel-open or panel-close
-  glyph and a final `.Header` argument. In folded mode, handle a group toggle by unfolding and
-  opening that group. See [the render tests](ui/sidebar_tests.blood).
+  glyph and a final `.Header` argument. In folded mode, handle a group toggle
+  by unfolding and opening that group. See [the render tests](ui/sidebar_tests.blood).
+- **Narrow Blood UI windows:** replace the sidebar with
+  `loom_ui.island_navigation(mut v, t, "island", items, |key| route(key))`.
+  Pass a slice of `loom_ui.IslandItem { key, label, glyph, selected }` and
+  return the host's navigation message for that key. Place the island **after**
+  the fill-height scroll view in a full-window, unpadded column. It measures
+  against the window width and supplies its own gutters and bottom offset.
+  Put content padding inside the scroll view instead. Use a `SidebarGlyph`
+  with the text and face from the host's font. The island supplies the 20 pt
+  size. The ink follows selection, or snaps when motion is reduced.
+  [Examples with three and five items](ui/island_tests.blood).
 - **Android:** include `native/android` in your Java source set and
   `native/android-res` in your resources. This ships the generated
   Kineticons vectors and their license. Use
@@ -96,12 +109,29 @@ Blood profile as the palette. Use short labels and three to five destinations.
   `ui.screen`; `icons` is an `int[]` of drawable IDs in label order, such
   as `R.drawable.loom_nav_calendar`. Commit a selection only when allowed
   by the app. Keep `screen` for existing text-only callers.
+  To replace More with direct links at `splitWidth`, supply
+  `ui.islandScreen(page, compact, wide)`. Each argument after the page is
+  a `new Loom.IslandRoutes(labels, icons, selected, onSelect)`. Let Blood
+  supply both sets for the same page. Each has its own indices, so More can
+  be active on the island while Account is active in the scrollable rail.
+  Resizing alone does not send a selection. If the page includes a
+  switcher for links that also appear in the rail, pass that existing view
+  as the fourth argument. The wide layout hides it to avoid duplicate links.
+  An empty wide route set keeps the compact controls visible at any width.
+  For secondary pages use `ui.adaptiveSegments(labels, selected, onSelect)`.
+  For a row of related buttons, add them to `ui.actionGrid()` in reading
+  order. Both use the actual button widths to wrap onto additional rows
+  when text grows or space runs out. This leaves the controls and focus
+  order intact. Use a match-parent width and a wrap-content height.
 - **Apple:** keep the `TabView` and its individual stacks. Apply
   `.loomHidesTabBar(theme.profile.island != nil)` on the pages and pushed
   destinations, then `.loomIsland(selection: $tab, items: items, metrics:
   theme.profile.island)` on the container. Build `items` with
   `LoomIslandItem(key, title: title, symbol: symbol)` using SF Symbols.
-  Badge counts and accessibility identifiers are optional. Older profiles
+  Badge counts and accessibility identifiers are optional. If a selected
+  More tab should reopen its chooser, pass `allowsReselection: true` on
+  that item. Handle reassignment in the selection binding's setter, not
+  `onChange`, which ignores an unchanged value. Older profiles
   keep the system tab bar. For the split-view sidebar, declare one
   `@Namespace private var plate` on the list owner and use
   `LoomSidebarRow(title: title, symbol: symbol, selected: selected, plate:
@@ -122,8 +152,9 @@ total, bounded fraction and plain-text label. Never send credentials to the kit.
   `LoomButtonStyle`, `fieldBox`, `ChoiceField`, `LoomSegments`, `LoomCounter`,
   `LoomToggle`, `LoomMetric`, `LoomTaskRow`, `LoomRecordRow`, `LoomCompletion`
   and the ledger, badge, empty and notice views. Keep the native secure input,
-  date picker and bindings. On macOS, `sh native/check-apple.sh` type-checks
-  the bindings against both device and simulator SDKs.
+  date picker and bindings. On macOS, `sh native/check-apple.sh` runs the
+  selection test and type-checks the bindings against both device and
+  simulator SDKs. The pure selection test needs only Swift, not SwiftUI.
 - **Android arm64, API 28+**: add `native/android` to the Gradle Java source
   set. Construct `com.hudger.loom.Loom(activity, profileJsonObject)` per
   activity. Pass configuration changes to `configure` and `systemBars`.
@@ -131,7 +162,10 @@ total, bounded fraction and plain-text label. Never send credentials to the kit.
   `formDialog`, `field`, `date`, `search`, `selector`, `choice`, `selection`, `counter`,
   `segments`, `record`, `progress`, `empty`, `notice` and `badge`. Update
   controlled values from the model. Run `sh native/check-android.sh` with a
-  JDK and `ANDROID_SDK_ROOT` pointing at SDK 36.
+  JDK and `ANDROID_SDK_ROOT` pointing at SDK 36. This compiles the Views
+  and [resize checks](android-tests/NavigationChecks.java). To run the checks,
+  add `native/android-tests` to a **test-only** host source set and call
+  `NavigationChecks.verify(activity, profileJsonObject)` on the UI thread.
 
 Your app supplies the host, account flows and platform builds. The headless suite renders Blood
 controls under six profiles, not six OS runtimes. SDK compilation, linking,

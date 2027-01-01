@@ -1,0 +1,160 @@
+namespace loom_ui
+
+/// One destination in the compact floating island. Keys identify routes and controls.
+pub struct IslandItem {
+    pub key: str
+    pub label: str
+    pub glyph: SidebarGlyph
+    pub selected: bool = false
+}
+
+/// Opaque capsule surface from the shared native palette.
+fn island_palette(t: Theme) -> loom_native.Palette { loom_native.palette(t.dark) }
+fn island_capsule(t: Theme) -> ui.Color { rgb(island_palette(t).raised) }
+fn island_ink_color(t: Theme) -> ui.Color { rgb(island_palette(t).ink) }
+fn island_paper(t: Theme) -> ui.Color { rgb(island_palette(t).raised) }
+fn island_muted(t: Theme) -> ui.Color { rgb(island_palette(t).muted) }
+fn island_hover(t: Theme) -> ui.Color { rgb(island_palette(t).hover) }
+fn island_line(t: Theme) -> ui.Color { rgb(island_palette(t).line) }
+
+/// The compact floating navigation for narrow windows: an opaque capsule centered between
+/// the profile gutters with one 42 x 28 ink plate sliding behind a 20 pt glyph and short label.
+/// Selection stays with the caller; each item is one stable keyboard/pointer control. Hover
+/// tints the pointed glyph well independently of the selection plate. The caller places this
+/// last in a full-width column so the plate coordinates match the laid-out capsule.
+pub fn island_navigation<M>(
+    mut v: ui.View<M>,
+    t: Theme,
+    key: str,
+    items: [IslandItem],
+    select: |str| -> M,
+) {
+    let count = items.len()
+    if count == 0u64 { return }
+
+    let p = loom_native.profile(t.platform)
+    let m = p.island
+    let gutter = m.gutter.to_f32()
+    let offset = m.offset.to_f32()
+    let padding = m.padding.to_f32()
+    let max_width = m.maxWidth.to_f32()
+    let plate_w = m.plateWidth.to_f32()
+    let plate_h = m.plateHeight.to_f32()
+    let glyph_pt = m.glyph.to_f32()
+    let label_pt = m.labelSize.to_f32()
+    let target = std.num.max(std.num.max(m.height.to_f32(), p.target.to_f32()), 56.0)
+    let well_top = 6.0
+    let well_gap = 3.0
+
+    let width = v.width()
+    let available = std.num.max(width - gutter * 2.0, 0.0)
+    let capsule_w = std.num.min(available, max_width)
+    let items_w = std.num.max(capsule_w - padding * 2.0, 0.0)
+    let item_w = items_w / count.to_f32()
+
+    let sel: Option<u64> = .None
+    let scan = 0u64
+    while scan < count {
+        if items[scan].selected && sel is .None { sel = .Some(scan) }
+        scan += 1u64
+    }
+
+    v.row(key, ui.Box {
+        w: .Fill, h: .Hug, align: .Center, justify: .Center
+        pad: ui.Insets { left: gutter, top: offset, right: gutter, bottom: offset }
+    }) { mut v =>
+        let capsule_st = v.style(ui.Style {
+            bg: .Some(island_capsule(t))
+            border: .Some(island_line(t))
+            border_w: 1.0
+            corners: .Capsule
+            shadow_blur: 16.0
+            shadow_dy: 6.0
+            shadow_alpha: if t.dark { 0.32 } else { 0.12 }
+        })
+        v.stack("capsule", ui.Box {
+            w: .Fill, max_w: max_width, h: .Hug
+            pad: ui.Insets.all(padding)
+            style: capsule_st
+        }) { mut v =>
+            // Give the plate and glyphs the same sample of the spring. The
+            // destination is selected before the ink arrives underneath it.
+            let plate_x = match sel {
+                .Some(ix) => {
+                    let x = (ix.to_f32() + 0.5) * item_w - plate_w * 0.5
+                    v.spring("plate_x", std.num.max(x, 0.0), SIDEBAR_ITEM_TOKEN)
+                }
+                .None => -plate_w,
+            }
+            v.col("motion", ui.Box.fill()) { mut v =>
+                v.decorative()
+                if sel is .Some(_) {
+                    let ink_st = v.style(ui.Style { bg: .Some(island_ink_color(t)), corners: .Capsule })
+                    v.spacer("ink_top", .Fill, .Fixed { pt: well_top })
+                    v.row("ink_row", ui.Box {
+                        w: .Fill, h: .Fixed { pt: plate_h }
+                        pad: ui.Insets { left: plate_x, top: 0.0, right: 0.0, bottom: 0.0 }
+                    }) { mut v =>
+                        v.rect("ink_plate", ui.Box { w: .Fixed { pt: plate_w }, h: .Fill, style: ink_st })
+                    }
+                }
+            }
+            v.row("items", ui.Box { w: .Fill, h: .Hug, align: .Start }) { mut v =>
+                let i = 0u64
+                while i < count {
+                    let item = items[i]
+                    let selected = match sel { .Some(s) => s == i, .None => false }
+                    let id = v.scope_id().child(item.key)
+                    let hovered = v.is_hovered(id)
+                    let action = select(item.key)
+                    let item_st = v.style(ui.Style {
+                        radius: std.num.min(target * 0.5, 28.0)
+                        focus_for: id
+                    })
+                    let center = (i.to_f32() + 0.5) * item_w
+                    let covered = center >= plate_x && center <= plate_x + plate_w
+                    let well_bg = if hovered && !selected && !covered { island_hover(t) } else { ui.Color.clear() }
+                    let well_st = v.style(ui.Style {
+                        corners: .Capsule
+                        bg: .Some(well_bg)
+                        transition: .Curve(SIDEBAR_FOLD_CURVE)
+                        animate: !covered
+                    })
+                    let glyph_color = if covered { island_paper(t) } else { island_ink_color(t) }
+                    let glyph_style = text_style(mut v, glyph_pt, item.glyph.face, glyph_color)
+                    let label_color = if selected || hovered { island_ink_color(t) } else { island_muted(t) }
+                    let label_style = text_style(mut v, label_pt,
+                        if selected { ui.FACE_SEMIBOLD } else { t.face }, label_color, .Center)
+
+                    v.col(item.key, ui.Box {
+                        w: .Fill, h: .Fill
+                        min_w: std.num.min(target, item_w), min_h: target
+                        align: .Center, justify: .Start
+                        pad: ui.Insets { left: 2.0, top: well_top, right: 2.0, bottom: 0.0 }
+                        style: item_st
+                    }) { mut v =>
+                        v.on_click(move action)
+                        v.row("glyph_well", ui.Box {
+                            w: .Fixed { pt: plate_w }, h: .Fixed { pt: plate_h }
+                            align: .Center, justify: .Center
+                            style: well_st
+                        }) { mut v =>
+                            v.row("glyph_box", ui.Box {
+                                w: .Fixed { pt: glyph_pt }, h: .Fixed { pt: glyph_pt }
+                                align: .Center, justify: .Center
+                            }) { mut v =>
+                                v.text("glyph", item.glyph.text, glyph_style)
+                            }
+                            v.decorative()
+                        }
+                        v.spacer("label_gap", .Fill, .Fixed { pt: well_gap })
+                        v.text_box("label", item.label, .Fill, .Hug, label_style)
+                    }
+                    v.describe_label(item.label)
+                    v.describe(if selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                    i += 1u64
+                }
+            }
+        }
+    }
+}

@@ -556,6 +556,54 @@ public final class Loom {
         return group;
     }
 
+    /** Keep short action labels intact when the window narrows or text grows.
+     * Android measures the actual localized buttons. Keep the same children
+     * and focus order across resizes rather than replacing the controls. */
+    public GridLayout actionGrid() {
+        GridLayout grid = new GridLayout(context) {
+            private int lastColumns;
+            private int lastWidth;
+            private int lastCount;
+
+            @Override protected void onMeasure(int w, int h) {
+                int count = getChildCount();
+                int widest = dp(target);
+                for (int i = 0; i < count; i++) {
+                    View child = getChildAt(i);
+                    child.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+                    widest = Math.max(widest, child.getMeasuredWidth());
+                }
+                int room = MeasureSpec.getMode(w) == MeasureSpec.UNSPECIFIED ? count * widest
+                    : Math.max(0, MeasureSpec.getSize(w) - getPaddingLeft() - getPaddingRight());
+                int columns = count;
+                while (columns > 1 && room / columns < widest) columns = (columns + 1) / 2;
+                if (columns != lastColumns || room != lastWidth || count != lastCount) {
+                    for (int i = 0; i < count; i++) {
+                        int col = i % columns;
+                        int span = i == count - 1 ? columns - col : 1;
+                        LayoutParams p = new LayoutParams(spec(i / columns, FILL), spec(col, span, FILL));
+                        p.width = room * (col + span) / columns - room * col / columns;
+                        getChildAt(i).setLayoutParams(p);
+                    }
+                    lastColumns = columns;
+                    lastWidth = room;
+                    lastCount = count;
+                }
+                super.onMeasure(w, h);
+            }
+        };
+        grid.setUseDefaultMargins(false);
+        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
+        return grid;
+    }
+
+    /** A page switcher with all destinations visible, including at larger text sizes. */
+    public GridLayout adaptiveSegments(String[] labels, int selected, IntConsumer select) {
+        GridLayout group = actionGrid();
+        for (int i = 0; i < labels.length; i++) group.addView(tab(labels[i], i, selected, select));
+        return group;
+    }
+
     private Button tab(String label, int index, int selected, IntConsumer select) {
         Button b = button(label, Style.GHOST, () -> select.accept(index));
         b.setSelected(index == selected);
@@ -607,14 +655,21 @@ public final class Loom {
 
     /** Both navigation layouts share one reading column. Resizing never replaces its view tree. */
     public LinearLayout screen(LinearLayout page, String[] tabs, int selected, IntConsumer select) {
+        IslandRoutes routes = new IslandRoutes(tabs, null, selected, select);
+        return legacyScreen(page, routes, routes, null);
+    }
+
+    private LinearLayout legacyScreen(LinearLayout page, IslandRoutes compact, IslandRoutes wide, View compactOnly) {
         ScrollView rail = new ScrollView(context);
         LinearLayout column = column();
         HorizontalScrollView bottom = new HorizontalScrollView(context);
         LinearLayout root = new LinearLayout(context) {
             @Override protected void onMeasure(int width, int height) {
-                boolean wide = MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight() >= dp(splitWidth);
-                rail.setVisibility(tabs.length > 0 && wide ? VISIBLE : GONE);
-                bottom.setVisibility(tabs.length > 0 && !wide ? VISIBLE : GONE);
+                int usable = MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight();
+                boolean expanded = wide.labels.length > 0 && usable >= dp(splitWidth);
+                if (compactOnly != null) compactOnly.setVisibility(expanded ? GONE : VISIBLE);
+                rail.setVisibility(expanded ? VISIBLE : GONE);
+                bottom.setVisibility(compact.labels.length > 0 && !expanded ? VISIBLE : GONE);
                 super.onMeasure(width, height);
             }
         };
@@ -624,15 +679,17 @@ public final class Loom {
         LinearLayout list = column();
         list.setPadding(dp(16), dp(32), dp(16), dp(16));
         LinearLayout strip = row();
-        for (int i = 0; i < tabs.length; i++) {
-            Button route = tab(tabs[i], i, selected, select);
+        for (int i = 0; i < wide.labels.length; i++) {
+            Button route = tab(wide.label(i), i, wide.selected, wide.select);
             route.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             route.setPaddingRelative(dp(16), dp(8), dp(16), dp(8));
             list.addView(route, MATCH_PARENT, WRAP_CONTENT);
-            Button item = tab(tabs[i], i, selected, select);
+        }
+        for (int i = 0; i < compact.labels.length; i++) {
+            Button item = tab(compact.label(i), i, compact.selected, compact.select);
             item.setTextSize(13);
             strip.addView(item, new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, 1));
-            if (i == selected) {
+            if (i == compact.selected) {
                 bottom.addOnLayoutChangeListener((view, left, top, right, end, oldLeft, oldTop, oldRight, oldEnd) -> {
                     if (view.getWidth() > 0) {
                         bottom.scrollTo(Math.max(0, item.getRight() - view.getWidth()), 0);
@@ -699,34 +756,64 @@ public final class Loom {
         return Math.max(minimum, content);
     }
 
-    /**
-     * Floating island navigation for narrow windows and the quiet ink rail for wide ones.
-     * Selection stays with Blood: a tap only transfers the index to select.
-     */
-    public LinearLayout islandScreen(LinearLayout page, String[] tabs, int[] icons, int selected, IntConsumer select) {
-        final String[] labels = tabs == null ? new String[0] : tabs;
-        if (islandHeight == 0) return screen(page, labels, selected, select);
-        final int count = labels.length;
-        final int[] resources = icons == null ? new int[0] : icons;
-        final boolean hasSelection = selected >= 0 && selected < count;
+    /** A Blood-supplied route list. All indices are local to this list. */
+    public static final class IslandRoutes {
+        private final String[] labels;
+        private final int[] icons;
+        private final int selected;
+        private final IntConsumer select;
 
-        ScrollView rail = new ScrollView(context);
+        public IslandRoutes(String[] labels, int[] icons, int selected, IntConsumer select) {
+            this.labels = labels == null ? new String[0] : labels.clone();
+            this.icons = icons == null ? new int[0] : icons.clone();
+            this.selected = selected >= 0 && selected < this.labels.length ? selected : -1;
+            this.select = select;
+        }
+
+        private String label(int i) { return labels[i] == null ? "" : labels[i]; }
+        private int icon(int i) { return i < icons.length ? icons[i] : 0; }
+    }
+
+    /** Use the same destinations in the floating island and the wide rail. */
+    public LinearLayout islandScreen(LinearLayout page, String[] tabs, int[] icons, int selected, IntConsumer select) {
+        IslandRoutes routes = new IslandRoutes(tabs, icons, selected, select);
+        return islandScreen(page, routes, routes);
+    }
+
+    /** Resize in place without sending a selection or replacing the content. */
+    public LinearLayout islandScreen(LinearLayout page, IslandRoutes compact, IslandRoutes wide) {
+        return islandScreen(page, compact, wide, null);
+    }
+
+    /** Hide an optional in-page switcher when the rail provides those links. */
+    public LinearLayout islandScreen(LinearLayout page, IslandRoutes compact, IslandRoutes wide, View compactOnly) {
+        if (islandHeight == 0) return legacyScreen(page, compact, wide, compactOnly);
+
         LinearLayout list = column();
         list.setPadding(dp(16), dp(32), dp(16), dp(16));
-        for (int i = 0; i < count; i++) {
-            String label = labels[i] == null ? "" : labels[i];
-            int icon = i < resources.length ? resources[i] : 0;
-            list.addView(islandRailRow(label, icon, i, i == selected, select), MATCH_PARENT, WRAP_CONTENT);
+        for (int i = 0; i < wide.labels.length; i++) {
+            list.addView(islandRailRow(wide.label(i), wide.icon(i), i, i == wide.selected, wide.select),
+                MATCH_PARENT, WRAP_CONTENT);
         }
+        ScrollView rail = new ScrollView(context) {
+            @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                super.onLayout(changed, l, t, r, b);
+                if (!changed || wide.selected < 0) return;
+                // Reveal a deep selection without taking focus from the page
+                // or fighting a user's later scroll through the rail.
+                View item = list.getChildAt(wide.selected);
+                if (item.getTop() < getScrollY()) scrollTo(0, item.getTop());
+                else if (item.getBottom() > getScrollY() + getHeight())
+                    scrollTo(0, item.getBottom() - getHeight());
+            }
+        };
         rail.addView(list);
         bind(rail, v -> v.setBackgroundColor(rgb("surface")));
         rail.setVisibility(View.GONE);
 
-        final IslandCapsule capsule = new IslandCapsule(labels, hasSelection ? selected : -1);
-        for (int i = 0; i < count; i++) {
-            String label = labels[i] == null ? "" : labels[i];
-            int icon = i < resources.length ? resources[i] : 0;
-            capsule.addView(islandTab(label, icon, i, i == selected, select));
+        final IslandCapsule capsule = new IslandCapsule(compact.labels, compact.selected);
+        for (int i = 0; i < compact.labels.length; i++) {
+            capsule.addView(islandTab(compact.label(i), compact.icon(i), i, i == compact.selected, compact.select));
         }
         final IslandDock dock = new IslandDock();
         bind(dock, v -> v.setBackground(shape(rgb("raised"), rgb("line"), 1, 999)));
@@ -765,10 +852,10 @@ public final class Loom {
         LinearLayout root = new LinearLayout(context) {
             @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 int usable = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
-                boolean wide = usable >= dp(splitWidth);
-                boolean nav = count > 0;
-                rail.setVisibility(nav && wide ? VISIBLE : GONE);
-                dock.setVisibility(nav && !wide && !body.typing ? VISIBLE : GONE);
+                boolean expanded = wide.labels.length > 0 && usable >= dp(splitWidth);
+                if (compactOnly != null) compactOnly.setVisibility(expanded ? GONE : VISIBLE);
+                rail.setVisibility(expanded ? VISIBLE : GONE);
+                dock.setVisibility(!expanded && compact.labels.length > 0 && !body.typing ? VISIBLE : GONE);
                 if (dock.getVisibility() == GONE) capsule.cancelGlide();
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             }

@@ -169,3 +169,36 @@ pub fn segmented<M>(mut v: ui.View<M>, t: Theme, key: str, labels: [str], select
         }
     }
 }
+
+/// A page switcher for narrow columns. Measure the selected face for every
+/// label so picking another option cannot change the number of rows.
+pub fn adaptive_segments<M>(
+    mut v: ui.View<M>, t: Theme, key: str, width: f32, labels: [str], selected: u64, send: |u64| -> M,
+) {
+    let columns = labels.len()
+    if columns == 0 { return }
+    let font = ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Left)
+    let widest = 0.0
+    for label in labels {
+        widest = std.num.max(widest, v.measure_text(label, font) + 22.0)
+    }
+    while columns > 1 && (widest + 4.0) * columns.to_f32() > width + 4.0 {
+        columns = (columns + 1) / 2
+    }
+    if columns == labels.len() {
+        segmented(mut v, t, key, labels, selected, send)
+        return
+    }
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+        let start = 0u64
+        while start < labels.len() {
+            let end = std.num.min(start + columns, labels.len())
+            v.row("row-$start", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                for i in start..end {
+                    option(mut v, t, "option-$i", labels[i], i == selected, send(i))
+                }
+            }
+            start = end
+        }
+    }
+}
