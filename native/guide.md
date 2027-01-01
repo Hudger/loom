@@ -87,8 +87,18 @@ Blood profile as the palette. Use short labels and three to five destinations.
   Set `selected` on the route, supply glyphs from your icon font, and open
   the active group on a route change. Use `sidebar_fold_toggle` for the
   64-point rail. For a header button pass a panel-open or panel-close
-  glyph and a final `.Header` argument. In folded mode, handle a group toggle by unfolding and
-  opening that group. See [the render tests](ui/sidebar_tests.blood).
+  glyph and a final `.Header` argument. In folded mode, handle a group toggle
+  by unfolding and opening that group. See [the render tests](ui/sidebar_tests.blood).
+- **Narrow Blood UI windows:** replace the sidebar with
+  `loom_ui.island_navigation(mut v, t, "island", items, |key| route(key))`.
+  Pass a slice of `loom_ui.IslandItem { key, label, glyph, selected }` and
+  return the host's navigation message for that key. Place the island **after**
+  the fill-height scroll view in a full-window, unpadded column. It measures
+  against the window width and supplies its own gutters and bottom offset.
+  Put content padding inside the scroll view instead. Use a `SidebarGlyph`
+  with the text and face from the host's font. The island supplies the 20 pt
+  size. The ink follows selection, or snaps when motion is reduced.
+  [Examples with three and five items](ui/island_tests.blood).
 - **Android:** include `native/android` in your Java source set and
   `native/android-res` in your resources. This ships the generated
   Kineticons vectors and their license. Use
@@ -96,12 +106,28 @@ Blood profile as the palette. Use short labels and three to five destinations.
   `ui.screen`; `icons` is an `int[]` of drawable IDs in label order, such
   as `R.drawable.loom_nav_calendar`. Commit a selection only when allowed
   by the app. Keep `screen` for existing text-only callers.
+  To replace More with direct links at `splitWidth`, supply
+  `ui.islandScreen(page, compact, wide)`. Each argument after the page is
+  a `new Loom.IslandRoutes(labels, icons, selected, onSelect)`. Let Blood
+  supply both sets for the same page. Each has its own indices, so More can
+  be active on the island while Account is active in the scrollable rail.
+  Resizing alone does not send a selection. If the page includes a
+  switcher for links that also appear in the rail, pass that existing view
+  as the fourth argument. The wide layout hides it to avoid duplicate links.
+  For secondary pages use `ui.adaptiveSegments(labels, selected, onSelect)`.
+  For a row of related buttons, add them to `ui.actionGrid()` in reading
+  order. Both use the actual button widths to wrap onto additional rows
+  when text grows or space runs out. This leaves the controls and focus
+  order intact. Use a match-parent width and a wrap-content height.
 - **Apple:** keep the `TabView` and its individual stacks. Apply
   `.loomHidesTabBar(theme.profile.island != nil)` on the pages and pushed
   destinations, then `.loomIsland(selection: $tab, items: items, metrics:
   theme.profile.island)` on the container. Build `items` with
   `LoomIslandItem(key, title: title, symbol: symbol)` using SF Symbols.
-  Badge counts and accessibility identifiers are optional. Older profiles
+  Badge counts and accessibility identifiers are optional. If a selected
+  More tab should reopen its chooser, pass `allowsReselection: true` on
+  that item. Handle reassignment in the selection binding's setter, not
+  `onChange`, which ignores an unchanged value. Older profiles
   keep the system tab bar. For the split-view sidebar, declare one
   `@Namespace private var plate` on the list owner and use
   `LoomSidebarRow(title: title, symbol: symbol, selected: selected, plate:

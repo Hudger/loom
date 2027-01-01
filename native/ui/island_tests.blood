@@ -1,0 +1,429 @@
+namespace loom_ui
+
+@derive(Copy)
+priv struct IslandTest {
+    selected: u64 = 0
+    picks: u64 = 0
+    dark: bool = false
+    triple: bool = false
+    duplicate: bool = false
+}
+
+@derive(Copy, Eq, Show)
+priv enum IslandTestMsg { Select { ix: u64 } }
+
+priv fn it_glyph(text: str) -> SidebarGlyph {
+    SidebarGlyph { text: text.clone(), face: ui.FACE_REGULAR, size: 20.0 }
+}
+
+priv fn it_pick(key: str) -> u64 {
+    if key == "sales" { 1u64 }
+    else if key == "work" { 2u64 }
+    else if key == "directory" { 3u64 }
+    else if key == "account" { 4u64 }
+    else { 0u64 }
+}
+
+priv fn it_draw(s: IslandTest, mut v: ui.View<IslandTestMsg>) {
+    let t = Theme { platform: .Linux, dark: s.dark }
+    let heading = text_style(mut v, 16.0, ui.FACE_SEMIBOLD, rgb(loom_native.palette(s.dark).ink))
+    v.col("main", ui.Box.fill()) { mut v =>
+        v.scroll("content", ui.Box { h: .Fill }) { mut v =>
+            v.col("body", ui.Box { pad: ui.Insets.all(16.0), gap: 8.0 }) { mut v =>
+                v.text("heading", "Schedule", heading)
+            }
+        }
+        if s.triple {
+            let items: [IslandItem] = [
+                IslandItem { key: "overview", label: "Overview", glyph: it_glyph("o"), selected: s.selected == 0 },
+                IslandItem { key: "sales", label: "Sales", glyph: it_glyph("s"), selected: s.selected == 1 },
+                IslandItem { key: "work", label: "Work", glyph: it_glyph("w"), selected: s.selected == 2 },
+            ]
+            island_navigation(mut v, t, "island", items, |key| .Select { ix: it_pick(key) })
+        } else {
+            let items: [IslandItem] = [
+                IslandItem { key: "overview", label: "Overview", glyph: it_glyph("o"),
+                    selected: if s.duplicate { true } else { s.selected == 0 } },
+                IslandItem { key: "sales", label: "Sales", glyph: it_glyph("s"), selected: s.selected == 1 },
+                IslandItem { key: "work", label: "Work", glyph: it_glyph("w"),
+                    selected: if s.duplicate { true } else { s.selected == 2 } },
+                IslandItem { key: "directory", label: "Directory", glyph: it_glyph("d"), selected: s.selected == 3 },
+                IslandItem { key: "account", label: "Account", glyph: it_glyph("a"), selected: s.selected == 4 },
+            ]
+            island_navigation(mut v, t, "island", items, |key| .Select { ix: it_pick(key) })
+        }
+    }
+}
+
+priv fn it_on(mut s: IslandTest, move msg: IslandTestMsg, move cmds: ui.Cmds<IslandTestMsg>) -> ui.Cmds<IslandTestMsg> {
+    match msg {
+        .Select { ix } => {
+            s.selected = ix
+            s.picks += 1u64
+        }
+    }
+    move cmds
+}
+
+priv fn it_tick(mut w: ui.Scene<IslandTestMsg>, mut s: IslandTest, mut win: ui.Window, at_ms: u64) {
+    w.input_with(mut s, .Tick { now_ns: at_ms * 1_000_000u64 }, it_draw, it_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, it_draw)
+}
+
+priv fn it_root() -> ui.Id { ui.key("main").child("island") }
+priv fn it_capsule() -> ui.Id { it_root().child("capsule") }
+priv fn it_items() -> ui.Id { it_capsule().child("items") }
+priv fn it_item(key: str) -> ui.Id { it_items().child(key) }
+priv fn it_plate() -> ui.Id { it_capsule().child("motion").child("ink_row").child("ink_plate") }
+priv fn it_well(key: str) -> ui.Id { it_item(key).child("glyph_well") }
+priv fn it_glyph_box(key: str) -> ui.Id { it_well(key).child("glyph_box") }
+priv fn it_glyph_id(key: str) -> ui.Id { it_glyph_box(key).child("glyph") }
+priv fn it_label(key: str) -> ui.Id { it_item(key).child("label") }
+
+priv fn it_x(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> f32 {
+    match w.rect_of(id) { .Some(r) => r.x, .None => -999.0 }
+}
+priv fn it_y(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> f32 {
+    match w.rect_of(id) { .Some(r) => r.y, .None => -999.0 }
+}
+priv fn it_w(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> f32 {
+    match w.rect_of(id) { .Some(r) => r.w, .None => -999.0 }
+}
+priv fn it_h(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> f32 {
+    match w.rect_of(id) { .Some(r) => r.h, .None => -999.0 }
+}
+
+priv fn it_bg(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> Option<ui.Color> {
+    match w.slab.shown.find(id) {
+        .Some(ix) => w.slab.shown.style[ix].bg,
+        .None => .None,
+    }
+}
+priv fn it_fg(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> Option<ui.Color> {
+    match w.slab.shown.find(id) {
+        .Some(ix) => w.slab.shown.style[ix].color,
+        .None => .None,
+    }
+}
+priv fn it_border(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> Option<ui.Color> {
+    match w.slab.shown.find(id) {
+        .Some(ix) => w.slab.shown.style[ix].border,
+        .None => .None,
+    }
+}
+priv fn it_border_w(w: ui.Scene<IslandTestMsg>, id: ui.Id) -> f32 {
+    match w.slab.shown.find(id) {
+        .Some(ix) => w.slab.shown.style[ix].border_w,
+        .None => -1.0,
+    }
+}
+
+priv fn it_near(a: f32, b: f32) -> bool { (a - b).abs() < 0.01 }
+
+priv fn it_ring(fb: ui.engine.FrameBuffers, at: ui.Rect) -> bool {
+    for q in fb.quads {
+        let r = std.simd.f32x4.to_array(q.rect)
+        let bd = std.simd.f16x4.to_array(q.border)
+        if it_near(r[0u64], at.x - 3.5) && it_near(r[1u64], at.y - 3.5)
+            && it_near(r[2u64], at.w + 7.0) && it_near(r[3u64], at.h + 7.0)
+            && it_near(bd[0u64].to_f32(), 1.5) {
+            return true
+        }
+    }
+    false
+}
+
+test "five island destinations center across 320 390 520 and 800 in both themes" {
+    let widths: [f32] = [320.0, 390.0, 520.0, 800.0]
+    let keys: [str] = ["overview", "sales", "work", "directory", "account"]
+    let di: u64 = 0
+    while di < 2 {
+        let dark = di == 1
+        let wi: u64 = 0
+        while wi < widths.len() {
+            let width = widths[wi]
+            let t = Theme { platform: .Linux, dark }
+            let p = loom_native.profile(t.platform)
+            let m = p.island
+            let pal = loom_native.palette(dark)
+            let gutter = m.gutter.to_f32()
+            let offset = m.offset.to_f32()
+            let padding = m.padding.to_f32()
+            let target = std.num.max(std.num.max(m.height.to_f32(), p.target.to_f32()), 56.0)
+            let capsule_w = std.num.min(width - 2.0 * gutter, m.maxWidth.to_f32())
+            let item_w = (capsule_w - 2.0 * padding) / 5.0
+            let capsule_x = (width - capsule_w) * 0.5
+            let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
+            let win = ui.Window.headless(if dark { .Dark } else { .Light })
+            let s = IslandTest { dark }
+            it_tick(mut w, mut s, mut win, 1)
+
+            let root = it_root()
+            let cap = it_capsule()
+            let first_h = it_h(w, it_item("overview"))
+            assert first_h >= target
+            assert it_near(it_x(w, root), 0.0)
+            assert it_near(it_w(w, root), width)
+            assert it_near(it_h(w, root), first_h + 2.0 * padding + 2.0 * offset)
+            assert it_near(it_y(w, root) + it_h(w, root), 420.0)
+            assert it_near(it_x(w, cap), capsule_x)
+            assert it_near(it_w(w, cap), capsule_w)
+            assert it_near(it_y(w, cap), it_y(w, root) + offset)
+            assert it_near(it_h(w, cap), first_h + 2.0 * padding)
+            assert it_bg(w, cap) == .Some(rgb(pal.raised))
+            assert it_border(w, cap) == .Some(rgb(pal.line))
+            assert it_border_w(w, cap) == 1.0
+
+            let cap_x = it_x(w, cap)
+            let cap_y = it_y(w, cap)
+            let content_x = cap_x + padding
+            let content_y = cap_y + padding
+            let i = 0u64
+            while i < 5u64 {
+                let key = keys[i]
+                let id = it_item(key)
+                let ex = content_x + i.to_f32() * item_w
+                assert it_near(it_x(w, id), ex)
+                assert it_near(it_w(w, id), item_w)
+                assert it_near(it_y(w, id), content_y)
+                assert it_near(it_h(w, id), first_h)
+                assert it_w(w, id) >= 56.0 && it_h(w, id) >= 56.0
+                assert it_x(w, id) >= 0.0 && it_x(w, id) + it_w(w, id) <= width
+                let lab = it_label(key)
+                assert it_y(w, lab) + it_h(w, lab) <= it_y(w, id) + it_h(w, id) + 0.01
+                let well = it_well(key)
+                assert it_near(it_w(w, well), m.plateWidth.to_f32())
+                assert it_near(it_h(w, well), m.plateHeight.to_f32())
+                assert it_near(it_x(w, well), ex + (item_w - m.plateWidth.to_f32()) * 0.5)
+                assert it_near(it_y(w, well), content_y + 6.0)
+                let glyph_box = it_glyph_box(key)
+                let glyph = it_glyph_id(key)
+                assert it_near(it_w(w, glyph_box), m.glyph.to_f32())
+                assert it_near(it_h(w, glyph_box), m.glyph.to_f32())
+                assert it_near(it_x(w, glyph_box) + it_w(w, glyph_box) * 0.5,
+                    ex + item_w * 0.5)
+                assert it_near(it_y(w, glyph_box) + it_h(w, glyph_box) * 0.5,
+                    content_y + 6.0 + m.plateHeight.to_f32() * 0.5)
+                assert w.a11y.speak(id).contains(
+                    if i == 0u64 { "Overview" } else if i == 1u64 { "Sales" } else if i == 2u64 { "Work" }
+                    else if i == 3u64 { "Directory" } else { "Account" })
+                assert w.a11y.speak(id).contains("selected") == (i == 0u64)
+                let selected = i == 0u64
+                assert it_fg(w, glyph) == .Some(rgb(if selected { pal.raised } else { pal.ink }))
+                assert it_fg(w, it_label(key)) == .Some(rgb(if selected { pal.ink } else { pal.muted }))
+                i += 1u64
+            }
+            let plate = it_plate()
+            assert it_near(it_w(w, plate), m.plateWidth.to_f32())
+            assert it_near(it_h(w, plate), m.plateHeight.to_f32())
+            assert it_near(it_x(w, plate), content_x + (item_w - m.plateWidth.to_f32()) * 0.5)
+            assert it_near(it_y(w, plate), content_y + 6.0)
+            assert it_bg(w, plate) == .Some(rgb(pal.ink))
+            wi += 1
+        }
+        di += 1
+    }
+    assert di == 2u64 && widths.len() == 4u64
+}
+
+test "three island destinations fit and stay centered across the narrowest and widest widths" {
+    let widths: [f32] = [320.0, 800.0]
+    let keys: [str] = ["overview", "sales", "work"]
+    let wi: u64 = 0
+    while wi < widths.len() {
+        let width = widths[wi]
+        let t = Theme { platform: .Linux, dark: false }
+        let p = loom_native.profile(t.platform)
+        let m = p.island
+        let padding = m.padding.to_f32()
+        let gutter = m.gutter.to_f32()
+        let capsule_w = std.num.min(width - 2.0 * gutter, m.maxWidth.to_f32())
+        let item_w = (capsule_w - 2.0 * padding) / 3.0
+        let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
+        let win = ui.Window.headless(.Light)
+        let s = IslandTest { triple: true, selected: 2 }
+        it_tick(mut w, mut s, mut win, 1)
+        let cap = it_capsule()
+        assert it_near(it_x(w, cap), (width - capsule_w) * 0.5)
+        assert it_near(it_w(w, cap), capsule_w)
+        let i = 0u64
+        while i < 3u64 {
+            let id = it_item(keys[i])
+            assert it_near(it_w(w, id), item_w)
+            assert it_w(w, id) >= 56.0 && it_h(w, id) >= 56.0
+            assert w.a11y.speak(id).contains("selected") == (i == 2u64)
+            i += 1u64
+        }
+        let plate = it_plate()
+        assert it_near(it_x(w, plate), it_x(w, cap) + padding + 2.0 * item_w
+            + (item_w - m.plateWidth.to_f32()) * 0.5)
+        wi += 1
+    }
+    assert wi == widths.len()
+}
+
+test "island selection slides the ink plate behind fixed controls and settles on the new route" {
+    let width = 390.0
+    let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
+    let win = ui.Window.headless(.Light)
+    let s = IslandTest {}
+    it_tick(mut w, mut s, mut win, 1)
+    let cap = it_capsule()
+    let items = it_items()
+    let t = Theme { platform: .Linux, dark: false }
+    let m = loom_native.profile(t.platform).island
+    let padding = m.padding.to_f32()
+    let plate_w = m.plateWidth.to_f32()
+    let item_w = (it_w(w, cap) - 2.0 * padding) / 5.0
+    let x0 = it_x(w, cap) + padding + (item_w - plate_w) * 0.5
+    let x4 = it_x(w, cap) + padding + 4.0 * item_w + (item_w - plate_w) * 0.5
+    let plate = it_plate()
+    let overview = it_item("overview")
+    let account = it_item("account")
+    let oy = it_y(w, overview)
+    let ox = it_x(w, overview)
+    let ay = it_y(w, account)
+    let ax = it_x(w, account)
+    let owell = it_y(w, it_well("overview"))
+    assert it_near(it_x(w, plate), x0)
+    assert it_near(it_y(w, plate), owell)
+
+    ui.dispatch_with(mut w, mut s, .Select { ix: 4 }, it_draw, it_on)
+    it_tick(mut w, mut s, mut win, 20)
+    let mid = it_x(w, plate)
+    assert mid > x0 && mid < x4
+    // Selection semantics update immediately. Glyph contrast tracks the moving
+    // background instead, including at stations that aren't the destination.
+    assert w.a11y.speak(account).contains("selected")
+    let pal = loom_native.palette(false)
+    for key in ["overview", "sales", "work", "directory", "account"] {
+        let center = it_x(w, it_well(key)) + plate_w * 0.5
+        let covered = center >= mid && center <= mid + plate_w
+        assert it_fg(w, it_glyph_id(key)) == .Some(rgb(if covered { pal.raised } else { pal.ink }))
+    }
+    assert it_near(it_y(w, plate), owell)
+    assert it_near(it_x(w, overview), ox) && it_near(it_y(w, overview), oy)
+    assert it_near(it_x(w, account), ax) && it_near(it_y(w, account), ay)
+    it_tick(mut w, mut s, mut win, 500)
+    assert it_near(it_x(w, plate), x4)
+    assert it_near(it_y(w, plate), it_y(w, it_well("account")))
+    assert it_near(it_x(w, overview), ox) && it_near(it_y(w, overview), oy)
+    assert it_near(it_x(w, account), ax) && it_near(it_y(w, account), ay)
+    assert w.a11y.speak(account).contains("selected")
+    assert !w.a11y.speak(overview).contains("selected")
+    assert s.selected == 4 && s.picks == 1
+    assert w.slab.shown.find(items) != .None
+}
+
+test "reduced motion snaps the island ink plate to the selected destination" {
+    let width = 390.0
+    let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
+    let win = ui.Window.headless(.Light)
+    w.prefer(.Reduced)
+    let s = IslandTest {}
+    it_tick(mut w, mut s, mut win, 1)
+    let t = Theme { platform: .Linux, dark: false }
+    let m = loom_native.profile(t.platform).island
+    let padding = m.padding.to_f32()
+    let plate_w = m.plateWidth.to_f32()
+    let cap = it_capsule()
+    let item_w = (it_w(w, cap) - 2.0 * padding) / 5.0
+    let x3 = it_x(w, cap) + padding + 3.0 * item_w + (item_w - plate_w) * 0.5
+    ui.dispatch_with(mut w, mut s, .Select { ix: 3 }, it_draw, it_on)
+    it_tick(mut w, mut s, mut win, 2)
+    let plate = it_plate()
+    assert it_near(it_x(w, plate), x3)
+    assert it_near(it_y(w, plate), it_y(w, it_well("directory")))
+    assert w.a11y.speak(it_item("directory")).contains("selected")
+    assert !w.a11y.speak(it_item("overview")).contains("selected")
+}
+
+test "island hover tints only the pointed glyph well and never moves selection or the ink plate" {
+    let width = 390.0
+    let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
+    let win = ui.Window.headless(.Light)
+    let s = IslandTest {}
+    it_tick(mut w, mut s, mut win, 1)
+    let pal = loom_native.palette(false)
+    let plate = it_plate()
+    let x0 = it_x(w, plate)
+    let sales = it_item("sales")
+    let sx = it_x(w, sales) + it_w(w, sales) * 0.5
+    let sy = it_y(w, sales) + it_h(w, sales) * 0.5
+    w.input_with(mut s, .Move { x: sx, y: sy }, it_draw, it_on)
+    it_tick(mut w, mut s, mut win, 20)
+    it_tick(mut w, mut s, mut win, 600)
+    assert it_bg(w, it_well("sales")) == .Some(rgb(pal.hover))
+    assert it_bg(w, it_well("overview")) == .Some(ui.Color.clear())
+    assert it_near(it_x(w, plate), x0)
+    assert s.selected == 0 && s.picks == 0
+    assert w.a11y.speak(it_item("overview")).contains("selected")
+    assert !w.a11y.speak(sales).contains("selected")
+    assert it_fg(w, it_label("sales")) == .Some(rgb(pal.ink))
+
+    let ov = it_item("overview")
+    let ox = it_x(w, ov) + it_w(w, ov) * 0.5
+    let oy = it_y(w, ov) + it_h(w, ov) * 0.5
+    w.input_with(mut s, .Move { x: ox, y: oy }, it_draw, it_on)
+    it_tick(mut w, mut s, mut win, 602)
+    it_tick(mut w, mut s, mut win, 1200)
+    assert it_bg(w, it_well("sales")) == .Some(ui.Color.clear())
+    assert it_bg(w, it_well("overview")) == .Some(ui.Color.clear())
+    assert it_near(it_x(w, plate), x0)
+    assert s.selected == 0 && s.picks == 0
+}
+
+test "island keyboard focus rings and pointer clicks reach every destination once" {
+    let width = 390.0
+    let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
+    let win = ui.Window.headless(.Light)
+    w.prefer(.Instant)
+    let s = IslandTest {}
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, it_draw)
+    let keys: [str] = ["overview", "sales", "work", "directory", "account"]
+    let i = 0u64
+    while i < 5u64 {
+        w.input_with(mut s, .Key { key: .Tab }, it_draw, it_on)
+        let _ = w.step_with(s, mut win, ui.OutlineText {}, it_draw)
+        let id = it_item(keys[i])
+        assert w.eph.focus == id && w.focus_visible()
+        let .Some(r) = w.rect_of(id) else { assert false; return }
+        assert it_ring(win.core.fb, r)
+        i += 1u64
+    }
+    w.input_with(mut s, .Key { key: .Space }, it_draw, it_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, it_draw)
+    assert s.selected == 4 && s.picks == 1
+    assert w.a11y.speak(it_item("account")).contains("selected")
+    assert !w.a11y.speak(it_item("overview")).contains("selected")
+
+    let sales = it_item("sales")
+    let sx = it_x(w, sales) + it_w(w, sales) * 0.5
+    let sy = it_y(w, sales) + it_h(w, sales) * 0.5
+    w.input_with(mut s, .Move { x: sx, y: sy }, it_draw, it_on)
+    w.input_with(mut s, .Down { x: sx, y: sy }, it_draw, it_on)
+    w.input_with(mut s, .Up { x: sx, y: sy }, it_draw, it_on)
+    let _ = w.step_with(s, mut win, ui.OutlineText {}, it_draw)
+    assert s.selected == 1 && s.picks == 2
+    assert w.a11y.speak(sales).contains("selected")
+    assert w.a11y.speak(it_item("account")).contains("selected") == false
+}
+
+test "island shows a single ink plate when several destinations claim selection" {
+    let width = 390.0
+    let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
+    let win = ui.Window.headless(.Light)
+    let s = IslandTest { duplicate: true }
+    it_tick(mut w, mut s, mut win, 1)
+    let cap = it_capsule()
+    let t = Theme { platform: .Linux, dark: false }
+    let m = loom_native.profile(t.platform).island
+    let padding = m.padding.to_f32()
+    let item_w = (it_w(w, cap) - 2.0 * padding) / 5.0
+    let plate = it_plate()
+    assert it_near(it_x(w, plate), it_x(w, cap) + padding
+        + (item_w - m.plateWidth.to_f32()) * 0.5)
+    assert w.a11y.speak(it_item("overview")).contains("selected")
+    assert !w.a11y.speak(it_item("work")).contains("selected")
+    assert !w.a11y.speak(it_item("sales")).contains("selected")
+}

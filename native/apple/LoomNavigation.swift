@@ -90,6 +90,7 @@ struct LoomIslandItem<Value: Hashable>: Identifiable {
     let symbol: String
     let badge: Int
     let accessibilityIdentifier: String?
+    let allowsReselection: Bool
 
     var id: Value { value }
 
@@ -98,13 +99,15 @@ struct LoomIslandItem<Value: Hashable>: Identifiable {
         title: String,
         symbol: String,
         badge: Int = 0,
-        accessibilityIdentifier: String? = nil
+        accessibilityIdentifier: String? = nil,
+        allowsReselection: Bool = false
     ) {
         self.value = value
         self.title = title
         self.symbol = symbol
         self.badge = badge
         self.accessibilityIdentifier = accessibilityIdentifier
+        self.allowsReselection = allowsReselection
     }
 }
 
@@ -128,7 +131,7 @@ struct LoomIsland<Value: Hashable>: View {
                     metrics: metrics,
                     plate: plate
                 ) {
-                    guard selection != item.value else { return }
+                    guard selection != item.value || item.allowsReselection else { return }
                     selection = item.value
                 }
             }
