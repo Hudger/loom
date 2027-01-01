@@ -9,22 +9,45 @@ pub struct SidebarGroup {
     pub open: bool = false
 }
 
-pub fn sidebar_link(href: str, label: str, glyph: str) -> str {
-    "<a class='h-sidebar-link h-row' href='${attr(href)}' aria-label='${attr(label)}'>${icon(glyph, 17)}<span>${text(label)}</span></a>"
+/// Mark the exact destination at render time, including on a server route.
+/// Use the same set of authorized links at both widths.
+pub fn sidebar_link(href: str, label: str, glyph: str, current: bool = false) -> str {
+    let here = if current { " aria-current='page'" } else { "" }
+    "<a$here class='h-sidebar-link h-row' href='${attr(href)}' aria-label='${attr(label)}'>${icon(glyph, 18)}<span>${text(label)}</span></a>"
 }
 
-/// Put in an aside.h-sidebar after its optional brand. Use a unique ID prefix.
-/// Both widths share one set of routes, but scroll independently.
-pub fn sidebar_navigation(id: str, label: str, primary: str, groups: Vec<SidebarGroup>) -> str {
+/// Use the supplied horizontal Loop artwork. A stationary crop holds the
+/// symbol while the rest of the same image slides behind it.
+pub fn sidebar_brand(href: str, label: str, primary: str, reverse: str) -> str {
+    let logo = """
+        <img class='h-sidebar-day' src='${attr(primary)}' width='1038' height='248' alt=''>
+        <img class='h-sidebar-night' src='${attr(reverse)}' width='1038' height='248' alt=''>
+        """
+    """
+    <a class='h-sidebar-brand' href='${attr(href)}' aria-label='${attr(label)}'>
+        <span class='h-sidebar-mark'>$logo</span><span class='h-sidebar-word'>$logo</span>
+    </a>
+    """
+}
+
+/// Place in an aside.h-sidebar. Pass trusted brand/close controls for an
+/// integrated header, or omit them to keep an existing header and foot toggle.
+pub fn sidebar_navigation(id: str, label: str, primary: str, groups: Vec<SidebarGroup>,
+                          brand: str = "", close: str = "") -> str {
     let prefix = attr(id)
     let full = ""
     let compact = ""
     for i in 0..groups.len() {
         let g = groups[i]
-        let opened = if g.open { " open" } else { "" }
+        let opened = if g.open || g.links.contains("<a aria-current='page'") { " open" } else { "" }
         let name = attr(g.title)
         let target = "$prefix-flyout-$i"
-        full.push("<details$opened><summary>${text(g.title)}${icon("chevron-down", 14)}</summary>${g.links}</details>")
+        full.push("""
+        <details$opened>
+            <summary>${icon(g.glyph,18)}<span>${text(g.title)}</span>${icon("chevron-down",14)}</summary>
+            <div class="h-sidebar-branch">${g.links}</div>
+        </details>
+        """)
         compact.push("""
         <button type="button" class="h-sidebar-group" aria-label="$name" popovertarget="$target">${icon(g.glyph, 18)}</button>
         <div class="h-sidebar-flyout" popover id="$target" role="group" aria-label="$name">
@@ -32,16 +55,20 @@ pub fn sidebar_navigation(id: str, label: str, primary: str, groups: Vec<Sidebar
         </div>
         """)
     }
+    let toggle = """
+        <button type="button" class="h-sidebar-toggle h-row" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="$prefix-full">
+            ${icon("panel-close", 18)}<span>Collapse sidebar</span>
+        </button>
+        """
+    let header = if brand.is_empty() { "" } else { "<div class='h-sidebar-head'>$brand$toggle$close</div>" }
+    let footer = if brand.is_empty() { "<div class='h-sidebar-foot'>$toggle</div>" } else { "" }
     """
+    $header
     <div class="h-sidebar-pages">
         <nav class="h-sidebar-full" id="$prefix-full" aria-label="${attr(label)}">$primary$full</nav>
         <nav class="h-sidebar-icons" aria-label="${attr(label)}">$primary$compact</nav>
     </div>
-    <div class="h-sidebar-foot">
-        <button type="button" class="h-sidebar-toggle h-row" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="$prefix-full">
-            ${icon("panel-close", 18)}<span>Collapse sidebar</span>
-        </button>
-    </div>
+    $footer
     <span class="h-sidebar-hint" hidden aria-hidden="true"></span>
     """
 }

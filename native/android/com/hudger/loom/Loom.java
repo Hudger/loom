@@ -1,20 +1,28 @@
 package com.hudger.loom;
 
+import android.animation.ValueAnimator;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.*;
 import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.*;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,10 +57,17 @@ public final class Loom {
     private final Control primary, quiet, ghost, field;
     private final int target, radius, smallRadius, panelRadius, readingWidth, railWidth, splitWidth;
     private final int searchThreshold, cell;
+    private final int islandGutter, islandOffset, islandMaxWidth, islandPadding, islandHeight;
+    private final int islandGlyph, islandPlateWidth, islandPlateHeight, islandLabelSize, islandTravel;
+    private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final Interpolator ease = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private final int[] plate = new int[16];
     private boolean night;
     private DatePickerDialog calendar;
     private EditText dateField;
+    // Animation-only origin of the last rendered island selection. Never used as selection state.
+    private String islandKey;
+    private int islandGlideFrom = -1;
     // Repaint live controls (including an open form), without retaining old pages or drafts.
     private final WeakHashMap<View, Consumer<View>> painters = new WeakHashMap<>();
 
@@ -73,6 +88,17 @@ public final class Loom {
         splitWidth = profile.getInt("splitWidth");
         searchThreshold = profile.getInt("searchThreshold");
         cell = profile.getInt("cell");
+        JSONObject island = profile.has("island") ? profile.getJSONObject("island") : null;
+        islandGutter = island == null ? 0 : island.getInt("gutter");
+        islandOffset = island == null ? 0 : island.getInt("offset");
+        islandMaxWidth = island == null ? 0 : island.getInt("maxWidth");
+        islandPadding = island == null ? 0 : island.getInt("padding");
+        islandHeight = island == null ? 0 : island.getInt("height");
+        islandGlyph = island == null ? 0 : island.getInt("glyph");
+        islandPlateWidth = island == null ? 0 : island.getInt("plateWidth");
+        islandPlateHeight = island == null ? 0 : island.getInt("plateHeight");
+        islandLabelSize = island == null ? 0 : island.getInt("labelSize");
+        islandTravel = island == null ? 0 : island.getInt("travelMs");
         JSONArray ranks = profile.getJSONArray("plate");
         for (int i = 0; i < plate.length; i++) plate[i] = ranks.getInt(i);
         configure(context.getResources().getConfiguration());
@@ -644,5 +670,561 @@ public final class Loom {
             return insets;
         });
         return root;
+    }
+
+    private boolean motionEnabled() {
+        return islandTravel > 0 && ValueAnimator.areAnimatorsEnabled();
+    }
+
+    private Drawable navigationIcon(int resource) {
+        if (resource == 0) return null;
+        try {
+            Drawable art = context.getDrawable(resource);
+            return art == null ? null : art.mutate();
+        } catch (Resources.NotFoundException e) {
+            return null;
+        }
+    }
+
+    private int navigationTabWidth(String text) {
+        float size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, islandLabelSize,
+            context.getResources().getDisplayMetrics());
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(size);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        float bold = paint.measureText(text);
+        paint.setTypeface(Typeface.DEFAULT);
+        float regular = paint.measureText(text);
+        int minimum = dp(Math.max(48, target));
+        int content = (int) Math.ceil(Math.max(Math.max(bold, regular), dp(islandPlateWidth)));
+        return Math.max(minimum, content);
+    }
+
+    private String islandSignature(String[] labels) {
+        StringBuilder key = new StringBuilder();
+        for (String label : labels) {
+            if (label == null) key.append(0).append(':');
+            else key.append(label.length()).append(':').append(label);
+        }
+        return key.toString();
+    }
+
+    /**
+     * Floating island navigation for narrow windows and the quiet ink rail for wide ones.
+     * Selection stays with Blood: a tap only transfers the index to select.
+     */
+    public LinearLayout islandScreen(LinearLayout page, String[] tabs, int[] icons, int selected, IntConsumer select) {
+        final String[] labels = tabs == null ? new String[0] : tabs;
+        if (islandHeight == 0) return screen(page, labels, selected, select);
+        final int count = labels.length;
+        final int[] resources = icons == null ? new int[0] : icons;
+        final boolean hasSelection = selected >= 0 && selected < count;
+        int glide = -1;
+        if (count == 0) {
+            islandKey = null;
+            islandGlideFrom = -1;
+        } else {
+            String signature = islandSignature(labels);
+            if (hasSelection && signature.equals(islandKey) && islandGlideFrom >= 0
+                    && islandGlideFrom < count && islandGlideFrom != selected) {
+                glide = islandGlideFrom;
+            }
+            islandKey = signature;
+            islandGlideFrom = hasSelection ? selected : -1;
+        }
+
+        ScrollView rail = new ScrollView(context);
+        LinearLayout list = column();
+        list.setPadding(dp(16), dp(32), dp(16), dp(16));
+        for (int i = 0; i < count; i++) {
+            String label = labels[i] == null ? "" : labels[i];
+            int icon = i < resources.length ? resources[i] : 0;
+            list.addView(islandRailRow(label, icon, i, i == selected, select), MATCH_PARENT, WRAP_CONTENT);
+        }
+        rail.addView(list);
+        bind(rail, v -> v.setBackgroundColor(rgb("surface")));
+        rail.setVisibility(View.GONE);
+
+        final IslandCapsule capsule = new IslandCapsule();
+        capsule.setSelectedIndex(hasSelection ? selected : -1);
+        if (glide >= 0 && motionEnabled()) capsule.prepareGlide(glide);
+        for (int i = 0; i < count; i++) {
+            String label = labels[i] == null ? "" : labels[i];
+            int icon = i < resources.length ? resources[i] : 0;
+            capsule.addView(islandTab(label, icon, i, i == selected, select));
+        }
+        final IslandDock dock = new IslandDock();
+        bind(dock, v -> v.setBackground(shape(rgb("raised"), rgb("line"), 1, 999)));
+        dock.setElevation(dp(islandPadding));
+        dock.setClipToOutline(true);
+        dock.addView(capsule, new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
+        dock.setVisibility(View.GONE);
+
+        ScrollView scroll = new ScrollView(context);
+        scroll.setFillViewport(true);
+        FrameLayout center = new FrameLayout(context) {
+            @Override protected void onMeasure(int w, int h) {
+                page.getLayoutParams().width = Math.min(MeasureSpec.getSize(w), dp(readingWidth));
+                super.onMeasure(w, h);
+            }
+        };
+        center.addView(page, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER_HORIZONTAL));
+        scroll.addView(center);
+
+        IslandBody body = new IslandBody();
+        body.center = center;
+        body.dock = dock;
+        body.addView(scroll, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
+        // Fade the few pixels of text that would otherwise peek through the
+        // gap below the capsule. The gap still belongs to the scroll view.
+        body.shade = new View(context);
+        body.shade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        bind(body.shade, v -> v.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{rgb("bg") & 0x00ffffff, rgb("bg")})));
+        body.addView(body.shade, new FrameLayout.LayoutParams(MATCH_PARENT, 0, Gravity.BOTTOM));
+        FrameLayout.LayoutParams dockAt = new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT,
+            Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        dockAt.setMargins(dp(islandGutter), 0, dp(islandGutter), dp(islandOffset));
+        body.addView(dock, dockAt);
+
+        LinearLayout root = new LinearLayout(context) {
+            @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int usable = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
+                boolean wide = usable >= dp(splitWidth);
+                boolean nav = count > 0;
+                rail.setVisibility(nav && wide ? VISIBLE : GONE);
+                dock.setVisibility(nav && !wide && !body.typing ? VISIBLE : GONE);
+                if (dock.getVisibility() == GONE) capsule.cancelGlide();
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(rail, new LinearLayout.LayoutParams(dp(railWidth), MATCH_PARENT));
+        root.addView(body, new LinearLayout.LayoutParams(0, MATCH_PARENT, 1));
+        bind(root, v -> v.setBackgroundColor(rgb("bg")));
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                body.setTyping(insets.isVisible(WindowInsets.Type.ime()));
+                android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            } else {
+                body.setTyping(insets.getSystemWindowInsetBottom() > insets.getStableInsetBottom());
+                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
+        return root;
+    }
+
+    private NavTab islandTab(String label, int icon, int index, boolean selected, IntConsumer select) {
+        NavTab tab = new NavTab(label, icon, selected);
+        tab.setOnClickListener(v -> select.accept(index));
+        bind(tab, v -> ((NavTab) v).paint());
+        return tab;
+    }
+
+    private RailRow islandRailRow(String label, int icon, int index, boolean selected, IntConsumer select) {
+        RailRow row = new RailRow(label, icon);
+        row.setSelected(selected);
+        row.setOnClickListener(v -> select.accept(index));
+        bind(row, v -> ((RailRow) v).paint());
+        return row;
+    }
+
+    private final class NavTab extends LinearLayout {
+        final View plate;
+        final ImageView icon;
+        final TextView label;
+        final int desiredWidth;
+
+        NavTab(String text, int iconResource, boolean selected) {
+            super(context);
+            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER);
+            setClickable(true);
+            setFocusable(true);
+            setFocusableInTouchMode(false);
+            setDefaultFocusHighlightEnabled(false);
+            setMinimumHeight(dp(islandHeight));
+            setMinimumWidth(dp(Math.max(48, target)));
+            setContentDescription(text);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            setClipChildren(false);
+            setClipToPadding(false);
+            setSelected(selected);
+
+            FrameLayout well = new FrameLayout(context);
+            well.setClipChildren(false);
+            plate = new View(context);
+            plate.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            well.addView(plate, MATCH_PARENT, MATCH_PARENT);
+            Drawable art = navigationIcon(iconResource);
+            icon = new ImageView(context);
+            icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            icon.setFocusable(false);
+            if (art != null) icon.setImageDrawable(art);
+            well.addView(icon, new FrameLayout.LayoutParams(dp(islandGlyph), dp(islandGlyph), Gravity.CENTER));
+            addView(well, new LinearLayout.LayoutParams(dp(islandPlateWidth), dp(islandPlateHeight)));
+
+            label = new TextView(context);
+            label.setText(text);
+            label.setTypeface(Typeface.DEFAULT);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, islandLabelSize);
+            label.setLetterSpacing(0f);
+            label.setSingleLine(true);
+            label.setEllipsize(null);
+            label.setGravity(Gravity.CENTER);
+            label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            label.setFocusable(false);
+            LinearLayout.LayoutParams labelAt = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+            labelAt.topMargin = dp(Math.max(1, islandPadding / 2));
+            addView(label, labelAt);
+            desiredWidth = navigationTabWidth(text);
+        }
+
+        @Override public CharSequence getAccessibilityClassName() {
+            return Button.class.getName();
+        }
+
+        @Override public boolean shouldDelayChildPressedState() {
+            return false;
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            icon.animate().cancel();
+        }
+
+        @Override public void setPressed(boolean pressed) {
+            boolean changed = pressed != isPressed();
+            super.setPressed(pressed);
+            if (!changed || icon == null) return;
+            icon.animate().cancel();
+            if (motionEnabled()) {
+                icon.animate().scaleX(pressed ? 0.9f : 1f).scaleY(pressed ? 0.9f : 1f)
+                    .setDuration(islandTravel).setInterpolator(ease).start();
+            } else {
+                float scale = pressed ? 0.9f : 1f;
+                icon.setScaleX(scale);
+                icon.setScaleY(scale);
+            }
+        }
+
+        void paint() {
+            boolean on = isSelected();
+            plate.setBackground(on ? shape(rgb("ink"), 0, 0, 999) : null);
+            tintIcon(on);
+            label.setTextColor(rgb(on ? "ink" : "muted"));
+            Typeface face = on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+            if (!face.equals(label.getTypeface())) label.setTypeface(face);
+            StateListDrawable background = new StateListDrawable();
+            background.addState(new int[]{android.R.attr.state_focused},
+                shape(Color.TRANSPARENT, rgb("focus"), 2, panelRadius));
+            background.addState(new int[0], new ColorDrawable(Color.TRANSPARENT));
+            setBackground(background);
+        }
+
+        void tintIcon(boolean covered) {
+            icon.setColorFilter(rgb(covered ? "raised" : "muted"), PorterDuff.Mode.SRC_IN);
+        }
+    }
+
+    private final class RailRow extends LinearLayout {
+        final ImageView icon;
+        final TextView label;
+
+        RailRow(String text, int iconResource) {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setClickable(true);
+            setFocusable(true);
+            setFocusableInTouchMode(false);
+            setDefaultFocusHighlightEnabled(false);
+            setMinimumHeight(dp(target));
+            setContentDescription(text);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            setPaddingRelative(dp(quiet.x), dp(quiet.y), dp(quiet.x), dp(quiet.y));
+
+            icon = new ImageView(context);
+            icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            icon.setFocusable(false);
+            Drawable art = navigationIcon(iconResource);
+            if (art != null) icon.setImageDrawable(art);
+            int glyph = dp(islandGlyph);
+            LinearLayout.LayoutParams iconAt = new LinearLayout.LayoutParams(glyph, glyph);
+            if (art == null) {
+                icon.setVisibility(GONE);
+                iconAt.width = 0;
+                iconAt.height = 0;
+            } else {
+                iconAt.setMarginEnd(dp(islandOffset));
+            }
+            addView(icon, iconAt);
+
+            label = new TextView(context);
+            label.setText(text);
+            label.setTextSize(quiet.size);
+            label.setSingleLine(true);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            label.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            label.setFocusable(false);
+            addView(label, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        }
+
+        @Override public CharSequence getAccessibilityClassName() {
+            return Button.class.getName();
+        }
+
+        void paint() {
+            boolean on = isSelected();
+            int tint = rgb(on ? "raised" : "muted");
+            label.setTextColor(tint);
+            icon.setColorFilter(tint, PorterDuff.Mode.SRC_IN);
+            Typeface face = on ? Typeface.DEFAULT_BOLD : medium;
+            if (!face.equals(label.getTypeface())) label.setTypeface(face);
+            StateListDrawable background = new StateListDrawable();
+            int r = radius;
+            background.addState(new int[]{-android.R.attr.state_enabled},
+                shape(rgb("soft"), rgb("line"), 1, r));
+            background.addState(new int[]{android.R.attr.state_pressed},
+                shape(on ? rgb("ink") : rgb("hover"), 0, 0, r));
+            background.addState(new int[]{android.R.attr.state_focused},
+                shape(on ? rgb("ink") : 0, rgb(on ? "raised" : "focus"), 2, r));
+            background.addState(new int[]{android.R.attr.state_hovered},
+                shape(on ? rgb("ink") : rgb("hover"), 0, 0, r));
+            background.addState(new int[0], shape(on ? rgb("ink") : 0, 0, 0, r));
+            setBackground(background);
+            setPaddingRelative(dp(quiet.x), dp(quiet.y), dp(quiet.x), dp(quiet.y));
+        }
+    }
+
+    private final class IslandCapsule extends ViewGroup {
+        ValueAnimator glide;
+        int frontIndex = -1;
+        int glideFromIndex = -1;
+        boolean glidePending;
+
+        IslandCapsule() {
+            super(context);
+            setClipChildren(false);
+            setClipToPadding(false);
+            setChildrenDrawingOrderEnabled(true);
+            setPadding(dp(islandPadding), dp(islandPadding), dp(islandPadding), dp(islandPadding));
+        }
+
+        @Override protected ViewGroup.LayoutParams generateDefaultLayoutParams() {
+            return new ViewGroup.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+        }
+
+        @Override public boolean shouldDelayChildPressedState() {
+            return false;
+        }
+
+        void setSelectedIndex(int index) {
+            frontIndex = index;
+        }
+
+        void prepareGlide(int from) {
+            glideFromIndex = from;
+            glidePending = true;
+        }
+
+        void cancelGlide() {
+            glidePending = false;
+            glideFromIndex = -1;
+            if (glide != null) {
+                glide.cancel();
+                glide = null;
+                movePlate(0f);
+            }
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            cancelGlide();
+            super.onDetachedFromWindow();
+        }
+
+        // The plate travels behind stationary glyphs. Neither the touch
+        // targets nor the accessible selection move with this paint.
+        void movePlate(float offset) {
+            NavTab active = (NavTab) getChildAt(frontIndex);
+            active.plate.setTranslationX(offset);
+            float center = active.getLeft() + active.getWidth() / 2f + offset;
+            for (int i = 0; i < getChildCount(); i++) {
+                NavTab tab = (NavTab) getChildAt(i);
+                tab.tintIcon(Math.abs(tab.getLeft() + tab.getWidth() / 2f - center) < dp(islandPlateWidth) / 2f);
+            }
+        }
+
+        @Override protected int getChildDrawingOrder(int childCount, int drawingPosition) {
+            int front = frontIndex;
+            if (front < 0 || front >= childCount || childCount < 2) return drawingPosition;
+            if (drawingPosition == 0) return front;
+            return drawingPosition <= front ? drawingPosition - 1 : drawingPosition;
+        }
+
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int count = getChildCount();
+            int padH = getPaddingLeft() + getPaddingRight();
+            int padV = getPaddingTop() + getPaddingBottom();
+            int wMode = MeasureSpec.getMode(widthMeasureSpec);
+            int wSize = MeasureSpec.getSize(widthMeasureSpec);
+            int[] desired = new int[count];
+            int sum = 0;
+            for (int i = 0; i < count; i++) {
+                View child = getChildAt(i);
+                int width = child instanceof NavTab ? ((NavTab) child).desiredWidth : child.getMeasuredWidth();
+                desired[i] = Math.max(1, width);
+                sum += desired[i];
+            }
+            int[] widths = new int[count];
+            int totalWidth;
+            if (wMode == MeasureSpec.UNSPECIFIED) {
+                System.arraycopy(desired, 0, widths, 0, count);
+                totalWidth = sum + padH;
+            } else {
+                int inner = Math.max(0, wSize - padH);
+                int share = count == 0 ? 0 : inner / count;
+                int rem = count == 0 ? 0 : inner % count;
+                if (sum <= inner) {
+                    int extra = count == 0 ? 0 : inner - sum;
+                    int add = count == 0 ? 0 : extra / count;
+                    int extraRem = count == 0 ? 0 : extra % count;
+                    for (int i = 0; i < count; i++) widths[i] = desired[i] + add + (i < extraRem ? 1 : 0);
+                } else {
+                    for (int i = 0; i < count; i++) widths[i] = share + (i < rem ? 1 : 0);
+                }
+                totalWidth = wSize;
+            }
+            int childHeight = 0;
+            for (int i = 0; i < count; i++) {
+                View child = getChildAt(i);
+                child.measure(MeasureSpec.makeMeasureSpec(widths[i], MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                childHeight = Math.max(childHeight, Math.max(child.getMeasuredHeight(), dp(islandHeight)));
+            }
+            for (int i = 0; i < count; i++) {
+                View child = getChildAt(i);
+                child.measure(MeasureSpec.makeMeasureSpec(widths[i], MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY));
+            }
+            int height = Math.max(childHeight + padV, getSuggestedMinimumHeight());
+            setMeasuredDimension(totalWidth, resolveSize(height, heightMeasureSpec));
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int count = getChildCount();
+            int top = getPaddingTop();
+            boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (!rtl) {
+                int x = getPaddingLeft();
+                for (int i = 0; i < count; i++) {
+                    View child = getChildAt(i);
+                    int width = child.getMeasuredWidth();
+                    child.layout(x, top, x + width, top + child.getMeasuredHeight());
+                    x += width;
+                }
+            } else {
+                int x = getMeasuredWidth() - getPaddingRight();
+                for (int i = 0; i < count; i++) {
+                    View child = getChildAt(i);
+                    int width = child.getMeasuredWidth();
+                    x -= width;
+                    child.layout(x, top, x + width, top + child.getMeasuredHeight());
+                }
+            }
+            if (glidePending && isAttachedToWindow()) {
+                glidePending = false;
+                int from = glideFromIndex;
+                int target = frontIndex;
+                if (motionEnabled() && from >= 0 && from < count && target >= 0 && target < count
+                        && from != target) {
+                    View fromView = getChildAt(from);
+                    View targetView = getChildAt(target);
+                    float dx = (fromView.getLeft() + fromView.getWidth() / 2f)
+                        - (targetView.getLeft() + targetView.getWidth() / 2f);
+                    movePlate(dx);
+                    glide = ValueAnimator.ofFloat(dx, 0f);
+                    glide.setDuration(islandTravel);
+                    glide.setInterpolator(new PathInterpolator(0.23f, 0.5f, 0.4f, 1f));
+                    glide.addUpdateListener(frame -> movePlate((float) frame.getAnimatedValue()));
+                    glide.start();
+                }
+                glideFromIndex = -1;
+            }
+        }
+    }
+
+    private final class IslandDock extends HorizontalScrollView {
+        IslandDock() {
+            super(context);
+            setFillViewport(true);
+            setHorizontalScrollBarEnabled(false);
+            setOverScrollMode(View.OVER_SCROLL_NEVER);
+            setClipChildren(false);
+            setClipToPadding(false);
+            setFocusable(false);
+            setFocusableInTouchMode(false);
+            setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
+        }
+
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int mode = MeasureSpec.getMode(widthMeasureSpec);
+            int size = MeasureSpec.getSize(widthMeasureSpec);
+            if (mode != MeasureSpec.UNSPECIFIED) {
+                int cap = dp(islandMaxWidth);
+                if (size > cap) {
+                    widthMeasureSpec = MeasureSpec.makeMeasureSpec(cap,
+                        mode == MeasureSpec.EXACTLY ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
+                }
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            if (!changed) return;
+            IslandCapsule strip = (IslandCapsule) getChildAt(0);
+            if (strip.frontIndex < 0 || strip.getWidth() <= getWidth()) return;
+            View selected = strip.getChildAt(strip.frontIndex);
+            scrollTo(selected.getLeft() + (selected.getWidth() - getWidth()) / 2, 0);
+        }
+    }
+
+    private final class IslandBody extends FrameLayout {
+        FrameLayout center;
+        View dock;
+        View shade;
+        boolean typing;
+
+        void setTyping(boolean visible) {
+            if (visible == typing) return;
+            typing = visible;
+            requestLayout();
+        }
+
+        IslandBody() {
+            super(context);
+            setClipChildren(false);
+            setClipToPadding(false);
+        }
+
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            int clearance = 0;
+            if (dock != null && dock.getVisibility() == VISIBLE && dock.getMeasuredHeight() > 0) {
+                clearance = dock.getMeasuredHeight() + dp(islandOffset) + dp(islandPadding);
+            }
+            if (center != null && center.getPaddingBottom() != clearance) {
+                center.setPadding(0, 0, 0, clearance);
+                shade.getLayoutParams().height = clearance;
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        }
     }
 }

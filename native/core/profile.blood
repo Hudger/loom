@@ -58,6 +58,22 @@ pub struct Control {
     pub radius: u32 = 7
 }
 
+/// Geometry of the floating phone navigation in logical units. The host adds
+/// OS insets and lets accessible text enlarge the minimum target.
+@derive(Copy, std.Json)
+pub struct Island {
+    pub gutter: u32 = 12
+    pub offset: u32 = 10
+    pub maxWidth: u32 = 464
+    pub padding: u32 = 5
+    pub height: u32 = 56
+    pub glyph: u32 = 20
+    pub plateWidth: u32 = 42
+    pub plateHeight: u32 = 28
+    pub labelSize: u32 = 11
+    pub travelMs: u32 = 175
+}
+
 /// A small, data-only interface to system widgets. No callback or HTML crosses the bridge.
 @derive(std.Json)
 pub struct Profile {
@@ -71,6 +87,7 @@ pub struct Profile {
     pub readingWidth: u32
     pub railWidth: u32 = 240
     pub splitWidth: u32 = 840
+    pub island: Island = Island {}
     pub searchThreshold: u64 = SEARCH_THRESHOLD
     pub radius: u32 = 7
     pub smallRadius: u32 = 4

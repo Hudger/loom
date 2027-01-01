@@ -73,6 +73,39 @@ loom_ui.button(mut v, t, "review", "Review plan", loom_ui.Button { width: .Fill 
   available width after safe areas. Keep one stable key per sibling and never
   retain a frame's `ui.StyleId`.
 
+## Navigation
+
+Use stable destination keys. The app owns routes, selected item, disclosure
+state and any draft guards. A fold or a change in window width must not
+change the active page. For mobile, pass the navigation metrics in the same
+Blood profile as the palette. Use short labels and three to five destinations.
+
+- **Blood UI:** put `loom_ui.sidebar_nav` inside the scroll area of a
+  `loom_ui.sidebar_panel`. Pass `SidebarPrimary` to `sidebar_primary` for
+  direct links. Pass `SidebarGroup`, a slice of `SidebarItem`, the folded
+  flag, a toggle message and a key-to-message function to `sidebar_group`.
+  Set `selected` on the route, supply glyphs from your icon font, and open
+  the active group on a route change. Use `sidebar_fold_toggle` for the
+  64-point rail. In folded mode, handle a group toggle by unfolding and
+  opening that group. See [the render tests](ui/sidebar_tests.blood).
+- **Android:** include `native/android` in your Java source set and
+  `native/android-res` in your resources. This ships the generated
+  Kineticons vectors and their license. Use
+  `ui.islandScreen(page, labels, icons, selected, onSelect)` in place of
+  `ui.screen`; `icons` is an `int[]` of drawable IDs in label order, such
+  as `R.drawable.loom_nav_calendar`. Commit a selection only when allowed
+  by the app. Keep `screen` for existing text-only callers.
+- **Apple:** keep the `TabView` and its individual stacks. Apply
+  `.loomHidesTabBar(theme.profile.island != nil)` on the pages and pushed
+  destinations, then `.loomIsland(selection: $tab, items: items, metrics:
+  theme.profile.island)` on the container. Build `items` with
+  `LoomIslandItem(key, title: title, symbol: symbol)` using SF Symbols.
+  Badge counts and accessibility identifiers are optional. Older profiles
+  keep the system tab bar. For the split-view sidebar, declare one
+  `@Namespace private var plate` on the list owner and use
+  `LoomSidebarRow(title: title, symbol: symbol, selected: selected, plate:
+  plate, action: select)` in its sections.
+
 ## Bind system controls
 
 The mobile host links only `loom_native` into its existing Blood library. Pass

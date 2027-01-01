@@ -1,0 +1,97 @@
+/* Keep the footprint in flow; content can scroll behind the island but its
+   final control always clears it. Only the visible capsule receives taps. */
+.h-island-shelf {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  padding: 12px calc(12px + env(safe-area-inset-right))
+    calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  background: linear-gradient(transparent, var(--bg) 85%);
+  pointer-events: none;
+}
+.h-island {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  align-items: stretch;
+  width: min(100%, 464px);
+  margin: 0 auto;
+  padding: 5px;
+  border-radius: 35px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--float-shadow);
+  pointer-events: auto;
+  isolation: isolate;
+}
+.h-island-tab {
+  display: grid;
+  grid-template: 28px auto / minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 4px 1px;
+  border-radius: 28px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--muted);
+  font: 580 clamp(.66rem, 3vw, .74rem)/1.25 var(--font);
+  letter-spacing: -.012em;
+  transition: color var(--fast);
+  -webkit-tap-highlight-color: transparent;
+}
+.h-island-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+.h-island-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.h-island-symbol {
+  display: grid;
+  place-items: center;
+  width: min(42px, 100%);
+  height: 28px;
+  border-radius: 20px;
+  color: var(--side-text, var(--ink));
+  transition: background-color var(--fast), color var(--fast), scale var(--fast) var(--ease);
+}
+.h-island-symbol :is([data-wicon], svg) {
+  --wicon-size: 20px;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .h-island-tab:hover { color: var(--ink); }
+  .h-island-tab:hover .h-island-symbol { background: var(--hover); }
+}
+.h-island-tab[aria-current] { color: var(--ink); font-weight: 740; }
+.h-island-tab[aria-current] .h-island-symbol { background: var(--ink); color: var(--raised); }
+.h-island-tab:active .h-island-symbol { scale: .91; }
+/* Keep the island reachable at the end of the form without floating it
+   above a touch keyboard. No viewport observer or keyboard height guess. */
+@media (pointer: coarse) {
+  body:has(:is(textarea, [contenteditable=true], input:not([type=checkbox], [type=radio],
+    [type=button], [type=submit], [type=reset], [type=range], [type=file])):focus) .h-island-shelf {
+    position: static;
+  }
+}
+@media (max-width: 345px) {
+  .h-island-shelf {
+    padding-inline: calc(7px + env(safe-area-inset-left)) calc(7px + env(safe-area-inset-right));
+  }
+}
+@media (forced-colors: active) {
+  .h-island { border: 1px solid CanvasText; }
+  .h-island-tab[aria-current] .h-island-symbol { outline: 2px solid Highlight; }
+}
+@media print {
+  .h-island-shelf { display: none; }
+}

@@ -102,7 +102,11 @@ Use Recoleta Regular (400) for page titles and major headings. Reserve Medium (5
 
 Align navigation icons on a common axis. Open the active collection and keep the other groups collapsible. Leave the van illustration on the template overview. Use a single ruled sheet for connected work instead of stacking panels. On narrow screens switch the catalog filters to a select and let controls wrap before truncating a name or value.
 
-The desktop sidebar folds to a 64px rail. Pin the Loop and footer toggle to the icon axis. Keep primary routes one click away and put grouped destinations in labeled flyouts. Move all rows together, never in sequence. Remember the width on this device before paint; a phone always opens the full drawer.
+The desktop sidebar folds to a 64px rail. Put the fold control beside the Loop, then below it on the same axis. Keep primary routes one click away. On web, grouped destinations open in labeled flyouts. In a native window, selecting a folded group can expand it in place. Preserve the active route and all unfinished work.
+
+Use one ink plate for the current page. When its branch closes, tint the parent instead. A quieter hover follows the pointer independently. Keep the labels and focus targets still. Move the plate and reveal a branch in 175ms; fold the width in 120ms. Move rows together, never in sequence. With reduced motion, go directly to the destination.
+
+Use a floating island for three to five top-level phone destinations. Put a 20px symbol over a short, visible label. The current symbol sits on a 42 × 28 ink plate. Leave the capsule opaque and the area around it transparent. Reserve the whole height in the scroll layout, including the bottom safe area. Move the island out of the way of the keyboard and allow labels to grow with text size. For long catalogs like the showroom, use a full drawer instead.
 
 Use `--space-1` through `--space-6` on a 4px grid for controls and rows. Reserve `--space-8` and `--space-12` for separating sections. Use `--float-shadow` for elevated search and dialogs, never as a standing border for every card. In command menus, keep keyboard focus in the field while moving the active result. Return focus on cancel and restore the selected card on return.
 

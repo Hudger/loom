@@ -32,6 +32,9 @@ for (const slug of ['index', ...pages]) {
   const navigation = new Set()
   const shortcuts = []
   const flyouts = new Set()
+  const islandRoutes = []
+  let currentIslandRoute
+  let branches = 0
   let group
   const links = []
   const source = await Bun.file(`dist/${slug}.html`).text()
@@ -99,6 +102,16 @@ for (const slug of ['index', ...pages]) {
       flyouts.add(id)
       refs.add(id)
     }))
+    .on('#rail .h-sidebar-branch', element(() => branches++))
+    .on('.h-island a', element(node => {
+      const route = node.getAttribute('href')
+      assert.ok(route?.startsWith('#'), 'the island should open a real showroom page')
+      islandRoutes.push(route.slice(1))
+      if (node.getAttribute('aria-current') === 'page') {
+        assert.equal(currentIslandRoute, undefined, 'duplicate current island destination')
+        currentIslandRoute = route
+      }
+    }))
     .on('section.spec > h2', {
       element() {
         assert.ok(navigation.has(group), `missing component navigation: ${group}`)
@@ -133,7 +146,10 @@ for (const slug of ['index', ...pages]) {
     .transform(source)
   if (slug === 'index') {
     assert.ok(flyouts.size > 0, 'missing sidebar flyouts')
+    assert.equal(branches, flyouts.size, 'every group needs an accessible compact equivalent')
     assert.deepEqual(shortcuts, [...navigation], 'compact navigation must reach every full route once, in order')
+    assert.equal(currentIslandRoute, '#navigation')
+    for (const route of islandRoutes) assert.ok(navigation.has(route), `unknown island page: ${route}`)
   }
   for (const id of refs) assert.ok(ids.has(id), `${slug}: missing label or control ${id}`)
   for (const target of links)

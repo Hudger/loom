@@ -4,6 +4,7 @@ Package {
     deps: [
         Dep { name: "loom" }
         Dep { name: "loom_native" }
+        Dep { name: "motion", source: .Blood }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }

@@ -12,6 +12,10 @@ must work from this checkout and its lockfiles without sibling repositories.
 - Run `bun run verify` before shipping. It compiles the catalog examples
   as a consumer and compares native and Wasm Canvas output. For copy or UI
   changes, also check the affected route in the rebuilt static preview.
+- Regenerate `native/android-res` with `bun native/navigation-icons.mjs`
+  after changing the navigation icon list or Kineticons pin. `bun run check`
+  verifies the vectors and license. Run the relevant
+  [platform checks](native/guide.md#bind-system-controls) for host changes.
 
 ## Ownership
 

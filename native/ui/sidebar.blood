@@ -1,0 +1,486 @@
+namespace loom_ui
+
+/// A glyph resolved by the host (for example a character from a bundled icon font).
+/// Native Loom does not bundle or hand-draw sidebar icons.
+pub struct SidebarGlyph {
+    pub text: str = ""
+    pub face: u8 = ui.FACE_REGULAR
+    pub size: f32 = 15.0
+}
+
+/// One nested destination inside a [[SidebarGroup]].
+pub struct SidebarItem {
+    pub key: str
+    pub label: str
+    pub selected: bool = false
+}
+
+/// An expandable group at the top of the sidebar index.
+pub struct SidebarGroup {
+    pub key: str
+    pub label: str
+    pub glyph: SidebarGlyph
+    pub chevron: SidebarGlyph
+    pub open: bool = true
+    pub active: bool = false
+}
+
+/// A direct (primary) sidebar destination.
+pub struct SidebarPrimary {
+    pub key: str
+    pub label: str
+    pub glyph: SidebarGlyph
+    pub selected: bool = false
+    pub folded: bool = false
+    /// Horizontal inset applied outside the rounded face (for rows drawn outside the nav inset).
+    pub inset: f32 = 0.0
+}
+
+/// A direct sidebar action (for example sign out). With a glyph it behaves like a primary row;
+/// without one the label stands alone and stays centered in the compact rail.
+pub struct SidebarAction {
+    pub key: str
+    pub label: str
+    pub glyph: SidebarGlyph = SidebarGlyph {}
+    pub selected: bool = false
+    /// Horizontal inset applied outside the rounded face.
+    pub inset: f32 = 0.0
+}
+
+/// The compact rail width in points.
+pub const SIDEBAR_RAIL_WIDTH: f32 = 64.0;
+/// Desktop control target for every sidebar row.
+pub const SIDEBAR_ROW_HEIGHT: f32 = 40.0;
+/// Vertical rhythm between sidebar rows; the branch and motion layers assume this pitch.
+pub const SIDEBAR_GAP: f32 = 2.0;
+
+/// Closest fixed-duration native curve to the sidebar's 175ms ease (critically damped, no bounce).
+pub const SIDEBAR_ITEM_CURVE: motion.Spring = motion.Spring { duration: 0.175, bounce: 0.0 };
+/// Closest fixed-duration native curve to the sidebar's 120ms width fold and hover fade.
+pub const SIDEBAR_FOLD_CURVE: motion.Spring = motion.Spring { duration: 0.12, bounce: 0.0 };
+
+pub const SIDEBAR_ITEM_TOKEN: motion.Token = motion.Token {
+    enter: motion.Spring { duration: 0.175, bounce: 0.0 },
+    exit: motion.Spring { duration: 0.175, bounce: 0.0 },
+};
+pub const SIDEBAR_FADE_TOKEN: motion.Token = motion.Token {
+    enter: motion.Spring { duration: 0.12, bounce: 0.0 },
+    exit: motion.Spring { duration: 0.12, bounce: 0.0 },
+};
+
+fn side_palette(t: Theme) -> loom_native.Palette { loom_native.palette(t.dark) }
+
+/// Soft light canvas (and matching dark surface) behind the desktop sidebar.
+pub fn sidebar_canvas(t: Theme) -> ui.Color {
+    let c = side_palette(t)
+    rgb(if t.dark { c.surface } else { c.soft })
+}
+
+/// Text on the selected ink plate equals the sidebar canvas, as in the reference.
+pub fn sidebar_paper(t: Theme) -> ui.Color { sidebar_canvas(t) }
+
+fn sidebar_ink(t: Theme) -> ui.Color { rgb(side_palette(t).ink) }
+fn sidebar_muted(t: Theme) -> ui.Color { rgb(side_palette(t).muted) }
+fn sidebar_hover(t: Theme) -> ui.Color { rgb(side_palette(t).hover) }
+fn sidebar_rule(t: Theme) -> ui.Color { rgb(side_palette(t).line) }
+fn sidebar_accent(t: Theme) -> ui.Color { rgb(side_palette(t).accentText) }
+
+fn sidebar_tint(t: Theme) -> ui.Color {
+    let c = side_palette(t)
+    ui.Color.over_srgb(sidebar_canvas(t), rgb(c.accent), if t.dark { 0.18 } else { 0.10 })
+}
+
+fn sidebar_tint_hover(t: Theme) -> ui.Color {
+    let c = side_palette(t)
+    ui.Color.over_srgb(sidebar_hover(t), rgb(c.accent), if t.dark { 0.18 } else { 0.10 })
+}
+
+fn sidebar_glyph_ink(t: Theme) -> ui.Color {
+    let c = side_palette(t)
+    ui.Color.over_srgb(rgb(c.muted), rgb(c.ink), 0.72)
+}
+
+/// Expanded desktop width from the shared profile, or the compact rail.
+pub fn sidebar_width(t: Theme, folded: bool) -> f32 {
+    if folded { SIDEBAR_RAIL_WIDTH } else { loom_native.profile(t.platform).railWidth.to_f32() }
+}
+
+/// The soft sidebar surface. Its width folds on the 120ms curve through native layout springs;
+/// reduced motion snaps it. Children clip while the width moves.
+pub fn sidebar_panel<M>(mut v: ui.View<M>, t: Theme, key: str, folded: bool,
+    body: |mut ui.View<M>| -> ()) {
+    let st = v.style(ui.Style {
+        bg: .Some(sidebar_canvas(t))
+        clip_children: true
+        transition: .Curve(SIDEBAR_FOLD_CURVE)
+    })
+    let g = v.open_col(key, ui.Box { w: .Fixed { pt: sidebar_width(t, folded) }, h: .Fill, style: st })
+    v.spring_size()
+    body(mut v)
+    v.end(move g)
+}
+
+/// The scrolling sidebar index column. Rows remain direct children so callers keep stable keys.
+pub fn sidebar_nav<M>(mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    v.col(key, ui.Box {
+        w: .Fill, h: .Hug, gap: SIDEBAR_GAP
+        pad: ui.Insets { left: 8.0, top: 4.0, right: 8.0, bottom: 4.0 }
+    }) { mut v =>
+        body(mut v)
+    }
+}
+
+/// A direct sidebar destination. Expanded shows its glyph and label; compact shows the glyph
+/// alone with the same accessible name and key. The active row carries the single ink plate.
+pub fn sidebar_primary<M>(mut v: ui.View<M>, t: Theme, spec: SidebarPrimary, move msg: M) {
+    let id = v.scope_id().child(spec.key)
+    let hovered = v.is_hovered(id)
+    let folded = spec.folded
+    let inset = ui.nonneg_f32(spec.inset)
+    let pad_x: f32 = if folded { 0.0 } else { 12.0 }
+    let face = v.style(ui.Style {
+        radius: 7.0
+        bg: .Some(if spec.selected { sidebar_ink(t) } else { ui.Color.clear() })
+        hover_bg: .Some(if spec.selected { sidebar_ink(t) } else { sidebar_hover(t) })
+        pressed_bg: .Some(if spec.selected { sidebar_ink(t) } else { sidebar_hover(t) })
+        inherit_hover: true
+        focus_for: id
+    })
+    let row = v.style(ui.Style {
+        transition: .Curve(SIDEBAR_ITEM_CURVE)
+        animate: true
+    })
+    let icon_color = if spec.selected { sidebar_paper(t) } else if hovered { sidebar_ink(t) } else { sidebar_glyph_ink(t) }
+    let label_color = if spec.selected { sidebar_paper(t) } else if hovered { sidebar_ink(t) } else { sidebar_muted(t) }
+    v.col(spec.key, ui.Box {
+        w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }
+        pad: ui.Insets { left: inset, top: 0.0, right: inset, bottom: 0.0 }
+        style: row
+    }) { mut v =>
+        v.on_click(move msg)
+        v.row("face", ui.Box {
+            w: .Fill, h: .Fill, align: .Center
+            justify: if folded { .Center } else { .Start }
+            gap: if folded { 0.0 } else { 10.0 }
+            pad: ui.Insets { left: pad_x, top: 0.0, right: pad_x, bottom: 0.0 }
+            style: face
+        }) { mut v =>
+            v.row("glyph_box", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center }, |mut v| {
+                let g = text_style(mut v, spec.glyph.size, spec.glyph.face, icon_color)
+                v.text("glyph", spec.glyph.text, g)
+            })
+            v.decorative()
+            if !folded {
+                let label = text_style(mut v, 14.0, if spec.selected { ui.FACE_SEMIBOLD } else { t.face }, label_color)
+                v.text_box("label", spec.label, .Fill, .Hug, label)
+            }
+        }
+    }
+    v.describe_label(spec.label)
+    v.describe(if spec.selected { ui.SELECTED } else { 0u8 }, "")
+}
+
+/// A direct sidebar action (for example sign out). With a glyph it matches a primary row; without
+/// one the label stands alone, and in the compact rail it stays centered instead of disappearing.
+pub fn sidebar_action<M>(mut v: ui.View<M>, t: Theme, spec: SidebarAction, folded: bool, move msg: M) {
+    let id = v.scope_id().child(spec.key)
+    let hovered = v.is_hovered(id)
+    let inset = ui.nonneg_f32(spec.inset)
+    let has_glyph = !spec.glyph.text.is_empty()
+    let glyph_only = folded && has_glyph
+    let text_compact = folded && !has_glyph
+    let pad_x: f32 = if glyph_only { 0.0 } else if text_compact { 1.0 } else { 12.0 }
+    let face = v.style(ui.Style {
+        radius: 7.0
+        bg: .Some(if spec.selected { sidebar_ink(t) } else { ui.Color.clear() })
+        hover_bg: .Some(if spec.selected { sidebar_ink(t) } else { sidebar_hover(t) })
+        pressed_bg: .Some(if spec.selected { sidebar_ink(t) } else { sidebar_hover(t) })
+        inherit_hover: true
+        focus_for: id
+    })
+    let row = v.style(ui.Style {
+        transition: .Curve(SIDEBAR_ITEM_CURVE)
+        animate: true
+    })
+    let icon_color = if spec.selected { sidebar_paper(t) } else if hovered { sidebar_ink(t) } else { sidebar_glyph_ink(t) }
+    let label_color = if spec.selected { sidebar_paper(t) } else if hovered { sidebar_ink(t) } else { sidebar_muted(t) }
+    v.col(spec.key, ui.Box {
+        w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }
+        pad: ui.Insets { left: inset, top: 0.0, right: inset, bottom: 0.0 }
+        style: row
+    }) { mut v =>
+        v.on_click(move msg)
+        v.row("face", ui.Box {
+            w: .Fill, h: .Fill, align: .Center
+            justify: if folded { .Center } else { .Start }
+            gap: if !folded && has_glyph { 10.0 } else { 0.0 }
+            pad: ui.Insets { left: pad_x, top: 0.0, right: pad_x, bottom: 0.0 }
+            style: face
+        }) { mut v =>
+            if has_glyph {
+                v.row("glyph_box", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center }, |mut v| {
+                    let g = text_style(mut v, spec.glyph.size, spec.glyph.face, icon_color)
+                    v.text("glyph", spec.glyph.text, g)
+                })
+                v.decorative()
+            }
+            if !folded || !has_glyph {
+                let label = text_style(mut v, if text_compact { 11.5 } else { 14.0 },
+                    if spec.selected { ui.FACE_SEMIBOLD } else { t.face }, label_color,
+                    if text_compact { .Center } else { .Left })
+                v.text_box("label", spec.label, .Fill, .Hug, label)
+            }
+        }
+    }
+    v.describe_label(spec.label)
+    v.describe(if spec.selected { ui.SELECTED } else { 0u8 }, "")
+}
+
+/// An accordion group: one click on the parent toggle expands or collapses its nested rows.
+/// Nested rows align with the parent label and have no icons. A single ink plate moves behind
+/// their fixed labels, and a quieter plate follows pointer hover. When the group is closed while
+/// it owns the active route, only the parent is tinted. In compact mode the same keyed button
+/// becomes an icon target that returns the caller's toggle message (the caller can unfold to it).
+pub fn sidebar_group<M>(
+    mut v: ui.View<M>,
+    t: Theme,
+    group: SidebarGroup,
+    items: [SidebarItem],
+    folded: bool,
+    move toggle: M,
+    select: |str| -> M,
+) {
+    let id = v.scope_id().child(group.key)
+    let hovered = v.is_hovered(id)
+    let open = group.open
+    let sel: Option<u64> = .None
+    let scan = 0u64
+    while scan < items.len() {
+        if items[scan].selected && sel is .None { sel = .Some(scan) }
+        scan += 1u64
+    }
+    let active = group.active || sel is .Some(_)
+
+    if folded {
+        let st = v.style(ui.Style {
+            radius: 7.0
+            bg: .Some(if active { sidebar_tint(t) } else { ui.Color.clear() })
+            hover_bg: .Some(if active { sidebar_tint_hover(t) } else { sidebar_hover(t) })
+            pressed_bg: .Some(if active { sidebar_tint_hover(t) } else { sidebar_hover(t) })
+            focus_for: id
+            transition: .Curve(SIDEBAR_ITEM_CURVE)
+            animate: true
+        })
+        let icon_color = if active { sidebar_accent(t) } else if hovered { sidebar_ink(t) } else { sidebar_glyph_ink(t) }
+        v.row(group.key, ui.Box {
+            w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }
+            align: .Center, justify: .Center, style: st
+        }) { mut v =>
+            v.on_click(move toggle)
+            v.row("glyph_box", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center }, |mut v| {
+                let g = text_style(mut v, group.glyph.size, group.glyph.face, icon_color)
+                v.text("glyph", group.glyph.text, g)
+            })
+            v.decorative()
+        }
+        v.describe_label(group.label)
+        v.describe(if active { ui.SELECTED } else { 0u8 }, "")
+        return
+    }
+
+    let hov: Option<u64> = .None
+    if open {
+        let k = 0u64
+        while k < items.len() {
+            let item_id = v.scope_id().child(items[k].key)
+            if v.is_hovered(item_id) { hov = .Some(k) }
+            k += 1u64
+        }
+    }
+
+    let active_closed = active && !open
+    let trigger_st = v.style(ui.Style {
+        radius: 7.0
+        bg: .Some(if active_closed { sidebar_tint(t) } else { ui.Color.clear() })
+        hover_bg: .Some(if active_closed { sidebar_tint_hover(t) } else { sidebar_hover(t) })
+        pressed_bg: .Some(if active_closed { sidebar_tint_hover(t) } else { sidebar_hover(t) })
+        focus_for: id
+        transition: .Curve(SIDEBAR_ITEM_CURVE)
+        animate: true
+    })
+    let trigger_icon = if active { sidebar_accent(t) } else if hovered { sidebar_ink(t) } else { sidebar_glyph_ink(t) }
+    let trigger_label = sidebar_ink(t)
+    let trigger_chevron = if hovered { sidebar_ink(t) } else { sidebar_muted(t) }
+    let chevron_rot: f32 = if open { 0.0 } else { -90.0 }
+    let chevron_st = v.style(ui.Style {
+        rotation: chevron_rot
+        transition: .Curve(SIDEBAR_ITEM_CURVE)
+        animate: true
+    })
+
+    v.stack(group.key, ui.Box { w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }, style: trigger_st }) { mut v =>
+        v.on_click(move toggle)
+        if open && items.len() > 0u64 {
+            let motion_pad_l = 32.0
+            let pitch = SIDEBAR_ROW_HEIGHT + SIDEBAR_GAP
+            let first_y = pitch
+            let sel_ix: u64 = match sel { .Some(s) => s, .None => 0u64 }
+            let hv_ix: u64 = match hov { .Some(h) => h, .None => sel_ix }
+            let hv_on = match hov {
+                .Some(h) => match sel { .Some(s) => h != s, .None => true },
+                .None => false,
+            }
+            v.stack("motion", ui.Box {
+                w: .Fill, h: .Fill
+                pad: ui.Insets { left: motion_pad_l, top: 0.0, right: 0.0, bottom: 0.0 }
+            }) { mut v =>
+                v.decorative()
+                v.col("hover_layer", ui.Box.fill()) { mut v =>
+                    v.decorative()
+                    let hover_a = v.spring("hover_a", if hv_on { 1.0 } else { 0.0 }, SIDEBAR_FADE_TOKEN)
+                    let hover_y = v.spring("hover_y", first_y + hv_ix.to_f32() * pitch, SIDEBAR_ITEM_TOKEN)
+                    let hover_style = v.style(ui.Style { bg: .Some(sidebar_hover(t)), radius: 7.0, opacity: hover_a })
+                    v.spacer("hover_gap", .Fill, .Fixed { pt: hover_y })
+                    v.rect("hover_plate", ui.Box { w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }, style: hover_style })
+                    v.decorative()
+                }
+                if sel is .Some(s_ix) {
+                    v.col("ink_layer", ui.Box.fill()) { mut v =>
+                        v.decorative()
+                        let ink_y = v.spring("ink_y", first_y + s_ix.to_f32() * pitch, SIDEBAR_ITEM_TOKEN)
+                        let ink_style = v.style(ui.Style { bg: .Some(sidebar_ink(t)), radius: 7.0 })
+                        v.spacer("ink_gap", .Fill, .Fixed { pt: ink_y })
+                        v.rect("ink_plate", ui.Box { w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }, style: ink_style })
+                        v.decorative()
+                    }
+                }
+            }
+        }
+        v.row("face", ui.Box {
+            w: .Fill, h: .Fill, align: .Center, gap: 10.0
+            pad: ui.Insets { left: 12.0, top: 0.0, right: 12.0, bottom: 0.0 }
+        }) { mut v =>
+            v.row("glyph_box", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center }, |mut v| {
+                let g = text_style(mut v, group.glyph.size, group.glyph.face, trigger_icon)
+                v.text("glyph", group.glyph.text, g)
+            })
+            v.decorative()
+            let title = text_style(mut v, 14.0, ui.FACE_SEMIBOLD, trigger_label)
+            v.text_box("label", group.label, .Fill, .Hug, title)
+            v.row("chevron", ui.Box { w: .Fixed { pt: 16.0 }, h: .Fixed { pt: 16.0 }, align: .Center, justify: .Center, style: chevron_st }, |mut v| {
+                let g = text_style(mut v, group.chevron.size, group.chevron.face, trigger_chevron)
+                v.text("glyph", group.chevron.text, g)
+            })
+            v.decorative()
+        }
+    }
+    v.describe_label(group.label)
+    v.describe(if open { ui.EXPANDED } else if active { ui.SELECTED } else { 0u8 }, "")
+
+    if !open { return }
+
+    let count = items.len()
+    let i = 0u64
+    while i < count {
+        let item = items[i]
+        let selected = item.selected
+        let pointed = match hov { .Some(h) => h == i, .None => false }
+        let row_id = v.scope_id().child(item.key)
+        let row_st = v.style(ui.Style {
+            transition: .Curve(SIDEBAR_ITEM_CURVE)
+            animate: true
+            fade_enter: true
+        })
+        let content_st = v.style(ui.Style { focus_for: row_id })
+        let label_color = if selected { sidebar_paper(t) } else if pointed { sidebar_ink(t) } else { sidebar_muted(t) }
+        let first = i == 0u64
+        let last = i + 1u64 == count
+        let branch_top: f32 = if first { 6.0 } else { 0.0 }
+        let branch_h: f32 = SIDEBAR_ROW_HEIGHT + (if !last { SIDEBAR_GAP } else { 0.0 })
+            - branch_top - (if last { 6.0 } else { 0.0 })
+        let line_st = v.style(ui.Style { bg: .Some(sidebar_rule(t)) })
+        let action = select(item.key)
+        v.stack(item.key, ui.Box { w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }, style: row_st }) { mut v =>
+            v.on_click(move action)
+            v.row("branch_layer", ui.Box {
+                w: .Fill, h: .Fill
+                pad: ui.Insets { left: 20.0, top: branch_top, right: 0.0, bottom: 0.0 }
+            }, |mut v| {
+                v.rect("branch", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: branch_h }, style: line_st })
+            })
+            v.decorative()
+            v.row("tick_layer", ui.Box {
+                w: .Fill, h: .Fill
+                pad: ui.Insets { left: 20.0, top: 19.5, right: 0.0, bottom: 0.0 }
+            }, |mut v| {
+                v.rect("tick", ui.Box { w: .Fixed { pt: 8.0 }, h: .Fixed { pt: 1.0 }, style: line_st })
+            })
+            v.decorative()
+            v.row("hit", ui.Box {
+                w: .Fill, h: .Fill
+                pad: ui.Insets { left: 32.0, top: 0.0, right: 0.0, bottom: 0.0 }
+            }, |mut v| {
+                v.row("content", ui.Box {
+                    w: .Fill, h: .Fill, align: .Center
+                    pad: ui.Insets { left: 8.0, top: 0.0, right: 12.0, bottom: 0.0 }
+                    style: content_st
+                }, |mut v| {
+                    let label = text_style(mut v, 14.0, if selected { ui.FACE_SEMIBOLD } else { t.face }, label_color)
+                    v.text_box("label", item.label, .Fill, .Hug, label)
+                })
+            })
+        }
+        v.describe_label(item.label)
+        v.describe(if selected { ui.SELECTED } else { 0u8 }, "")
+        i += 1u64
+    }
+}
+
+/// The sidebar fold toggle. It keeps one stable keyed button and accessible name in both widths;
+/// the chevron turns with the 175ms item curve and snaps under reduced motion.
+pub fn sidebar_fold_toggle<M>(mut v: ui.View<M>, t: Theme, key: str, folded: bool,
+    chevron: SidebarGlyph, move msg: M) {
+    let id = v.scope_id().child(key)
+    let hovered = v.is_hovered(id)
+    let label = if folded { "Expand sidebar" } else { "Collapse sidebar" }
+    let face = v.style(ui.Style {
+        radius: 7.0
+        hover_bg: .Some(sidebar_hover(t))
+        pressed_bg: .Some(sidebar_hover(t))
+        inherit_hover: true
+        focus_for: id
+    })
+    let row = v.style(ui.Style {
+        transition: .Curve(SIDEBAR_ITEM_CURVE)
+        animate: true
+    })
+    let color = if hovered { sidebar_ink(t) } else { sidebar_muted(t) }
+    let rot: f32 = if folded { -90.0 } else { 90.0 }
+    let turn = v.style(ui.Style {
+        rotation: rot
+        transition: .Curve(SIDEBAR_ITEM_CURVE)
+        animate: true
+    })
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: SIDEBAR_ROW_HEIGHT }, style: row }) { mut v =>
+        v.on_click(move msg)
+        v.row("face", ui.Box {
+            w: .Fill, h: .Fill, align: .Center
+            justify: if folded { .Center } else { .Start }
+            gap: if folded { 0.0 } else { 10.0 }
+            pad: ui.Insets { left: if folded { 0.0 } else { 12.0 }, top: 0.0, right: if folded { 0.0 } else { 12.0 }, bottom: 0.0 }
+            style: face
+        }) { mut v =>
+            v.row("chevron", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center, style: turn }, |mut v| {
+                let g = text_style(mut v, chevron.size, chevron.face, color)
+                v.text("glyph", chevron.text, g)
+            })
+            v.decorative()
+            if !folded {
+                let text = text_style(mut v, 13.0, ui.FACE_SEMIBOLD, color)
+                v.text_box("label", label.clone(), .Fill, .Hug, text)
+            }
+        }
+    }
+    v.describe_label(label)
+    v.describe(if !folded { ui.EXPANDED } else { 0u8 }, "")
+}

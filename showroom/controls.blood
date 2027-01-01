@@ -63,6 +63,12 @@ pub fn forms() -> str {
 }
 
 pub fn navigation() -> str {
+    let island = loom.island_navigation("Loom pages",[
+        loom.IslandTab { href: "#components", label: "Library", glyph: "layout-grid" },
+        loom.IslandTab { href: "#navigation", label: "Navigation", glyph: "navigation", current: true },
+        loom.IslandTab { href: "#scheduling", label: "Schedule", glyph: "calendar" },
+        loom.IslandTab { href: "#reports", label: "Reports", glyph: "chart-no-axes-column" },
+    ])
     let crumbs = loom.breadcrumbs([loom.Crumb { label: "Jobs", href: "/jobs" }, loom.Crumb { label: "1042 Maple St", href: "/jobs/1042" }])
     let crumb_demo = """
     <div class="ctl-col">$crumbs<p class="h-hint">Links are samples: they toast instead of leaving the demo.</p></div>
@@ -80,6 +86,7 @@ pub fn navigation() -> str {
     let job_tabs = loom.tabs([loom.TabItem { id: "ctl-tab-plan", label: "Plan", glyph: "calendar", body: pane_plan }, loom.TabItem { id: "ctl-tab-route", label: "Route", glyph: "truck", body: pane_route }, loom.TabItem { id: "ctl-tab-notes", label: "Notes", glyph: "file-text", body: pane_notes }], 0)
     let faq = loom.accordion([loom.AccItem { title: "What if it rains?", body: "We slide mowing one day and text you by <strong>7 AM</strong>." }, loom.AccItem { title: "Do I need to be home?", body: "No. Leave the gate unlocked and we send <strong>before and after photos</strong>." }, loom.AccItem { title: "How do extras work?", body: "Reply to any quote text; extras join the <strong>next visit</strong>." }], 0)
     let out: str = ""
+    out.push(spec("Floating island", "Keep the main destinations within reach. The current icon sits on ink; labels stay visible.", island, r##"loom.island_navigation("Main", [loom.IslandTab { href: "#components", label: "Library", glyph: "layout-grid" }, loom.IslandTab { href: "#navigation", label: "Navigation", glyph: "navigation", current: true }, loom.IslandTab { href: "#scheduling", label: "Schedule", glyph: "calendar" }])"##))
     out.push(spec("Breadcrumbs", "Two levels deep; the current job renders as text, never a link.", crumb_demo, r#"loom.breadcrumbs([loom.Crumb { label: "Jobs", href: "/jobs" }])"#))
     out.push(spec("Pagination", "Twelve pages of customers; prev and next disable at the ends.", pager, r#"loom.pagination(3, 12)"#))
     out.push(spec("Tabs", "Plan, route and notes with arrow-key travel and true tab semantics.", job_tabs, r#"loom.tabs([loom.TabItem { id: "plan", label: "Plan", glyph: "calendar", body: "…" }], 0)"#))

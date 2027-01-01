@@ -8,6 +8,11 @@ test "each platform exports its touch targets and both schemes through the host 
         let minimum: u32 = match target { .Android => 48, .Ios | .Ipados => 44, _ => 32 }
         assert p.field.height >= minimum && p.primary.height >= minimum
         assert p.quiet.height >= minimum && p.ghost.height >= minimum
+        assert encoded.contains("\"island\"")
+        assert p.island.height >= minimum && p.island.glyph < p.island.plateHeight
+        assert p.island.plateWidth <= 48 && p.island.plateHeight + p.island.labelSize < p.island.height
+        assert 2 * (p.island.gutter + p.island.padding) + 5 * p.target <= 320
+        assert p.island.travelMs == 175
         assert p.dark.bg == 0 && p.light.bg == 0xFFFFFF
         assert p.dark.accentText != p.light.accentText
         assert p.plate.len() == 16
