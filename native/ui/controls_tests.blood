@@ -35,19 +35,24 @@ test "adaptive segments keep original action indices, selection and key order af
     let scene = ui.Scene.open<Event>(128, 288.0, 400.0)
     let _ = scene.step_with(s, mut window, ui.OutlineText {}, sections)
     let root = ui.key("work")
-    let first = root.child("row-0").child("option-0")
-    let last = root.child("row-2").child("option-3")
+    let first = root.child("option-0")
+    let last = root.child("option-3")
     let .Some(a) = scene.rect_of(first) else { assert false; return }
     let .Some(b) = scene.rect_of(last) else { assert false; return }
     assert b.y > a.y && b.x > a.x && a.w > 130.0 && b.x + b.w <= 288.0
     scene.input_with(mut s, .Focus { id: last }, sections, react)
-    scene.input_with(mut s, .Key { key: .Space }, sections, react)
-    assert s.selected == 3
     scene.input_with(mut s, .Resize { width: 640.0, height: 400.0 }, sections, react)
     let _ = scene.step_with(s, mut window, ui.OutlineText {}, sections)
-    assert scene.rect_of(last).is_none()
+    let .Some(wide) = scene.rect_of(last) else { assert false; return }
+    assert wide.y == a.y && wide.x > b.x
     assert scene.a11y.speak(root.child("option-3")).contains("Invoices")
+    scene.input_with(mut s, .Key { key: .Space }, sections, react)
     assert s.selected == 3
+    scene.input_with(mut s, .Focus { id: first }, sections, react)
+    scene.input_with(mut s, .Resize { width: 288.0, height: 400.0 }, sections, react)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, sections)
+    scene.input_with(mut s, .Key { key: .Space }, sections, react)
+    assert s.selected == 0
 }
 
 priv fn choices(s: Demo, mut v: ui.View<Event>) {

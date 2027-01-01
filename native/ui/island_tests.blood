@@ -315,6 +315,22 @@ test "island selection slides the ink plate behind fixed controls and settles on
     assert w.slab.shown.find(items) != .None
 }
 
+test "island resizing keeps the selection plate on the last glyph" {
+    let w = ui.Scene.open<IslandTestMsg>(512, 640.0, 420.0)
+    let win = ui.Window.headless(.Light)
+    let s = IslandTest { selected: 4 }
+    it_tick(mut w, mut s, mut win, 1)
+    let at = 1u64
+    for width in [320.0f32, 390.0, 840.0] {
+        w.input_with(mut s, .Resize { width, height: 420.0 }, it_draw, it_on)
+        at += 10
+        it_tick(mut w, mut s, mut win, at)
+        assert it_near(it_x(w, it_plate()), it_x(w, it_well("account")))
+        assert it_fg(w, it_glyph_id("account")) == .Some(rgb(loom_native.palette(false).raised))
+        assert s.selected == 4 && s.picks == 0
+    }
+}
+
 test "reduced motion snaps the island ink plate to the selected destination" {
     let width = 390.0
     let w = ui.Scene.open<IslandTestMsg>(512, width, 420.0)
