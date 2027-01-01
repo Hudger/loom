@@ -118,6 +118,10 @@ Blood profile as the palette. Use short labels and three to five destinations.
   switcher for links that also appear in the rail, pass that existing view
   as the fourth argument. The wide layout hides it to avoid duplicate links.
   An empty wide route set keeps the compact controls visible at any width.
+  Keep the compact list to three to five short names. The island measures
+  the labels at the system text size. If a single row would clip a name,
+  the island grows upward in balanced rows, preserving order and touch targets.
+  The plate slides within a row and snaps between rows to avoid crossing text.
   For secondary pages use `ui.adaptiveSegments(labels, selected, onSelect)`.
   For a row of related buttons, add them to `ui.actionGrid()` in reading
   order. Both use the actual button widths to wrap onto additional rows

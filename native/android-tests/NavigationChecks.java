@@ -1,10 +1,14 @@
 package com.hudger.loom;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.Arrays;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -69,7 +73,42 @@ public final class NavigationChecks {
         check(switcher.getVisibility() == View.VISIBLE && visible(root, "More") != null, "restore compact controls");
     }
 
+    private static void enlarged(Context context, JSONObject profile, float scale, boolean rtl) throws JSONException {
+        Configuration config = new Configuration(context.getResources().getConfiguration());
+        config.fontScale = scale;
+        Loom ui = new Loom(context.createConfigurationContext(config), profile);
+        String[] labels = {"Overview", "Sales", "Work", "Directory", "Account"};
+        int[] tapped = {-1};
+        LinearLayout root = ui.islandScreen(ui.column(), labels, null, 3, i -> tapped[0] = i);
+        root.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        int width = ui.dp(320);
+        layout(root, width, ui.dp(640));
+        Rect[] bounds = new Rect[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            ViewGroup tab = (ViewGroup) visible(root, labels[i]);
+            Rect box = new Rect(0, 0, tab.getWidth(), tab.getHeight());
+            root.offsetDescendantRectToMyCoords(tab, box);
+            check(box.width() >= ui.dp(48) && box.height() >= ui.dp(48), "touch target");
+            check(box.left >= ui.dp(12) && box.right <= width - ui.dp(12), "all tabs visible at once");
+            for (int j = 0; j < i; j++) check(!Rect.intersects(box, bounds[j]), "overlapping tabs");
+            bounds[i] = box;
+            TextView title = (TextView) tab.getChildAt(1);
+            check(title.getLayout() != null && title.getLayout().getEllipsisCount(0) == 0, "title layout");
+            check(title.getLayout().getLineWidth(0) <= title.getWidth() + 1, "clipped label");
+            check(tab.isSelected() == (i == 3), "current destination");
+        }
+        boolean mirrors = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0;
+        check((bounds[0].left > bounds[1].left) == (rtl && mirrors),
+            "Expected " + (rtl && mirrors ? "RTL" : "LTR") + " layout, saw " + Arrays.toString(bounds));
+        check((bounds[0].top < bounds[4].top) == (scale > 1), "reflow only when needed");
+        check(tapped[0] == -1 && visible(root, "Account").performClick() && tapped[0] == 4,
+            "preserve the last index across rows");
+    }
+
     public static void verify(Context context, JSONObject profile) throws JSONException {
+        enlarged(context, profile, 1f, false);
+        enlarged(context, profile, 1.55f, false);
+        enlarged(context, profile, 2f, true);
         JSONObject legacy = new JSONObject(profile.toString());
         legacy.remove("island");
         for (JSONObject settings : new JSONObject[]{profile, legacy}) {

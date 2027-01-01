@@ -752,7 +752,7 @@ public final class Loom {
         paint.setTypeface(Typeface.DEFAULT);
         float regular = paint.measureText(text);
         int minimum = dp(Math.max(48, target));
-        int content = (int) Math.ceil(Math.max(Math.max(bold, regular), dp(islandPlateWidth)));
+        int content = Math.max((int) Math.ceil(Math.max(bold, regular)) + dp(8), dp(islandPlateWidth));
         return Math.max(minimum, content);
     }
 
@@ -815,12 +815,10 @@ public final class Loom {
         for (int i = 0; i < compact.labels.length; i++) {
             capsule.addView(islandTab(compact.label(i), compact.icon(i), i, i == compact.selected, compact.select));
         }
-        final IslandDock dock = new IslandDock();
-        bind(dock, v -> v.setBackground(shape(rgb("raised"), rgb("line"), 1, 999)));
-        dock.setElevation(dp(islandPadding));
-        dock.setClipToOutline(true);
-        dock.addView(capsule, new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
-        dock.setVisibility(View.GONE);
+        bind(capsule, v -> v.setBackground(shape(rgb("raised"), rgb("line"), 1, 32)));
+        capsule.setElevation(dp(islandPadding));
+        capsule.setClipToOutline(true);
+        capsule.setVisibility(View.GONE);
 
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
@@ -835,7 +833,7 @@ public final class Loom {
 
         IslandBody body = new IslandBody();
         body.center = center;
-        body.dock = dock;
+        body.dock = capsule;
         body.addView(scroll, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
         // Fade the few pixels of text that would otherwise peek through the
         // gap below the capsule. The gap still belongs to the scroll view.
@@ -847,7 +845,7 @@ public final class Loom {
         FrameLayout.LayoutParams dockAt = new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT,
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         dockAt.setMargins(dp(islandGutter), 0, dp(islandGutter), dp(islandOffset));
-        body.addView(dock, dockAt);
+        body.addView(capsule, dockAt);
 
         LinearLayout root = new LinearLayout(context) {
             @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -855,8 +853,8 @@ public final class Loom {
                 boolean expanded = wide.labels.length > 0 && usable >= dp(splitWidth);
                 if (compactOnly != null) compactOnly.setVisibility(expanded ? GONE : VISIBLE);
                 rail.setVisibility(expanded ? VISIBLE : GONE);
-                dock.setVisibility(!expanded && compact.labels.length > 0 && !body.typing ? VISIBLE : GONE);
-                if (dock.getVisibility() == GONE) capsule.cancelGlide();
+                capsule.setVisibility(!expanded && compact.labels.length > 0 && !body.typing ? VISIBLE : GONE);
+                if (capsule.getVisibility() == GONE) capsule.cancelGlide();
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             }
         };
@@ -935,7 +933,7 @@ public final class Loom {
             label.setTypeface(Typeface.DEFAULT);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, islandLabelSize);
             label.setLetterSpacing(0f);
-            label.setSingleLine(true);
+            label.setSingleLine(false);
             label.setEllipsize(null);
             label.setGravity(Gravity.CENTER);
             label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
@@ -1135,7 +1133,8 @@ public final class Loom {
             float center = active.getLeft() + active.getWidth() / 2f + offset;
             for (int i = 0; i < getChildCount(); i++) {
                 NavTab tab = (NavTab) getChildAt(i);
-                tab.tintIcon(Math.abs(tab.getLeft() + tab.getWidth() / 2f - center) < dp(islandPlateWidth) / 2f);
+                tab.tintIcon(tab.getTop() == active.getTop()
+                    && Math.abs(tab.getLeft() + tab.getWidth() / 2f - center) < dp(islandPlateWidth) / 2f);
             }
         }
 
@@ -1146,81 +1145,88 @@ public final class Loom {
             return drawingPosition <= front ? drawingPosition - 1 : drawingPosition;
         }
 
-        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        // The control order never changes. Balance the fewest rows in
+        // reading order (5 destinations become 3 + 2) before measuring.
+        private int rowsFor(int available) {
             int count = getChildCount();
-            int padH = getPaddingLeft() + getPaddingRight();
-            int padV = getPaddingTop() + getPaddingBottom();
-            int wMode = MeasureSpec.getMode(widthMeasureSpec);
-            int wSize = MeasureSpec.getSize(widthMeasureSpec);
-            int[] desired = new int[count];
-            int sum = 0;
-            for (int i = 0; i < count; i++) {
-                View child = getChildAt(i);
-                int width = child instanceof NavTab ? ((NavTab) child).desiredWidth : child.getMeasuredWidth();
-                desired[i] = Math.max(1, width);
-                sum += desired[i];
-            }
-            int[] widths = new int[count];
-            int totalWidth;
-            if (wMode == MeasureSpec.UNSPECIFIED) {
-                System.arraycopy(desired, 0, widths, 0, count);
-                totalWidth = sum + padH;
-            } else {
-                int inner = Math.max(0, wSize - padH);
-                int share = count == 0 ? 0 : inner / count;
-                int rem = count == 0 ? 0 : inner % count;
-                if (sum <= inner) {
-                    int extra = count == 0 ? 0 : inner - sum;
-                    int add = count == 0 ? 0 : extra / count;
-                    int extraRem = count == 0 ? 0 : extra % count;
-                    for (int i = 0; i < count; i++) widths[i] = desired[i] + add + (i < extraRem ? 1 : 0);
-                } else {
-                    for (int i = 0; i < count; i++) widths[i] = share + (i < rem ? 1 : 0);
+            for (int rows = 1; rows < count; rows++) {
+                boolean fits = true;
+                int i = 0;
+                for (int row = 0; row < rows && fits; row++) {
+                    int width = 0;
+                    int end = rowEnd(row, rows);
+                    while (i < end) width += ((NavTab) getChildAt(i++)).desiredWidth;
+                    fits = width <= available;
                 }
-                totalWidth = wSize;
+                if (fits) return rows;
             }
-            int childHeight = 0;
-            for (int i = 0; i < count; i++) {
-                View child = getChildAt(i);
-                child.measure(MeasureSpec.makeMeasureSpec(widths[i], MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-                childHeight = Math.max(childHeight, Math.max(child.getMeasuredHeight(), dp(islandHeight)));
+            return Math.max(1, count);
+        }
+
+        private int rowEnd(int row, int rows) {
+            int count = getChildCount();
+            return (row + 1) * (count / rows) + Math.min(row + 1, count % rows);
+        }
+
+        private int rows = 1;
+
+        @Override protected void onMeasure(int w, int h) {
+            int width = Math.min(MeasureSpec.getSize(w), dp(islandMaxWidth));
+            int inner = Math.max(0, width - getPaddingLeft() - getPaddingRight());
+            int next = rowsFor(inner);
+            if (glide != null && (next != rows || width != getMeasuredWidth())) cancelGlide();
+            rows = next;
+            int height = getPaddingTop() + getPaddingBottom() + (rows - 1) * dp(islandPadding);
+            int start = 0;
+            for (int row = 0; row < rows; row++) {
+                int end = rowEnd(row, rows);
+                int spare = inner;
+                for (int i = start; i < end; i++) spare -= ((NavTab) getChildAt(i)).desiredWidth;
+                int tallest = dp(islandHeight);
+                for (int i = start; i < end; i++) {
+                    NavTab tab = (NavTab) getChildAt(i);
+                    int extra = spare / (end - i);
+                    spare -= extra;
+                    int size = Math.min(inner, tab.desiredWidth + extra);
+                    tab.measure(MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                    tallest = Math.max(tallest, tab.getMeasuredHeight());
+                }
+                for (int i = start; i < end; i++) {
+                    View tab = getChildAt(i);
+                    if (tab.getMeasuredHeight() != tallest) {
+                        tab.measure(MeasureSpec.makeMeasureSpec(tab.getMeasuredWidth(), MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(tallest, MeasureSpec.EXACTLY));
+                    }
+                }
+                height += tallest;
+                start = end;
             }
-            for (int i = 0; i < count; i++) {
-                View child = getChildAt(i);
-                child.measure(MeasureSpec.makeMeasureSpec(widths[i], MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY));
-            }
-            int height = Math.max(childHeight + padV, getSuggestedMinimumHeight());
-            setMeasuredDimension(totalWidth, resolveSize(height, heightMeasureSpec));
+            setMeasuredDimension(width, resolveSize(height, h));
         }
 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
             int count = getChildCount();
             int top = getPaddingTop();
             boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            if (!rtl) {
-                int x = getPaddingLeft();
-                for (int i = 0; i < count; i++) {
-                    View child = getChildAt(i);
+            int i = 0;
+            for (int row = 0; row < rows; row++) {
+                int x = rtl ? getMeasuredWidth() - getPaddingRight() : getPaddingLeft();
+                int end = rowEnd(row, rows);
+                while (i < end) {
+                    View child = getChildAt(i++);
                     int width = child.getMeasuredWidth();
-                    child.layout(x, top, x + width, top + child.getMeasuredHeight());
-                    x += width;
+                    int left = rtl ? x - width : x;
+                    child.layout(left, top, left + width, top + child.getMeasuredHeight());
+                    x += rtl ? -width : width;
                 }
-            } else {
-                int x = getMeasuredWidth() - getPaddingRight();
-                for (int i = 0; i < count; i++) {
-                    View child = getChildAt(i);
-                    int width = child.getMeasuredWidth();
-                    x -= width;
-                    child.layout(x, top, x + width, top + child.getMeasuredHeight());
-                }
+                if (end > 0) top += getChildAt(end - 1).getMeasuredHeight() + dp(islandPadding);
             }
             if (glideFromIndex >= 0 && glide == null && isAttachedToWindow()) {
                 int from = glideFromIndex;
                 int target = frontIndex;
                 if (motionEnabled() && from >= 0 && from < count && target >= 0 && target < count
-                        && from != target) {
+                        && from != target && getChildAt(from).getTop() == getChildAt(target).getTop()) {
                     View fromView = getChildAt(from);
                     View targetView = getChildAt(target);
                     float dx = (fromView.getLeft() + fromView.getWidth() / 2f)
@@ -1235,42 +1241,6 @@ public final class Loom {
                     glideFromIndex = -1;
                 }
             }
-        }
-    }
-
-    private final class IslandDock extends HorizontalScrollView {
-        IslandDock() {
-            super(context);
-            setFillViewport(true);
-            setHorizontalScrollBarEnabled(false);
-            setOverScrollMode(View.OVER_SCROLL_NEVER);
-            setClipChildren(false);
-            setClipToPadding(false);
-            setFocusable(false);
-            setFocusableInTouchMode(false);
-            setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
-        }
-
-        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int mode = MeasureSpec.getMode(widthMeasureSpec);
-            int size = MeasureSpec.getSize(widthMeasureSpec);
-            if (mode != MeasureSpec.UNSPECIFIED) {
-                int cap = dp(islandMaxWidth);
-                if (size > cap) {
-                    widthMeasureSpec = MeasureSpec.makeMeasureSpec(cap,
-                        mode == MeasureSpec.EXACTLY ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
-                }
-            }
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-        }
-
-        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            super.onLayout(changed, l, t, r, b);
-            if (!changed) return;
-            IslandCapsule strip = (IslandCapsule) getChildAt(0);
-            if (strip.frontIndex < 0 || strip.getWidth() <= getWidth()) return;
-            View selected = strip.getChildAt(strip.frontIndex);
-            scrollTo(selected.getLeft() + (selected.getWidth() - getWidth()) / 2, 0);
         }
     }
 
