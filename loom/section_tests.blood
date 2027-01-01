@@ -1,0 +1,21 @@
+namespace loom
+
+test "section links render safe real links and at most one current location" {
+    let links = section_links("Crew's work", [
+        SectionLink { href: "/jobs?crew=a&day=today", label: "Jobs & visits" },
+        SectionLink { href: "/visits", label: "<Schedule>", current: true },
+        SectionLink { href: "/invoices", label: "Invoices", current: true },
+    ])
+    assert links.contains("h-section-track' aria-label='Crew&#39;s work'")
+    assert links.contains("href='/jobs?crew=a&amp;day=today'>Jobs &amp; visits</a>")
+    assert links.contains("href='/visits' aria-current='true'>&lt;Schedule&gt;</a>")
+    assert links.contains("href='/invoices'>Invoices</a>")
+    assert links.split("aria-current").len() == 2
+    assert !links.contains("tabindex") && !links.contains("role=") && !links.contains("script")
+}
+
+test "nested section links do not invent a choice or render empty landmarks" {
+    let links = section_links("Schedule", [SectionLink { href: "/checks", label: "Checklists" }], .Rule)
+    assert links.contains("h-section-rule") && !links.contains("aria-current")
+    assert section_links("Work", []).is_empty()
+}

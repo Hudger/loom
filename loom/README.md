@@ -133,6 +133,19 @@ Only the ink moves, and only when the selected link on the new page matches the 
 
 The shelf reserves the capsule's height plus safe-area insets. Larger text can put five destinations in rows of three and two. On touch screens, focusing a text input returns the shelf to normal flow. Test the last row, keyboard and larger text on your narrowest screen. The kit asset pass includes `sidebar.css`, `island.css` and `sidebar.js`. If you assemble your own CSS, include both styles after the base, controls and layout styles. Run the usual Kineticons pass for each glyph, including `chevron-down` and `panel-close` for the sidebar. See [native navigation](../native/guide.md#navigation) for the matching app controls.
 
+### Section links
+
+Use [Section links](http://localhost:4418/#navigation) for destinations within a workspace. Unlike tabs that switch local panels, these are links to other pages. Use the default `.Track` for the current area and `.Rule` for its pages. Supply the authorized routes and set `current` on one link in each row. Omit a row when it would duplicate the sidebar.
+
+```blood
+loom.section_links("Schedule", [
+    loom.SectionLink { href: "/visits", label: "Visits" },
+    loom.SectionLink { href: "/checks", label: "Checklists", current: true },
+], .Rule)
+```
+
+The kit includes `section.css`. If you bundle individual styles, add it after `base.css`. For optional motion between server-rendered pages, pass `sections: { schedule: document.querySelector('.schedule .h-section-links') }` with `storageKey` to `initSidebar`. Use a stable name per ordered set of links, never a record ID or user value. A missing row may be `null`. The mark uses the same brief numeric handoff as the island. Moving between rows, reduced motion and forced colors all skip the glide. No script is needed to navigate.
+
 ## Assets and licenses
 
 - [Kineticons](https://github.com/fabwaseem/kineticons) `@kineticons/core` 0.4.1: 2,850 drawings including 767 brand marks. The full browser loads only on the Icons page. Three rendering styles where supported, hover/focus motion and reduced-motion CSS. MIT and upstream notices are copied to `dist/assets/`. Brand marks remain their owners' trademarks.
