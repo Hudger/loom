@@ -35,7 +35,8 @@ test "sidebar head retains a single fold button and an independent drawer contro
     let html = sidebar_navigation("kit","Loom",sidebar_link("#a","A","check"),[],brand,icon_button("Close menu","x","close-menu"))
     assert html.contains("class='h-sidebar-head'") && !html.contains("h-sidebar-foot")
     assert html.split("aria-label=\"Collapse sidebar\"").len() == 2
-    assert html.contains("close-menu") && html.contains("aria-label='A &amp; B'")
+    assert html.contains("class='h-sidebar-close'") && html.contains("close-menu")
+    assert html.contains("aria-label='A &amp; B'")
     assert html.contains("h-sidebar-word") && html.contains("h-sidebar-mark")
     assert html.contains("src='/day.svg'") && html.contains("src='/night.svg'")
 }

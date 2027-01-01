@@ -58,8 +58,14 @@ export function initSidebar(rail, { scope = document.documentElement, storageKey
     if (!link || !full.contains(link) || link.target || link.hasAttribute('download')) return
     const branch = link.closest('.h-sidebar-branch[data-marked]')
     if (!branch || link.origin !== location.origin) return
-    pending = { branch, link }
+    const flight = { branch, link }
+    pending = flight
     mark(branch, link)
+    // A later window listener can still veto navigation. Check once the
+    // entire dispatch is over, before the first changed frame is painted.
+    requestAnimationFrame(() => {
+      if (pending === flight && event.defaultPrevented) restoreMarks()
+    })
   })
   on(window, 'pageshow', restoreMarks)
   if (window.navigation) on(window.navigation, 'navigateerror', restoreMarks)
@@ -307,6 +313,7 @@ export function initSidebar(rail, { scope = document.documentElement, storageKey
   return {
     select, dismiss, revealCurrent,
     destroy() {
+      pending = null
       settle()
       measure.disconnect()
       dismiss()

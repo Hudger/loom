@@ -65,9 +65,8 @@ public final class Loom {
     private boolean night;
     private DatePickerDialog calendar;
     private EditText dateField;
-    // Animation-only origin of the last rendered island selection. Never used as selection state.
-    private String islandKey;
-    private int islandGlideFrom = -1;
+    // Only a currently attached island can hand off motion to its replacement.
+    private IslandCapsule mountedIsland;
     // Repaint live controls (including an open form), without retaining old pages or drafts.
     private final WeakHashMap<View, Consumer<View>> painters = new WeakHashMap<>();
 
@@ -700,15 +699,6 @@ public final class Loom {
         return Math.max(minimum, content);
     }
 
-    private String islandSignature(String[] labels) {
-        StringBuilder key = new StringBuilder();
-        for (String label : labels) {
-            if (label == null) key.append(0).append(':');
-            else key.append(label.length()).append(':').append(label);
-        }
-        return key.toString();
-    }
-
     /**
      * Floating island navigation for narrow windows and the quiet ink rail for wide ones.
      * Selection stays with Blood: a tap only transfers the index to select.
@@ -719,19 +709,6 @@ public final class Loom {
         final int count = labels.length;
         final int[] resources = icons == null ? new int[0] : icons;
         final boolean hasSelection = selected >= 0 && selected < count;
-        int glide = -1;
-        if (count == 0) {
-            islandKey = null;
-            islandGlideFrom = -1;
-        } else {
-            String signature = islandSignature(labels);
-            if (hasSelection && signature.equals(islandKey) && islandGlideFrom >= 0
-                    && islandGlideFrom < count && islandGlideFrom != selected) {
-                glide = islandGlideFrom;
-            }
-            islandKey = signature;
-            islandGlideFrom = hasSelection ? selected : -1;
-        }
 
         ScrollView rail = new ScrollView(context);
         LinearLayout list = column();
@@ -745,9 +722,7 @@ public final class Loom {
         bind(rail, v -> v.setBackgroundColor(rgb("surface")));
         rail.setVisibility(View.GONE);
 
-        final IslandCapsule capsule = new IslandCapsule();
-        capsule.setSelectedIndex(hasSelection ? selected : -1);
-        if (glide >= 0 && motionEnabled()) capsule.prepareGlide(glide);
+        final IslandCapsule capsule = new IslandCapsule(labels, hasSelection ? selected : -1);
         for (int i = 0; i < count; i++) {
             String label = labels[i] == null ? "" : labels[i];
             int icon = i < resources.length ? resources[i] : 0;
@@ -1004,13 +979,33 @@ public final class Loom {
     }
 
     private final class IslandCapsule extends ViewGroup {
+        final String[] labels;
+        final int frontIndex;
         ValueAnimator glide;
-        int frontIndex = -1;
         int glideFromIndex = -1;
-        boolean glidePending;
+        long playTime;
 
-        IslandCapsule() {
+        IslandCapsule(String[] destinations, int selected) {
             super(context);
+            labels = destinations.clone();
+            frontIndex = selected;
+            IslandCapsule previous = mountedIsland;
+            // A fast read can rebuild the host between selection and the
+            // first layout, or during travel. Continue the same playhead.
+            if (selected >= 0 && previous != null && previous.frontIndex >= 0 && motionEnabled()
+                    && java.util.Arrays.equals(labels, previous.labels)) {
+                if (selected != previous.frontIndex) {
+                    glideFromIndex = previous.frontIndex;
+                } else if (previous.glideFromIndex >= 0) {
+                    if (previous.glide == null) {
+                        glideFromIndex = previous.glideFromIndex;
+                        playTime = previous.playTime;
+                    } else if (previous.glide.isStarted()) {
+                        glideFromIndex = previous.glideFromIndex;
+                        playTime = previous.glide.getCurrentPlayTime();
+                    }
+                }
+            }
             setClipChildren(false);
             setClipToPadding(false);
             setChildrenDrawingOrderEnabled(true);
@@ -1025,17 +1020,12 @@ public final class Loom {
             return false;
         }
 
-        void setSelectedIndex(int index) {
-            frontIndex = index;
-        }
-
-        void prepareGlide(int from) {
-            glideFromIndex = from;
-            glidePending = true;
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            mountedIsland = this;
         }
 
         void cancelGlide() {
-            glidePending = false;
             glideFromIndex = -1;
             if (glide != null) {
                 glide.cancel();
@@ -1045,6 +1035,7 @@ public final class Loom {
         }
 
         @Override protected void onDetachedFromWindow() {
+            if (mountedIsland == this) mountedIsland = null;
             cancelGlide();
             super.onDetachedFromWindow();
         }
@@ -1138,8 +1129,7 @@ public final class Loom {
                     child.layout(x, top, x + width, top + child.getMeasuredHeight());
                 }
             }
-            if (glidePending && isAttachedToWindow()) {
-                glidePending = false;
+            if (glideFromIndex >= 0 && glide == null && isAttachedToWindow()) {
                 int from = glideFromIndex;
                 int target = frontIndex;
                 if (motionEnabled() && from >= 0 && from < count && target >= 0 && target < count
@@ -1148,14 +1138,15 @@ public final class Loom {
                     View targetView = getChildAt(target);
                     float dx = (fromView.getLeft() + fromView.getWidth() / 2f)
                         - (targetView.getLeft() + targetView.getWidth() / 2f);
-                    movePlate(dx);
                     glide = ValueAnimator.ofFloat(dx, 0f);
                     glide.setDuration(islandTravel);
                     glide.setInterpolator(new PathInterpolator(0.23f, 0.5f, 0.4f, 1f));
                     glide.addUpdateListener(frame -> movePlate((float) frame.getAnimatedValue()));
                     glide.start();
+                    glide.setCurrentPlayTime(playTime);
+                } else {
+                    glideFromIndex = -1;
                 }
-                glideFromIndex = -1;
             }
         }
     }

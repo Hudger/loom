@@ -65,7 +65,7 @@
   :root:not([data-theme='light']) .h-sidebar-brand .h-sidebar-day { display: none; }
   :root:not([data-theme='light']) .h-sidebar-brand .h-sidebar-night { display: block; }
 }
-.h-sidebar-head > :not(.h-sidebar-brand, .h-sidebar-toggle) { margin-left: auto; }
+.h-sidebar-close { display: none; margin-left: auto; }
 .h-sidebar-toggle {
   color: var(--muted);
   min-height: 40px;
@@ -378,6 +378,7 @@
 }
 @media (max-width: 980px) {
   .h-sidebar-foot, .h-sidebar-head .h-sidebar-toggle, .h-sidebar .h-sidebar-icons { display: none; }
+  .h-sidebar-close { display: block; }
 }
 @media (max-width: 980px), (pointer: coarse) {
   .h-sidebar { --side-height: 44px; }

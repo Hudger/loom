@@ -86,7 +86,8 @@ Blood profile as the palette. Use short labels and three to five destinations.
   flag, a toggle message and a key-to-message function to `sidebar_group`.
   Set `selected` on the route, supply glyphs from your icon font, and open
   the active group on a route change. Use `sidebar_fold_toggle` for the
-  64-point rail. In folded mode, handle a group toggle by unfolding and
+  64-point rail. For a header button pass a panel-open or panel-close
+  glyph and a final `.Header` argument. In folded mode, handle a group toggle by unfolding and
   opening that group. See [the render tests](ui/sidebar_tests.blood).
 - **Android:** include `native/android` in your Java source set and
   `native/android-res` in your resources. This ships the generated

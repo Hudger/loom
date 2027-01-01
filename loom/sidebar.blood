@@ -60,7 +60,8 @@ pub fn sidebar_navigation(id: str, label: str, primary: str, groups: Vec<Sidebar
             ${icon("panel-close", 18)}<span>Collapse sidebar</span>
         </button>
         """
-    let header = if brand.is_empty() { "" } else { "<div class='h-sidebar-head'>$brand$toggle$close</div>" }
+    let drawer = if close.is_empty() { "" } else { "<div class='h-sidebar-close'>$close</div>" }
+    let header = if brand.is_empty() { "" } else { "<div class='h-sidebar-head'>$brand$toggle$drawer</div>" }
     let footer = if brand.is_empty() { "<div class='h-sidebar-foot'>$toggle</div>" } else { "" }
     """
     $header

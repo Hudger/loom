@@ -6,6 +6,7 @@ priv struct SideTest {
     selected: u64 = 0
     folded: bool = false
     signouts: u64 = 0
+    header: bool = false
 }
 
 @derive(Eq, Show, Copy)
@@ -26,6 +27,10 @@ priv fn side_draw(s: SideTest, mut v: ui.View<SideTestMsg>) {
             v.row("brand_wrap", ui.Box { h: .Fixed { pt: 56.0 }, pad: ui.Insets { left: 24.0, top: 0.0, right: 0.0, bottom: 0.0 }, align: .Center }, |mut v| {
                 let b = text_style(mut v, 20.0, ui.FACE_SEMIBOLD, sidebar_ink(t))
                 v.text("brand", "Hudger", b)
+                if s.header {
+                    v.spacer("push", .Fill, .Hug)
+                    sidebar_fold_toggle(mut v, t, "fold", s.folded, side_glyph("p"), SideTestMsg.Fold, .Header)
+                }
             })
             v.scroll("index", ui.Box.fill()) { mut v =>
                 sidebar_nav(mut v, "nav") { mut v =>
@@ -47,7 +52,9 @@ priv fn side_draw(s: SideTest, mut v: ui.View<SideTestMsg>) {
                 gap: SIDEBAR_GAP
                 pad: ui.Insets { left: 8.0, top: 0.0, right: 8.0, bottom: 8.0 }
             }) { mut v =>
-                sidebar_fold_toggle(mut v, t, "fold", s.folded, side_glyph("l"), SideTestMsg.Fold)
+                if !s.header {
+                    sidebar_fold_toggle(mut v, t, "fold", s.folded, side_glyph("l"), SideTestMsg.Fold)
+                }
                 sidebar_action(mut v, t, SidebarAction { key: "signout", label: "Sign out" }, s.folded, SideTestMsg.SignOut)
             }
         }
@@ -189,6 +196,20 @@ test "expanded sidebar rows match the shared geometry and keep stable keys" {
     assert w.a11y.speak(beta).contains("Beta") && !w.a11y.speak(beta).contains("selected")
     assert w.a11y.speak(fold).contains("Collapse sidebar") && w.a11y.speak(fold).contains("expanded")
     assert w.a11y.speak(signout).contains("Sign out")
+}
+
+test "the header fold control keeps a full named target without a second label" {
+    let w = ui.Scene.open<SideTestMsg>(256, 240.0, 520.0)
+    let win = ui.Window.headless(.Light)
+    let s = SideTest { header: true }
+    side_tick(mut w, mut s, mut win, 1)
+    let side = side_panel_id()
+    let toggle = side.child("brand_wrap").child("fold")
+    let .Some(r) = w.rect_of(toggle) else { assert false; return }
+    assert side_near(r.w, 40.0) && side_near(r.h, 40.0)
+    assert w.a11y.speak(toggle).contains("Collapse sidebar")
+    assert w.slab.shown.find(toggle.child("face").child("label")).is_none()
+    assert w.slab.shown.find(side.child("foot").child("fold")).is_none()
 }
 
 test "the selected ink plate springs between fixed nested rows" {
