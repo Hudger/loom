@@ -59,7 +59,10 @@ loom_ui.button(mut v, t, "review", "Review plan", loom_ui.Button { width: .Fill 
   Keep values and validation in your reducer. Use `field_style` to integrate a
   host-managed editor, not a plain field for passwords.
 - **Selection:** `choice` and `counter` use the same inputs as `loom_web`.
-  `segmented` emits the selected index. `picker` takes distinct stable IDs,
+  `segmented` emits the selected index. For a narrow page switcher use
+  `adaptive_segments(mut v, t, key, width, labels, selected, send)` with
+  the column width **after** padding. Wrapped rows keep the same indices.
+  `picker` takes distinct stable IDs,
   searches labels and details from ten eligible options, and emits the ID even
   after filtering. Supply an explicit clear row where appropriate.
   `start_times` uses `loom.Shift` including travel. A choice is not a reservation.
@@ -114,6 +117,7 @@ Blood profile as the palette. Use short labels and three to five destinations.
   Resizing alone does not send a selection. If the page includes a
   switcher for links that also appear in the rail, pass that existing view
   as the fourth argument. The wide layout hides it to avoid duplicate links.
+  An empty wide route set keeps the compact controls visible at any width.
   For secondary pages use `ui.adaptiveSegments(labels, selected, onSelect)`.
   For a row of related buttons, add them to `ui.actionGrid()` in reading
   order. Both use the actual button widths to wrap onto additional rows
@@ -148,8 +152,9 @@ total, bounded fraction and plain-text label. Never send credentials to the kit.
   `LoomButtonStyle`, `fieldBox`, `ChoiceField`, `LoomSegments`, `LoomCounter`,
   `LoomToggle`, `LoomMetric`, `LoomTaskRow`, `LoomRecordRow`, `LoomCompletion`
   and the ledger, badge, empty and notice views. Keep the native secure input,
-  date picker and bindings. On macOS, `sh native/check-apple.sh` type-checks
-  the bindings against both device and simulator SDKs.
+  date picker and bindings. On macOS, `sh native/check-apple.sh` runs the
+  selection test and type-checks the bindings against both device and
+  simulator SDKs. The pure selection test needs only Swift, not SwiftUI.
 - **Android arm64, API 28+**: add `native/android` to the Gradle Java source
   set. Construct `com.hudger.loom.Loom(activity, profileJsonObject)` per
   activity. Pass configuration changes to `configure` and `systemBars`.
@@ -157,7 +162,10 @@ total, bounded fraction and plain-text label. Never send credentials to the kit.
   `formDialog`, `field`, `date`, `search`, `selector`, `choice`, `selection`, `counter`,
   `segments`, `record`, `progress`, `empty`, `notice` and `badge`. Update
   controlled values from the model. Run `sh native/check-android.sh` with a
-  JDK and `ANDROID_SDK_ROOT` pointing at SDK 36.
+  JDK and `ANDROID_SDK_ROOT` pointing at SDK 36. This compiles the Views
+  and [resize checks](android-tests/NavigationChecks.java). To run the checks,
+  add `native/android-tests` to a **test-only** host source set and call
+  `NavigationChecks.verify(activity, profileJsonObject)` on the UI thread.
 
 Your app supplies the host, account flows and platform builds. The headless suite renders Blood
 controls under six profiles, not six OS runtimes. SDK compilation, linking,

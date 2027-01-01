@@ -655,14 +655,21 @@ public final class Loom {
 
     /** Both navigation layouts share one reading column. Resizing never replaces its view tree. */
     public LinearLayout screen(LinearLayout page, String[] tabs, int selected, IntConsumer select) {
+        IslandRoutes routes = new IslandRoutes(tabs, null, selected, select);
+        return legacyScreen(page, routes, routes, null);
+    }
+
+    private LinearLayout legacyScreen(LinearLayout page, IslandRoutes compact, IslandRoutes wide, View compactOnly) {
         ScrollView rail = new ScrollView(context);
         LinearLayout column = column();
         HorizontalScrollView bottom = new HorizontalScrollView(context);
         LinearLayout root = new LinearLayout(context) {
             @Override protected void onMeasure(int width, int height) {
-                boolean wide = MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight() >= dp(splitWidth);
-                rail.setVisibility(tabs.length > 0 && wide ? VISIBLE : GONE);
-                bottom.setVisibility(tabs.length > 0 && !wide ? VISIBLE : GONE);
+                int usable = MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight();
+                boolean expanded = wide.labels.length > 0 && usable >= dp(splitWidth);
+                if (compactOnly != null) compactOnly.setVisibility(expanded ? GONE : VISIBLE);
+                rail.setVisibility(expanded ? VISIBLE : GONE);
+                bottom.setVisibility(compact.labels.length > 0 && !expanded ? VISIBLE : GONE);
                 super.onMeasure(width, height);
             }
         };
@@ -672,15 +679,17 @@ public final class Loom {
         LinearLayout list = column();
         list.setPadding(dp(16), dp(32), dp(16), dp(16));
         LinearLayout strip = row();
-        for (int i = 0; i < tabs.length; i++) {
-            Button route = tab(tabs[i], i, selected, select);
+        for (int i = 0; i < wide.labels.length; i++) {
+            Button route = tab(wide.label(i), i, wide.selected, wide.select);
             route.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             route.setPaddingRelative(dp(16), dp(8), dp(16), dp(8));
             list.addView(route, MATCH_PARENT, WRAP_CONTENT);
-            Button item = tab(tabs[i], i, selected, select);
+        }
+        for (int i = 0; i < compact.labels.length; i++) {
+            Button item = tab(compact.label(i), i, compact.selected, compact.select);
             item.setTextSize(13);
             strip.addView(item, new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, 1));
-            if (i == selected) {
+            if (i == compact.selected) {
                 bottom.addOnLayoutChangeListener((view, left, top, right, end, oldLeft, oldTop, oldRight, oldEnd) -> {
                     if (view.getWidth() > 0) {
                         bottom.scrollTo(Math.max(0, item.getRight() - view.getWidth()), 0);
@@ -778,7 +787,7 @@ public final class Loom {
 
     /** Hide an optional in-page switcher when the rail provides those links. */
     public LinearLayout islandScreen(LinearLayout page, IslandRoutes compact, IslandRoutes wide, View compactOnly) {
-        if (islandHeight == 0) return screen(page, compact.labels, compact.selected, compact.select);
+        if (islandHeight == 0) return legacyScreen(page, compact, wide, compactOnly);
 
         LinearLayout list = column();
         list.setPadding(dp(16), dp(32), dp(16), dp(16));
@@ -843,9 +852,9 @@ public final class Loom {
         LinearLayout root = new LinearLayout(context) {
             @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 int usable = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
-                boolean expanded = usable >= dp(splitWidth);
+                boolean expanded = wide.labels.length > 0 && usable >= dp(splitWidth);
                 if (compactOnly != null) compactOnly.setVisibility(expanded ? GONE : VISIBLE);
-                rail.setVisibility(expanded && wide.labels.length > 0 ? VISIBLE : GONE);
+                rail.setVisibility(expanded ? VISIBLE : GONE);
                 dock.setVisibility(!expanded && compact.labels.length > 0 && !body.typing ? VISIBLE : GONE);
                 if (dock.getVisibility() == GONE) capsule.cancelGlide();
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
